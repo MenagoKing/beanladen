@@ -68,7 +68,6 @@ export function createCombatFx(ctx) {
   function flash(mats, k) {
     const e = mats.skin.emissive;
     if (k > 0) { k = Math.min(1, k); e.setRGB(0.62 * k, 0.2 * k * k, 0.16 * k * k); } else e.setScalar(0);
-    if (mats.body && mats.body.emissive !== e) mats.body.emissive.copy(e);
   }
 
   // ---------------------------------------------------------------- krople (pula)
@@ -253,7 +252,7 @@ export function createCombatFx(ctx) {
   function setAlpha(root, rd, a) {
     if (a === rd.alpha) return; rd.alpha = a;
     const M = root.userData.mats;
-    for (const k of ['skin', 'body', 'eyeW', 'eyeB']) if (M[k]) M[k].opacity = a;
+    M.skin.opacity = a;
     if (a < 0.7 && !rd.hidden.length) {                  // dodatki (kamizelka, hełm) i broń: znikają w połowie wygaszania
       root.traverse((o) => { if (o.isMesh && o.visible && !o.userData.beanPart) { rd.hidden.push(o); o.visible = false; } });
       if (rd.gun && rd.gun.visible) { rd.hidden.push(rd.gun); rd.gun.visible = false; }

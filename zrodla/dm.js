@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { createDmUi, tx, SKULL_PATH } from './dm-ui.js';
 import { srvText } from './wallet.js';
 import { getLang } from './lobby-ui.js';
-import { makeGear, EMOTES } from './dm-scenes.js';
+import { EMOTES } from './dm-scenes.js';
 import { applyWeaponSkin, skinFor, mySkins } from './weapon-skins.js';
 import { createView, DM_ROW, SEND_EVERY } from './interp.js';
 const EMOTE_IDS = ['', 'wave', 'dance', 'cheer'];
@@ -26,8 +26,6 @@ function skullTexture() {
 export function createDM(ctx) {
   const { scene, player, net } = ctx;
   const ui = createDmUi({ sfx: (n) => ctx.sfx(n), gunName: (id) => gunName(id) });
-  const attachGear = makeGear(ctx); ctx.gear = attachGear;
-  attachGear(ctx.me);
   const skullMat = new THREE.SpriteMaterial({ map: skullTexture(), depthWrite: false, transparent: true, fog: false });
   const mySkull = new THREE.Sprite(skullMat); mySkull.scale.setScalar(0.42); mySkull.position.y = 2.05; mySkull.visible = false; ctx.me.add(mySkull);
 
@@ -55,14 +53,11 @@ export function createDM(ctx) {
 
   // ---------------- przeciwnicy: fasolki z buforem stanów ----------------
   function makeRemote(info) {
-    const sk = ctx.findSkin(info.skin) || { id: 'klasyk', c: 0xf0b440 };
-    const root = ctx.makeBean(sk.c != null ? sk.c : 0xf0b440); scene.add(root); root.visible = false;
-    ctx.skin(root, sk);
-    const holder = new THREE.Group(); holder.position.copy(ctx.HOLDER_PIVOT); root.userData.torso.add(holder);
-    attachGear(root);
+    const root = ctx.makeBean(); scene.add(root); root.visible = false;
+    const holder = root.userData.holder;
     const skull = new THREE.Sprite(skullMat); skull.scale.setScalar(0.42); skull.position.y = 2.05; skull.visible = false; root.add(skull);
     const p = { id: info.id, nick: info.nick, wsk: info.wsk || null, root, holder, skull, guns: {}, gun: null, gunId: '', buf: [], life: -1, lastSeen: -9, alive: true, dying: 0, fall: 0, phase: 0, left: false, flags: 0, flash: 0, meshes: [] };
-    root.traverse((o) => { if (o.isMesh && !o.userData.gear) { o.userData.dmId = info.id; p.meshes.push(o); } });
+    for (const h of root.userData.hits) { h.userData.dmId = info.id; p.meshes.push(h); }
     view.bind(info.id, p.buf);
     setGun(p, ctx.PISTOL_ID);
     return p;
@@ -81,25 +76,14 @@ export function createDM(ctx) {
     const [, , x, y, z, yaw, pitch, cr, run, air, sl, legYaw, w, fl] = s;
     r.position.set(x, y, z); r.rotation.y = yaw; r.rotation.z = 0;
     const id = ctx.WEAPON_IDS[w] || ctx.PISTOL_ID; setGun(p, id);
-    p.phase += dt * 9.7 * run; ud.pelvis.rotation.y = -(legYaw || 0);
-    ctx.poseLegs(ud, p.phase, run * (1 - sl), air, cr * (1 - sl));
-    ud.upper.position.y = -ctx.CROUCH_DROP * cr + Math.abs(Math.sin(p.phase)) * 0.06 * run * (1 - air);
-    ctx.leanTorso(ud, -0.08 - 0.2 * run - 0.18 * cr, Math.sin(p.phase) * 0.08 * run, Math.sin(p.phase) * 0.05 * run);
-    p.holder.rotation.x = Math.max(-0.5, Math.min(0.5, pitch)); p.holder.rotation.y = 0;
-    // przeładowanie (flaga 16): broń opada i przechyla się
-    const rl = fl & 16 ? 1 : 0; p.rl = THREE.MathUtils.damp(p.rl || 0, rl, 10, dt);
-    ctx.placeTP(p.gun, -0.08 * p.rl, 0, -0.35 * p.rl, 0.3 * p.rl);
-    // odrzut po strzale
-    if (p.kick > 0) { p.kick = Math.max(0, p.kick - dt * 8); p.gun.group.position.z += p.kick * 0.06; p.gun.group.rotation.x += p.kick * 0.12; }
-    ctx.keepRifleOut(ud, p.gun.group); r.updateWorldMatrix(true, true);
-    _gr.copy(p.gun.gripR); p.gun.group.localToWorld(_gr); ud.torso.worldToLocal(_gr);
-    _gl.copy(p.gun.gripLTP); p.gun.group.localToWorld(_gl); ud.torso.worldToLocal(_gl);
-    ctx.poseArmsTo(ud, _gr, _gl);
-    ud.gear.set(fl & 2, fl & 4);
+    // przeładowanie (flaga 16): broń opada i przechyla się; po strzale krótki odrzut
+    const rl = fl & 16 ? 1 : 0; p.rl = THREE.MathUtils.damp(p.rl || 0, rl, 10, dt); p.kick = Math.max(0, (p.kick || 0) - dt * 8);
+    const em = (fl >> 5) & 3;
+    if (!em) ud.ruch({ gun: p.gun, celuje: !!(fl & 1) || p.kick > 0 || !!rl, pitch, crouch: cr * (1 - sl), air, slide: sl, y: -0.08 * p.rl, z: p.kick * 0.06, rx: -0.35 * p.rl + p.kick * 0.12, rz: 0.3 * p.rl }, dt);
     p.flags = fl;
     // emotka (klawisz G u innego gracza): broń chowa się, postać macha / tańczy / się cieszy
-    const em = (fl >> 5) & 3; p.gun.group.visible = !em;
-    if (em) { if (!p.emT) p.emT = now(); ud.baseY = y; EMOTES[EMOTE_IDS[em]](ctx, r, now() - p.emT); } else { p.emT = 0; ctx.cfx.pose(r, dt); }   // szarpnięcie po trafieniu
+    p.gun.group.visible = !em;
+    if (em) { ud.tryb = 'lalka'; if (!p.emT) p.emT = now(); ud.baseY = y; EMOTES[EMOTE_IDS[em]](ctx, r, now() - p.emT); } else { p.emT = 0; ctx.cfx.pose(r, dt); }   // szarpnięcie po trafieniu
   }
   function stepRemotes(dt) {
     const L = now(); view.frame(L);
@@ -121,7 +105,6 @@ export function createDM(ctx) {
       if (p.flash > 0) { p.flash -= dt; ctx.cfx.flash(mats, p.flash / 0.1); }
       else if (p.flags & 8) { const k = 0.25 + 0.2 * Math.sin(L * 10); mats.skin.emissive.setRGB(k * 0.3, k * 0.75, k); }
       else mats.skin.emissive.setScalar(0);
-      if (mats.body) mats.body.emissive.copy(mats.skin.emissive);
     }
   }
 
@@ -222,7 +205,7 @@ export function createDM(ctx) {
   async function join(tier, info) {
     if (S.active) return;
     S.active = true; S.phase = 'connecting'; S.tier = tier || null; S.info = info;
-    try { await net.connect(); net.send({ t: 'dmq', skin: ctx.skinId() || '', wsk: mySkins() }); }
+    try { await net.connect(); net.send({ t: 'dmq', skin: '', wsk: mySkins() }); }
     catch (e) { exit(false, (e && e.message) || 'offline'); }
   }
   function cancel() { if (S.phase === 'connecting') exit(false); }
@@ -274,14 +257,14 @@ export function createDM(ctx) {
     ui.hideWasted(); ctx.filter('');
     document.body.classList.remove('dm-dead');
     ctx.respawn(m.p, m.yaw, m.owned);                          // pozycja, pełne HP, amunicja i broń w rękach (najlepsza z drabinki)
-    ctx.me.rotation.z = 0; ctx.me.userData.gear.set(m.armor > 0, m.helmet && m.armor > 0);
+    ctx.me.rotation.z = 0;
     if (S.phase === 'dead') { S.phase = 'live'; ctx.lock(); ctx.sfx('spawn'); }
     S.deploying = false;
   }
   function die(m) {
     S.phase = 'dead'; S.deadT = now(); S.deathMsg = m; S.minDeath = m.minDeath || 2.4; S.deadReady = false; S.deploying = false; S.emote = null;
     S.me.hp = 0; S.me.armor = 0; S.me.helmet = false; S.me.owned = [ctx.PISTOL_ID]; ui.setNext(0, 1, 0);
-    ctx.setDead(true); ctx.setHp(0); document.body.classList.add('dm-dead'); ctx.me.userData.gear.set(false, false);
+    ctx.setDead(true); ctx.setHp(0); document.body.classList.add('dm-dead');
     ui.scope(false); S.boardOpen = false; ui.showBoard(false);
     ctx.unlock();                                              // kursor wolny: Esc trafia do gry (wyjście do lobby), a nie tylko zwalnia mysz
     ctx.filter('saturate(.35) brightness(.78)');
@@ -303,7 +286,7 @@ export function createDM(ctx) {
     net.close();
     ui.hideWasted(); ui.showBoard(false); ui.scope(false); ui.countdown(null); ui.show(false);
     ctx.filter(''); document.body.classList.remove('dm-on', 'dm-dead');
-    clearRemotes(); restoreStats(); mySkull.visible = false; ctx.me.userData.gear.set(false, false); ctx.me.rotation.z = 0;
+    clearRemotes(); restoreStats(); mySkull.visible = false; ctx.me.rotation.z = 0;
     if (was) ctx.exit(msg);
   }
   function leave() { exit(true); }

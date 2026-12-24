@@ -41,7 +41,7 @@ html = html.slice(0, a) + '@@BUNDLE@@' + html.slice(b + '</script>'.length);
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '');
 
 // 2) mapy: dynamiczny import(M.src) -> mapa importów (w zwykłym buildzie każda mapa to osobny plik, pobierany w tle)
-const maps = ['oazabl', 'magazynbl', 'bazabl', 'oaza', 'magazyn', 'baza', 'iglo', 'kaskady', 'mars', 'strzelnica'];
+const maps = ['oazabl', 'magazynbl', 'bazabl', 'oaza', 'magazyn', 'baza', 'iglo', 'kaskady', 'mars', 'strzelnica', 'test'];
 patch('main.js', 'const MAPS=[', 'const MAP_MODS={' + maps.map((m) => `'./${m}-data.js':()=>import('./${m}-data.js')`).join(',') + '};\nconst MAPS=[');
 patch('main.js', 'await import(M.src)', 'await MAP_MODS[M.src]()');
 
@@ -50,7 +50,7 @@ const weapons = fs.readdirSync(path.join(work, 'weapons')).filter((f) => /^[a-z0
 patch('weaponry.js', 'const MODELS = {};', 'const MODELS = {};\nconst WEAPON_MODS = {' + weapons.map((w) => `${w}: () => import('./weapons/${w}.js')`).join(', ') + '};');
 patch('weaponry.js', 'await import(`./weapons/${id}.js`)', 'await WEAPON_MODS[id]()');
 
-// 3b) zwykły build: modele GLB (base64 w *-glb.js i bean-data.js) jako osobne pliki binarne – o 1/3 mniejsze niż base64 i w cache przeglądarki
+// 3b) zwykły build: modele GLB (base64 w *-glb.js) jako osobne pliki binarne – o 1/3 mniejsze niż base64 i w cache przeglądarki
 if (!OFFLINE) {
   const toFile = (jsFile, glbName) => {
     const s = rd(jsFile), m = s.match(/export default\s*['"]([A-Za-z0-9+/=]+)['"]/);
@@ -59,7 +59,8 @@ if (!OFFLINE) {
     wr(jsFile, `import url from './${glbName}';\nexport default new URL(url, import.meta.url).href;\n`);   // ścieżka względem pliku w gra/
   };
   for (const f of fs.readdirSync(path.join(work, 'weapons')).filter((f) => f.endsWith('-glb.js'))) toFile(`weapons/${f}`, f.replace('-glb.js', '.glb'));
-  toFile('bean-data.js', 'fasolka.glb');
+  toFile('ziarek-glb.js', 'ziarek.glb');      // Ziarek z mapy Test
+  toFile('bohater-glb.js', 'bohater.glb');    // neutralny bohater z mapy Test
   for (const m of maps) {                     // mapy z modelem GLB w base64 (BEANLADEN): plik binarny, gra pobiera go przez fetch
     const f = m + '-data.js'; if (!fs.existsSync(path.join(work, f))) continue;
     const s = rd(f), g = s.match(/export const GLB\s*=\s*['"]([A-Za-z0-9+/=]+)['"];?/);
@@ -67,7 +68,6 @@ if (!OFFLINE) {
     fs.writeFileSync(path.join(work, m + '.glb'), Buffer.from(g[1], 'base64'));
     wr(f, `import __GLB from './${m}.glb';\n` + s.replace(g[0], 'export const GLB = new URL(__GLB, import.meta.url).href;'));
   }
-  patch('main.js', 'const bytes=Uint8Array.from(atob(glbB64),c=>c.charCodeAt(0));', 'const bytes=new Uint8Array(await(await fetch(glbB64)).arrayBuffer());');
 }
 
 // 4) zdjęcia map w lobby: new URL('./maps/x.jpg', import.meta.url) -> plik obok gry albo data-URI (offline)

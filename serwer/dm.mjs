@@ -216,7 +216,7 @@ export function navPath(map, fx, fz, tx, tz) {
 // ---------------- pokój ----------------
 const RW = 0.12;                                            // ile s po śmierci przeciwnik jeszcze jest w historii (żeby strzał oddany chwilę przed śmiercią się liczył)
 function newPlayer(pid, info, cfg) {
-  return { pid, uid: info.uid, nick: info.nick, skin: info.skin || '', bot: !!info.bot, gold: !!info.gold, p90: !!info.p90, wsk: info.wsk && Object.keys(info.wsk).length ? info.wsk : null,   // skiny broni (sprawdzone przez serwer)
+  return { pid, uid: info.uid, nick: info.nick, skin: info.skin || '', bot: !!info.bot, god: !!info.god, gold: !!info.gold, p90: !!info.p90, wsk: info.wsk && Object.keys(info.wsk).length ? info.wsk : null,   // skiny broni (sprawdzone przez serwer)
     guns: Array.isArray(info.guns) ? new Set(info.guns) : null,     // Arsenał: bronie, które gracz może kupić (null = wszystkie)
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, cr: 0, sl: 0, ads: 0, w: WIDS.indexOf(PISTOL), run: 0, air: 0, legYaw: 0,
     hp: 100, armor: 0, helmet: false, alive: false, dead: true, deadAt: -99, life: 0, protUntil: 0, level: 0, lk: 0,
@@ -427,6 +427,7 @@ function shoot(room, p, m, now, out) {
   let totalDealt = 0, anyHead = false, killed = [];
   for (const [t, e] of per) {
     if (!t.alive || t.dead) continue;
+    if (t.god) { out(p.pid, { t: 'hc', id: t.pid, d: 0, prot: 1 }); continue; }   // nieśmiertelny (konto testowe): trafienie nic nie zabiera
     if (now < t.protUntil) { out(p.pid, { t: 'hc', id: t.pid, d: 0, prot: 1 }); continue; }
     let dealt = 0;
     for (const [raw, head] of e.raw) { dealt += applyDamage(room, t, raw, head); if (t.hp <= 0) break; }

@@ -53,6 +53,9 @@ const WD_DAILY_USD = +(env.WITHDRAW_DAILY_USD || 500);                  // limit
 const WD_REVIEW_USD = +(env.WITHDRAW_REVIEW_USD || 100);                // wypłata powyżej tej kwoty czeka na akceptację admina
 const SEC_HOLD_MS = +(env.SECURITY_HOLD_HOURS || 24) * 3600e3;          // blokada wypłat po zmianie hasła albo e-maila
 const GAME_DIR = path.resolve(env.GAME_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), '..'));   // zbudowana gra (index.html) – serwer może ją podawać pod tym samym adresem                                                   // opłata sieci za prosty przelew (lamporty)
+// logowanie jednym kliknięciem na konto testowe (TEST_LOGIN=1): tylko sieć testowa i tylko przeglądarka na tej samej maszynie
+const TEST_LOGIN = env.TEST_LOGIN === '1' && CLUSTER !== 'mainnet-beta';
+const TEST_LAMPORTS = 10 * LAMPORTS_PER_SOL;                            // fikcyjne saldo konta testowego (uzupełniane przy logowaniu); bez pokrycia w skarbcu, więc bez wypłat
 if (CLUSTER === 'mainnet-beta' && env.ALLOW_MAINNET !== 'tak') {
   console.error('Mainnet jest zablokowany do czasu ustawienia ALLOW_MAINNET=tak. Zobacz README – „Przed mainnetem”.');
   process.exit(1);
@@ -158,26 +161,6 @@ purgeSessions(); setInterval(purgeSessions, 3600e3).unref();
 // Panel admina ma własne konta (tabela admins: login, hasło, 2FA), niezależne od kont graczy. Zakłada się je na serwerze:
 // bash beanladen-admin.sh dodaj NAZWA (albo node admin.mjs dodaj NAZWA). Dawne ADMIN_USERS / ADMIN_IDS nie są już używane.
 const cfgPut = (k, v) => q('INSERT INTO config(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(k, v);
-// napis „150 players online” na górze lobby – liczbę i tekst ustawia panel admina (klucz 'online' w config); {n} = liczba
-// Wzrost wykładniczy w dwóch etapach: najpierw szybko (`growth` % co minutę – z każdą minutą przybywa coraz więcej) do `slowAt`,
-// potem wolno (`slowGrowth` % co minutę) aż do `cap`. Liczone od `start` (chwila zapisu w panelu), więc restart serwera nie cofa licznika.
-const onlineSanitize = (s = {}) => {
-  const text = String(s.text ?? '{n} players online').replace(/[<>]/g, '').trim().slice(0, 60) || '{n} players online';
-  const count = Math.max(0, Math.min(1e6, Math.round(+(s.count ?? 150) || 0)));
-  const pct = (v, d) => Math.max(0, Math.min(10, Math.round((+(v ?? d) || 0) * 100) / 100));
-  const cap = Math.max(count, Math.min(1e6, Math.round(+(s.cap ?? 5000) || 0)));
-  return { enabled: s.enabled === undefined ? true : !!s.enabled, count, text: text.includes('{n}') ? text : '{n} ' + text,
-    growth: pct(s.growth, 2), slowAt: Math.max(count, Math.min(cap, Math.round(+(s.slowAt ?? 2000) || 0))), slowGrowth: pct(s.slowGrowth, 0.1), cap,
-    start: Number.isFinite(+s.start) && +s.start > 0 ? +s.start : Date.now() };
-};
-let onlineCfg = (() => { try { const r = q("SELECT value FROM config WHERE key='online'").get(); const c = onlineSanitize(r ? JSON.parse(r.value) : {}); if (!r || !JSON.parse(r.value).start) cfgPut('online', JSON.stringify(c)); return c; } catch { return onlineSanitize({}); } })();
-// liczba po `min` minutach: do slowAt start × (1 + growth%)^min, potem slowAt × (1 + slowGrowth%)^(reszta), najwyżej cap
-const onlineAt = (c, min) => {
-  const a = Math.log(1 + c.growth / 100), t1 = c.count >= c.slowAt ? 0 : a > 0 ? Math.log(c.slowAt / Math.max(1, c.count)) / a : Infinity;
-  const v = min <= t1 ? c.count * Math.exp(a * min) : Math.max(c.count, c.slowAt) * Math.pow(1 + c.slowGrowth / 100, min - t1);
-  return Math.min(c.cap, Math.round(v));
-};
-const onlineNow = (now = Date.now()) => onlineAt(onlineCfg, Math.max(0, (now - onlineCfg.start) / 60000));
 { const a = q('SELECT username, totp FROM admins ORDER BY id').all();
   console.log(a.length ? `[admin] konta panelu: ${a.map(x => x.username + (x.totp ? ' (2FA)' : ' (2FA przy pierwszym logowaniu)')).join(', ')}` : '[admin] brak konta panelu admina – dodaj je: bash beanladen-admin.sh dodaj NAZWA');
   if (env.ADMIN_USERS || env.ADMIN_IDS) console.log('[admin] ADMIN_USERS / ADMIN_IDS w .env nie są już używane (panel ma własne konta)'); }
@@ -349,6 +332,9 @@ const need = u => { if (!u) throw new E('auth', 'Zaloguj się', 401); return u; 
 const fresh = id => q('SELECT * FROM users WHERE id=?').get(id);
 const explorer = sig => `https://explorer.solana.com/tx/${sig}${CLUSTER === 'mainnet-beta' ? '' : '?cluster=' + CLUSTER}`;
 const PASS_MSG = `Hasło: co najmniej ${OCH.PASS_MIN} znaków`, NEWPASS_MSG = `Nowe hasło: co najmniej ${OCH.PASS_MIN} znaków`;
+// żądanie wprost z tej maszyny: gniazdo i adres strony lokalne, bez pośrednika (nginx też łączy się z 127.0.0.1, ale dopisuje X-Forwarded-For)
+const testLoginOk = req => TEST_LOGIN && LOOPBACK.has(req.socket.remoteAddress || '') && !req.headers['x-forwarded-for']
+  && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(String(req.headers.host || ''));
 const RESERVED_MSG = 'Ta nazwa jest zastrzeżona';
 const reserved = n => OCH.reservedName(n);
 
@@ -377,7 +363,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS house_wd(id INTEGER PRIMARY KEY, t INTEGER N
 const HOUSE_RESERVE = 1_000_000;                                      // 0,001 SOL zostaje w skarbcu (minimum konta Solana + opłaty)
 function houseOwed() {
   const g = (sql) => q(sql).get().s || 0;
-  const balances = g('SELECT COALESCE(SUM(lamports),0) s FROM users');
+  const balances = g("SELECT COALESCE(SUM(lamports),0) s FROM users WHERE COALESCE(google_sub,'')<>'test:local'");   // bez fikcyjnego salda konta testowego
   const stakes = g("SELECT COALESCE(SUM(CASE WHEN state='held' THEN stake_lamports*2 ELSE stake_lamports END),0) s FROM matches WHERE state IN ('open','held')");   // wstrzymana wygrana: cała pula
   const wds = g("SELECT COALESCE(SUM(lamports),0) s FROM withdrawals WHERE state IN ('review','sending')");
   let dm = 0; try { dm = g("SELECT COALESCE(SUM(lamports),0) s FROM dm_entries WHERE state IN ('queued','waiting','playing')"); } catch {}
@@ -457,6 +443,7 @@ const routes = {
   },
   'POST /api/withdraw': async ({ user, body }) => {
     need(user);
+    if (fresh(user.id).google_sub === 'test:local') throw new E('test', 'Konto testowe nie może wypłacać', 403);   // także po wyłączeniu TEST_LOGIN
     let to; try { to = new PublicKey(String(body.to || '').trim()); } catch { throw new E('addr', 'Nieprawidłowy adres Solana'); }
     if (to.equals(new PublicKey(user.address))) throw new E('addr', 'To adres Twojego portfela w grze');
     noteSeen(user.id, 'wd', to.toBase58());
@@ -510,10 +497,32 @@ const routes = {
     need(user);
     return { account: publicUser(fresh(user.id)), history: histOf(user.id) };
   },
-  'GET /api/config': async () => {
+  'GET /api/config': async ({ req }) => {
     const g = k => { const r = q('SELECT value FROM config WHERE key=?').get(k); return r ? r.value : ''; };
     let authTexts = {}; try { authTexts = JSON.parse(g('authTexts') || '{}'); } catch {}
-    return { businessEmail: g('businessEmail'), googleClientId: GOOGLE_CLIENT_ID, authTexts };
+    return { businessEmail: g('businessEmail'), googleClientId: GOOGLE_CLIENT_ID, authTexts, testLogin: testLoginOk(req) };
+  },
+  // konto testowe (TEST_LOGIN=1): zakładane przy pierwszym użyciu, potem zawsze to samo; rozpoznawane po google_sub='test:local', nie po nicku
+  'POST /api/test-login': async ({ req }) => {
+    if (!testLoginOk(req)) throw new E('test_off', 'Logowanie testowe jest wyłączone', 403);
+    let u = q("SELECT * FROM users WHERE google_sub='test:local'").get(), created = false;
+    if (!u) {
+      const pass = await hashPass(crypto.randomBytes(24).toString('base64'));   // hasło losowe – wejście tylko tym przyciskiem
+      const r = tx(() => {
+        const old = q("SELECT id FROM users WHERE google_sub='test:local'").get(); if (old) return { id: old.id, created: false };   // dwa kliknięcia naraz
+        let name = 'tester'; while (q('SELECT 1 FROM users WHERE username=?').get(name)) name = 'tester' + crypto.randomInt(1000, 10000);
+        const idx = nextIdx(), address = keypairAt(idx).publicKey.toBase58();
+        return { created: true, id: Number(q('INSERT INTO users(username,pass,created,idx,address,last_active,google_sub) VALUES(?,?,?,?,?,?,?)').run(name, pass, Date.now(), idx, address, Date.now(), 'test:local').lastInsertRowid) };
+      });
+      u = fresh(r.id); created = r.created;
+    }
+    tx(() => {
+      const add = TEST_LAMPORTS - fresh(u.id).lamports; if (add <= 0) return;
+      q('UPDATE users SET lamports=lamports+? WHERE id=?').run(add, u.id);
+      addTx(u.id, 'deposit', add, toUsd(add), { note: 'TEST' });
+    });
+    q('UPDATE users SET last_active=? WHERE id=?').run(Date.now(), u.id);
+    return { token: newSession(u.id), account: publicUser(fresh(u.id)), history: histOf(u.id), created };
   },
   // logowanie przez Google: przeglądarka dostaje token dostępu (Google Identity Services), serwer sprawdza go w Google
   // (czy wydany dla naszej aplikacji i czy e-mail jest potwierdzony), potem loguje albo zakłada konto
@@ -810,19 +819,6 @@ const routes = {
     cfgPut('dm', JSON.stringify(next)); dmCfg = next;
     audit(adm.username, ip, 'dm_config', body && body.reset ? 'reset' : Object.keys(body.config || {}).join(','));
     return { config: dmCfg };
-  },
-  // ---- napis „N players online” na górze lobby (bez logowania) ----
-  // count = liczba teraz; next = liczba za minutę (lobby płynnie dolicza między odświeżeniami)
-  'GET /api/online': async () => { const t = Date.now(); return { enabled: onlineCfg.enabled, count: onlineNow(t), next: onlineNow(t + 60000), text: onlineCfg.text }; },
-  'GET /api/admin/online': async ({ req }) => { adminGate(req); return { config: onlineCfg, defaults: onlineSanitize({}), now: onlineNow() }; },
-  'POST /api/admin/online': async ({ body, req, ip }) => {
-    const adm = adminGate(req);
-    const b = body && body.reset ? {} : { ...(body.config || {}) };
-    if (!(body && body.keep)) delete b.start;                     // zapis = wzrost liczony od nowa od podanej liczby startowej
-    const next = onlineSanitize(b);
-    cfgPut('online', JSON.stringify(next)); onlineCfg = next;
-    audit(adm.username, ip, 'online_config', `${next.enabled ? 'wł.' : 'wył.'} ${next.count} +${next.growth}%/min do ${next.slowAt}, potem +${next.slowGrowth}%/min do ${next.cap}`);
-    return { config: onlineCfg, now: onlineNow() };
   },
   // ---- Udostępnienie na X (wejście do Deathmatch) ----
   // lobby: kod gracza, gotowy tekst posta, link do okna X i czy post jest już zweryfikowany
@@ -1282,7 +1278,8 @@ function dmJoin(ws, user, m, arsChecked = false, xsChecked = false) {
   try { e.entryId = Number(q("INSERT INTO dm_entries(user_id,t,tier,entry_usd,lamports,price,state,room,map) VALUES(?,?,?,?,?,?,'playing',?,?)")
     .run(user.id, Date.now(), room.tier.id, 0, 0, 0, room.key, room.game.mapName).lastInsertRowid); } catch (er) { console.error('[dm] zapis wejścia', er); }
   const t = nowS();
-  e.pid = DM.addPlayer(room.game, { uid: user.id, nick: e.nick, skin: e.skin, gold: hasGold(user.id), p90: hasItem(user.id, 'p90'), wsk: arsenalWsk(user.id, m.wsk), guns: arsenalGuns(user.id, DM.DM_GUNS) }, t, room.out);   // pozostali dostają {t:'joined'} (nowy gracz jeszcze nie jest na liście)
+  const god = TEST_LOGIN && u.google_sub === 'test:local';      // konto testowe jest w Deathmatch nieśmiertelne; na mainnecie TEST_LOGIN jest zawsze wyłączony
+  e.pid = DM.addPlayer(room.game, { uid: user.id, god, nick: e.nick, skin: e.skin, gold: hasGold(user.id), p90: hasItem(user.id, 'p90'), wsk: arsenalWsk(user.id, m.wsk), guns: arsenalGuns(user.id, DM.DM_GUNS) }, t, room.out);   // pozostali dostają {t:'joined'} (nowy gracz jeszcze nie jest na liście)
   room.entries.set(e.pid, e); dmUsers.set(user.id, e); ws.dm = e;
   wsSend(ws, DM.startMessage(room.game, e.pid, t));
   console.log(`[dm] lobby ${room.key}: ${e.nick} wszedł (${dmCount()}/${dmCfg.maxPlayers})`);

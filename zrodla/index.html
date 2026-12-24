@@ -255,7 +255,7 @@
 <div id="dmgnums" class="hud"></div><div id="marker" class="hud"><svg viewBox="0 0 26 26" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg></div>
 <div id="vlabel" class="hud"></div>
 <div id="slots" class="hud"></div>
-<div id="score" class="hud">Trafione fasolki <b id="kills">0</b></div>
+<div id="score" class="hud">Trafione cele <b id="kills">0</b></div>
 <div id="hp" class="hud"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div><div class="col"><div class="top"><em id="hpnum">100</em><small>HP</small></div><i><s id="hpghost"></s><b id="hpbar"></b></i></div></div>
 <div id="dmg" class="hud"></div>
 <div id="lockHint" class="hud" hidden>Kliknij, aby sterować myszą</div>
@@ -267,9 +267,10 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import glbB64 from './bean-data.js';
-import {createLobby,applySkin,SKINS,loadSkinsJson} from './lobby.js';
+import {DIM,ubierz} from './postac.js';   // postać gry: Ziarek
+import {wczytajZiarka} from './ziarek.js';
+import {createFpsArms} from './rece-ziarek.js';
+import {createLobby} from './lobby.js';
 import {payout,t as i18n,getLang,mapName} from './lobby-ui.js';
 import {naprawNakladki,NAKLADKI} from './nakladki.js';
 import {srvText} from './wallet.js';   // komunikaty serwera w języku gry   // i18n: słownik lobby (PL/EN/RU/ES) – menu pauzy
@@ -287,7 +288,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {applyWeaponSkin,mySkin as myWSkin,mySkins,skinFor,WSKINS} from './weapon-skins.js';
 import {gunEnvironment} from './weapons/_env.js';   // odbicia dla broni w widoku z pierwszej osoby
 import {TIMELINES,ANCHORS,SETTLE,prepareTimeline,newInspectState,evalInspect,evalLeft} from './inspect.js';
-const weaponsLoading=loadWeaponModels();
+const weaponsLoading=loadWeaponModels(),ziarekLoading=wczytajZiarka();
 
 const $=id=>document.getElementById(id);
 document.body.classList.add('in-lobby');
@@ -347,85 +348,17 @@ for(let i=0;i<16;i++){
 }
 addBox(0,-7,3,.6,3,0xe0e0e8);addBox(0,-7,1.6,1.2,1.6,0xe0e0e8);   // schodki przed startem
 
-// ================= fasolka: rozbiór siatki na części =================
-const S=1.5/7.17;                 // skala: fasolka ma 1,5 m
-const bytes=Uint8Array.from(atob(glbB64),c=>c.charCodeAt(0));
-const gl=await new Promise((res,rej)=>new GLTFLoader().parse(bytes.buffer,'',res,rej));loader.set(.2);   // pasek: start do 45%, mapy i shadery (rozgrzewka) do 98%
-let srcMesh;gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh)srcMesh=o});
-const geo=srcMesh.geometry.clone().applyMatrix4(srcMesh.matrixWorld);
-// obrót o 180° wokół Y (przód +Z -> -Z jak kamera), środek ciała w (0,*,0), stopy na y=0
-geo.applyMatrix4(new THREE.Matrix4().makeScale(-S,S,-S).multiply(new THREE.Matrix4().makeTranslation(-3.545,4.55,0.44)));
-const pos=geo.attributes.position,nor=geo.attributes.normal,idx=geo.index.array;
-const par=new Int32Array(pos.count).map((_,i)=>i);
-const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
-for(let i=0;i<idx.length;i+=3){const a=find(idx[i]),b=find(idx[i+1]),c=find(idx[i+2]);par[b]=a;par[find(c)]=a}
-const groups=new Map();for(let i=0;i<pos.count;i++){const r=find(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(i)}
-// W modelu część trójkątów (np. zaślepka prawej ręki) ma odwrotny kierunek – karta graficzna ich nie rysuje i widać dziurę.
-// Ujednolicamy kierunek trójkątów (od sąsiada do sąsiada) i odwracamy całość, jeśli objętość wychodzi ujemna (powierzchnia do środka).
-let WINDING_FIXES=0;
-function fixWinding(ix,p){
-  const nt=ix.length/3,key=(a,b)=>a<b?a*1e6+b:b*1e6+a,edges=new Map(),canon=new Map(),cv=new Int32Array(p.length/3);
-  for(let i=0;i<cv.length;i++){const k=Math.round(p[i*3]*1e5)+'_'+Math.round(p[i*3+1]*1e5)+'_'+Math.round(p[i*3+2]*1e5);if(!canon.has(k))canon.set(k,i);cv[i]=canon.get(k)}
-  for(let t=0;t<nt;t++)for(let j=0;j<3;j++){const a=cv[ix[t*3+j]],b=cv[ix[t*3+(j+1)%3]],k=key(a,b);if(!edges.has(k))edges.set(k,[]);edges.get(k).push(t)}
-  const seen=new Uint8Array(nt),flip=t=>{const a=ix[t*3+1];ix[t*3+1]=ix[t*3+2];ix[t*3+2]=a};
-  const dirOf=(t,a,b)=>{for(let j=0;j<3;j++){if(cv[ix[t*3+j]]===a&&cv[ix[t*3+(j+1)%3]]===b)return 1;if(cv[ix[t*3+j]]===b&&cv[ix[t*3+(j+1)%3]]===a)return -1}return 0};
-  for(let s0=0;s0<nt;s0++){
-    if(seen[s0])continue;seen[s0]=1;const q=[s0];
-    while(q.length){const t=q.pop();
-      for(let j=0;j<3;j++){const a=cv[ix[t*3+j]],b=cv[ix[t*3+(j+1)%3]];
-        for(const u of edges.get(key(a,b))){if(u===t||seen[u])continue;seen[u]=1;
-          if(dirOf(u,a,b)===1){flip(u);WINDING_FIXES++}            // sąsiad idzie tą samą krawędzią w tę samą stronę -> odwrócony
-          q.push(u)}}}
-  }
-  let vol=0;for(let t=0;t<nt;t++){const a=ix[t*3]*3,b=ix[t*3+1]*3,c=ix[t*3+2]*3;
-    vol+=p[a]*(p[b+1]*p[c+2]-p[b+2]*p[c+1])-p[a+1]*(p[b]*p[c+2]-p[b+2]*p[c])+p[a+2]*(p[b]*p[c+1]-p[b+1]*p[c])}
-  if(vol<0){for(let t=0;t<nt;t++)flip(t);WINDING_FIXES+=nt}
-}
-function extract(vs){
-  const map=new Map();vs.forEach((v,i)=>map.set(v,i));
-  const p=new Float32Array(vs.length*3),n=new Float32Array(vs.length*3);
-  vs.forEach((v,i)=>{p.set([pos.getX(v),pos.getY(v),pos.getZ(v)],i*3);n.set([nor.getX(v),nor.getY(v),nor.getZ(v)],i*3)});
-  const ix=[];for(let i=0;i<idx.length;i+=3)if(map.has(idx[i]))ix.push(map.get(idx[i]),map.get(idx[i+1]),map.get(idx[i+2]));
-  fixWinding(ix,p);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setIndex(ix);
-  g.computeBoundingBox();return g;
-}
-const comps=[...groups.values()].map(vs=>{const g=extract(vs);const c=g.boundingBox.getCenter(V3());return{g,c,n:vs.length,bb:g.boundingBox,vs}});
-const bodyC=comps.reduce((a,b)=>b.bb.max.y-b.bb.min.y>a.bb.max.y-a.bb.min.y?b:a);
-const legsC=comps.filter(o=>o.n===1046).sort((a,b)=>a.c.x-b.c.x);
-const feetC=comps.filter(o=>o.n===24),armsC=comps.filter(o=>o!==bodyC&&o.n===437).sort((a,b)=>a.c.x-b.c.x),fingC=comps.filter(o=>o.n===212);
-const nearest=(o,list)=>list.reduce((a,b)=>Math.abs(b.c.x-o.c.x)<Math.abs(a.c.x-o.c.x)?b:a);
-const bodyGeo=bodyC.g;
-// nogi: noga + stopa, pivot w biodrze (górny koniec nogi)
-const legDefs=legsC.map(l=>{
-  const parts=[l.g,...feetC.filter(f=>nearest(f,legsC)===l).map(f=>f.g)];
-  const g=mergeGeometries(parts);
-  const pure=l.g.clone();
-  const hip=V3(l.c.x,l.bb.max.y-0.02,l.c.z);
-  g.translate(-hip.x,-hip.y,-hip.z);pure.translate(-hip.x,-hip.y,-hip.z);
-  // kolano w połowie nogi: wagi skóry płynnie przechodzą z uda na łydkę
-  g.computeBoundingBox();const len=-g.boundingBox.min.y,ky=-len*.5,band=len*.1,gp=g.attributes.position;
-  let kx=0,kz=0,kn=0;const si=new Uint16Array(gp.count*4),sw=new Float32Array(gp.count*4);
-  for(let i=0;i<gp.count;i++){
-    const y=gp.getY(i);if(Math.abs(y-ky)<len*.07){kx+=gp.getX(i);kz+=gp.getZ(i);kn++}
-    const t=clamp((ky-y)/band*.5+.5,0,1);si[i*4+1]=1;sw[i*4]=1-t;sw[i*4+1]=t;
-  }
-  g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
-  {const pp=pure.attributes.position,s2=new Uint16Array(pp.count*4),w2=new Float32Array(pp.count*4);
-   for(let i=0;i<pp.count;i++){const t=clamp((ky-pp.getY(i))/band*.5+.5,0,1);s2[i*4+1]=1;w2[i*4]=1-t;w2[i*4+1]=t}
-   pure.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(s2,4));pure.setAttribute('skinWeight',new THREE.Float32BufferAttribute(w2,4));}
-  let rr=0,rn=0;const sy=-len*.28;for(let i=0;i<gp.count;i++)if(Math.abs(gp.getY(i)-sy)<len*.03){rr+=Math.hypot(gp.getX(i)-kx/kn,gp.getZ(i)-kz/kn);rn++}
-  return{geo:g,pure,hip,len,knee:V3(kx/kn,ky,kz/kn),r:rn?rr/rn:.02,side:Math.sign(l.c.x)};
-});
-function makeLeg(def,mat){
+// ================= postać: szkielet (wygląd i ruch: postac.js) =================
+loader.set(.2);   // pasek: start do 45%, mapy i shadery (rozgrzewka) do 98%
+// nogi: pivot w biodrze, kolano w połowie
+const legDefs=[-1,1].map((side,i)=>({i,side,hip:V3(side*DIM.legX,DIM.hip,0),len:DIM.hip,knee:V3(0,-DIM.hip/2,0)}));
+function makeLeg(def){
   const hip=new THREE.Bone(),knee=new THREE.Bone();knee.position.copy(def.knee);hip.add(knee);
-  const m=new THREE.SkinnedMesh(def.geo,mat);m.add(hip);m.updateMatrixWorld(true);m.bind(new THREE.Skeleton([hip,knee]));
-  m.castShadow=true;m.frustumCulled=false;
-  const g=new THREE.Group();g.position.copy(def.hip);g.add(m);g.userData={hip,knee};return g;
+  const g=new THREE.Group();g.position.copy(def.hip);g.add(hip);g.userData={hip,knee};return g;
 }
 // Bieg w stylu Fortnite: długi wykrok, wysokie kolano w fazie przenoszenia, pięta zarzucona do tyłu, prosta noga w podporze.
-const CROUCH_T=.95;                                   // kąt uda w przysiadzie (kolano = 2x, stopa zostaje pod biodrem)
-const CROUCH_DROP=legDefs[0].len*(1-Math.cos(CROUCH_T));
+const CROUCH_DROP=.234;                               // o tyle opada postać w przysiadzie (tak liczy też serwer: strefy trafień, wysokość oczu)
+const CROUCH_T=Math.acos(1-CROUCH_DROP/legDefs[0].len);   // kąt uda w przysiadzie (kolano = 2x, stopa zostaje pod biodrem)
 const HIP_Y=legDefs[0].hip.y,_pv=V3(),_pe=new THREE.Euler();
 function leanTorso(ud,rx,ry,rz){            // obrót torsu wokół punktu bioder (biodra zostają na miejscu)
   const t=ud.torso;t.rotation.set(rx,ry,rz);_pv.set(0,HIP_Y,0).applyEuler(t.rotation);t.position.set(-_pv.x,HIP_Y-_pv.y,-_pv.z);
@@ -441,85 +374,19 @@ function poseLegs(ud,phi,run,air,crouch){
     hip.rotation.x=th;knee.rotation.x=-k;
   }
 }
-// ręce: ręka + palce; oś = od barku do środka dłoni, ułożona wzdłuż +Z
-const LIMB_R=Math.min(...legDefs.map(d=>d.r))*1.05;
+// ręce wzdłuż +Z: krótki odcinek barkowy l0, ramię l1, przedramię z dłonią l2
 const X=V3(1,0,0);
-// zamyka otwarte końce rurki (pętle krawędzi brzegowych) zaokrągloną zaślepką
-function capOpenEnds(geo){
-  const pos=geo.attributes.position,ix=geo.index.array,canon=new Int32Array(pos.count),seen=new Map();
-  for(let i=0;i<pos.count;i++){const k=Math.round(pos.getX(i)*1e5)+'_'+Math.round(pos.getY(i)*1e5)+'_'+Math.round(pos.getZ(i)*1e5);if(!seen.has(k))seen.set(k,i);canon[i]=seen.get(k)}
-  const ec=new Map(),ek=(a,b)=>a<b?a+'_'+b:b+'_'+a;
-  for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const a=canon[ix[i+j]],b=canon[ix[i+(j+1)%3]];const k=ek(a,b);ec.set(k,(ec.get(k)||0)+1)}
-  const adj=new Map();
-  for(const [k,c] of ec){if(c!==1)continue;const [a,b]=k.split('_').map(Number);if(!adj.has(a))adj.set(a,[]);if(!adj.has(b))adj.set(b,[]);adj.get(a).push(b);adj.get(b).push(a)}
-  const done=new Set(),caps=[],v=V3();
-  for(const st of adj.keys()){
-    if(done.has(st))continue;const loop=[],stack=[st];done.add(st);
-    while(stack.length){const x=stack.pop();loop.push(x);for(const y of adj.get(x))if(!done.has(y)){done.add(y);stack.push(y)}}
-    if(loop.length<3)continue;
-    const c=V3();for(const i of loop)c.add(v.fromBufferAttribute(pos,i));c.multiplyScalar(1/loop.length);
-    let r=0;for(const i of loop)r+=v.fromBufferAttribute(pos,i).distanceTo(c);r/=loop.length;
-    const sp=new THREE.SphereGeometry(r*1.02,16,12);sp.deleteAttribute('uv');sp.translate(c.x,c.y,c.z);caps.push(sp);
-  }
-  return caps.length?mergeGeometries([geo,...caps]):geo;
-}
-const armDefs=armsC.map(a=>{
-  // dosłownie siatka ręki z modelu (palce pominięte): bark = koniec przy ciele, dłoń = najdalszy koniec rurki
-  const ap=a.g.attributes.position;let minAbs=1e9;for(let i=0;i<ap.count;i++)minAbs=Math.min(minAbs,Math.abs(ap.getX(i)));
-  const sh=V3();let k=0;for(let i=0;i<ap.count;i++)if(Math.abs(ap.getX(i))<minAbs+0.12*S*1.0+0.03){sh.add(V3(ap.getX(i),ap.getY(i),ap.getZ(i)));k++}sh.multiplyScalar(1/k);
-  const pt=V3();let maxD=0;for(let i=0;i<ap.count;i++)maxD=Math.max(maxD,pt.fromBufferAttribute(ap,i).distanceTo(sh));
-  const end=V3();let n=0;for(let i=0;i<ap.count;i++)if(pt.fromBufferAttribute(ap,i).distanceTo(sh)>maxD-.03){end.add(pt);n++}end.multiplyScalar(1/n);
-  const L=sh.distanceTo(end),q=new THREE.Quaternion().setFromUnitVectors(end.clone().sub(sh).normalize(),Z);
-  const g=capOpenEnds(a.g.clone().translate(-sh.x,-sh.y,-sh.z).applyQuaternion(q));   // cięciwa bark -> dłoń wzdłuż +Z; otwarte końce zaślepione
-  g.computeVertexNormals();                                                      // normalne z geometrii: zaślepka przy barku miała w modelu odwrócone normalne (wyglądała na wklęsłą)
-  const gp=g.attributes.position,NB=24;
-  const bins=()=>{const cx=new Float32Array(NB),cy=new Float32Array(NB),cn=new Float32Array(NB);
-    for(let i=0;i<gp.count;i++){const bi=clamp(Math.floor(gp.getZ(i)/L*NB),0,NB-1);cx[bi]+=gp.getX(i);cy[bi]+=gp.getY(i);cn[bi]++}
-    for(let bi=0;bi<NB;bi++)if(cn[bi]){cx[bi]/=cn[bi];cy[bi]/=cn[bi]}return{cx,cy,cn}};
-  // ręka z modelu ma kształt "^": krótki odcinek z barku w górę/na zewnątrz (szczyt) i długi odcinek w dół do dłoni
-  let B=bins(),best=NB>>1,bd=-1;for(let bi=2;bi<NB-4;bi++){if(!B.cn[bi])continue;const d=Math.hypot(B.cx[bi],B.cy[bi]);if(d>bd){bd=d;best=bi}}
-  const rz=Math.atan2(B.cx[best],B.cy[best]);g.rotateZ(rz);                    // płaszczyzna wygięcia = YZ, szczyt w +Y
-  B=bins();
-  const cen=z=>{const bi=clamp(Math.floor(z/L*NB),0,NB-1);return V3(B.cx[bi],B.cy[bi],z)};
-  const zP=(best+.5)/NB*L,zE=(zP+L)/2;
-  const Pj=cen(zP),Ej=cen(zE),Hj=V3(0,0,L);                                     // staw barkowy (szczyt), łokieć (połowa długiej części), dłoń
-  // skóra: 3 kości – bark, ramię, przedramię; miękkie przejścia w stawach
-  const si=new Uint16Array(gp.count*4),sw=new Float32Array(gp.count*4),bP=L*.05,bE=L*.09;
-  for(let i=0;i<gp.count;i++){const z=gp.getZ(i),w1=clamp((z-zP)/bP*.5+.5,0,1),w2=clamp((z-zE)/bE*.5+.5,0,1);
-    si[i*4]=0;si[i*4+1]=1;si[i*4+2]=2;sw[i*4]=1-w1;sw[i*4+1]=w1*(1-w2);sw[i*4+2]=w1*w2}
-  g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
-  const d0=Pj.clone().normalize(),d1=Ej.clone().sub(Pj).normalize(),d2=Hj.clone().sub(Ej).normalize();
-  const l0=Pj.length(),l1=Ej.distanceTo(Pj),l2=Hj.distanceTo(Ej);
-  // kierunek odcinka barkowego w przestrzeni ciała (tak wychodzi z boku korpusu w modelu)
-  const c0=d0.clone().applyAxisAngle(Z,-rz).applyQuaternion(q.clone().invert());
-  return{geo:g,shoulder:sh,P:Pj,E:Ej,l0,l1,l2,d0,d1,d2,c0,sr:Math.sign(V3().crossVectors(d0,d1).x)||1,a:l0+l1,b:l2,side:Math.sign(a.c.x)};
-});
-// bark na powierzchni korpusu: zaokrąglony koniec rurki wystaje lekko na zewnątrz jak staw barkowy
-// (gdy bark był w środku ciała, rurka przecinała powierzchnię pod ostrym kątem i wyglądała na ściętą, wklęsłą)
-{const rc=new THREE.Raycaster(),bm=new THREE.Mesh(bodyGeo);bm.updateMatrixWorld(true);bodyGeo.computeBoundingBox();
- const bb=bodyGeo.boundingBox,cz=(bb.min.z+bb.max.z)/2;
- for(const d of armDefs){
-   const dir=V3(d.shoulder.x,0,d.shoulder.z-cz).normalize();
-   rc.set(V3(dir.x*3,d.shoulder.y,cz+dir.z*3),dir.clone().negate());
-   const h=rc.intersectObject(bm)[0];
-   if(h)d.shoulder.copy(h.point).addScaledVector(dir,-.006);
- }}
-const armR=armDefs.find(d=>d.side>0),armL=armDefs.find(d=>d.side<0);
+const armDef=(side,l0,l1,l2)=>({side,l0,l1,l2,shoulder:V3(side*DIM.shoulder[0],DIM.shoulder[1],DIM.shoulder[2]),P:V3(0,0,l0),E:V3(0,0,l0+l1),d0:V3(0,0,1),d1:V3(0,0,1),d2:V3(0,0,1),
+  c0:V3(side,0,0),sr:1,a:l0+l1,b:l2,reach:l0+l1+l2});
+const armR=armDef(1,.015,.28,.28),armL=armDef(-1,.015,.28,.28);
+// widok z pierwszej osoby: proporcje dobrane do ułożenia broni przy kamerze (bark i łokieć poza kadrem)
+const fpsR=armDef(1,.19,.18,.19),fpsL=armDef(-1,.21,.19,.21);
 
-function beanMats(color,fade){
-  // fade: materiały od razu „przezroczyste” (przy krycie 1 wyglądają tak samo) – martwe ciało gaśnie płynnie bez kompilacji nowego shadera w trakcie walki
-  const skin=new THREE.MeshStandardMaterial({color,roughness:.55,metalness:0,transparent:!!fade});
-  const body=skin.clone();body.emissive=skin.emissive;body.userData.body=true;   // korpus: osobny materiał (rysunek skina z kreatora tylko na nim), ten sam błysk trafienia
-  return{skin,body,
-    eyeW:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,transparent:!!fade}),eyeB:new THREE.MeshStandardMaterial({color:0x111111,roughness:.3,transparent:!!fade})};
-}
-// jedna ręka: pivot (bark) -> SkinnedMesh z 3 kośćmi (bark, ramię, przedramię); scale < 1 dla widoku z pierwszej osoby
-function makeArm(def,mat,thin){
+// jedna ręka szkieletu: pivot (bark) -> 3 kości (bark, ramię, przedramię); scale < 1 dla widoku z pierwszej osoby
+function makeArm(def,thin){
   const b0=new THREE.Bone(),b1=new THREE.Bone(),b2=new THREE.Bone();
   b1.position.copy(def.P);b2.position.copy(def.E).sub(def.P);b0.add(b1);b1.add(b2);
-  const m=new THREE.SkinnedMesh(def.geo,mat);m.add(b0);m.updateMatrixWorld(true);m.bind(new THREE.Skeleton([b0,b1,b2]));
-  m.castShadow=true;m.frustumCulled=false;
-  const s=thin?.85:1,pivot=new THREE.Group();pivot.add(m);pivot.scale.setScalar(s);
+  const s=thin?.85:1,pivot=new THREE.Group();pivot.add(b0);pivot.scale.setScalar(s);
   pivot.userData={b0,b1,b2,def,s};return pivot;
 }
 // IK ręki: odcinek barkowy kierowany między łokieć a dłoń, potem łokieć (2 kości) z wektorem pole.
@@ -563,59 +430,43 @@ function ikArm(arm,S,T,pole,outE,outP,c0){
   const q01i=_ik.q.copy(arm.quaternion).multiply(u.b1.quaternion).invert();
   u.b2.quaternion.setFromUnitVectors(D.d2,_ik.v.copy(Tr).sub(E).normalize().applyQuaternion(q01i));
 }
-const BODY=(()=>{const b=bodyGeo.boundingBox;return{cx:(b.min.x+b.max.x)/2,cz:(b.min.z+b.max.z)/2,rx:(b.max.x-b.min.x)/2,rz:(b.max.z-b.min.z)/2,y0:b.min.y,y1:b.max.y}})();
-// profil korpusu: półosie przekroju (rx, rz) co 2 cm wysokości – dokładny test kolizji rąk i broni z ciałem
-const PROF=(()=>{const n=Math.ceil((BODY.y1-BODY.y0)/.02)+1,rx=new Float32Array(n),rz=new Float32Array(n),p=bodyGeo.attributes.position;
-  for(let i=0;i<p.count;i++){const k=Math.round((p.getY(i)-BODY.y0)/.02);rx[k]=Math.max(rx[k],Math.abs(p.getX(i)-BODY.cx));rz[k]=Math.max(rz[k],Math.abs(p.getZ(i)-BODY.cz))}
-  for(let k=1;k<n;k++){if(!rx[k])rx[k]=rx[k-1];if(!rz[k])rz[k]=rz[k-1]}
-  return{n,rx,rz}})();
-function profAt(y,out){const f=clamp((y-BODY.y0)/.02,0,PROF.n-1),i=Math.floor(f),j=Math.min(PROF.n-1,i+1),t=f-i;out[0]=PROF.rx[i]*(1-t)+PROF.rx[j]*t;out[1]=PROF.rz[i]*(1-t)+PROF.rz[j]*t;return out}
-const _pr=[0,0];
+// tułów jako prostopadłościan (kolizja rąk i broni); BODY: kapsuła całego korpusu z głową dla upadku (ragdoll.js)
+const BODY={cx:0,cz:0,rx:.23,rz:.21,y0:.6,y1:1.5};
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-const inBody=(x,z,m)=>((x-BODY.cx)/(BODY.rx+m))**2+((z-BODY.cz)/(BODY.rz+m))**2<1;
-function inBody3(x,y,z,m){if(y<BODY.y0-m||y>BODY.y1+m)return false;profAt(y,_pr);return((x-BODY.cx)/(_pr[0]+m))**2+((z-BODY.cz)/(_pr[1]+m))**2<1}
-// punkt na powierzchni korpusu: az = 0 przód (−Z), +π/2 prawy bok (+X)
-function surfAt(az,y,out){profAt(y,_pr);return out.set(BODY.cx+_pr[0]*Math.sin(az)*.97,y,BODY.cz-_pr[1]*Math.cos(az)*.97)}
-const ARM_SLIDE_MAX=1.05;                         // bark może przesunąć się po korpusie o ~60° w stronę przodu
-for(const d of armDefs){d.az0=Math.atan2(d.shoulder.x-BODY.cx,-(d.shoulder.z-BODY.cz));d.reach=d.l0+d.l1+d.l2}
+const inBody3=(x,y,z,m)=>y>DIM.hip-m&&y<DIM.neck+m&&Math.abs(x)<.224+m&&Math.abs(z)<.135+m;
 const _E=V3(),_P=V3(),_pole=V3(),_sv=V3(),_c0=V3(),_pl=V3(),_ax=V3(),_qa=new THREE.Quaternion();
-function chainClear(S,P,E,T){
-  const m=LIMB_R*.95;
-  for(let t=.35;t<=1.001;t+=.13)if(inBody3(S.x+(P.x-S.x)*t,S.y+(P.y-S.y)*t,S.z+(P.z-S.z)*t,m))return false;
-  for(let t=0;t<=1.001;t+=.1)if(inBody3(P.x+(E.x-P.x)*t,P.y+(E.y-P.y)*t,P.z+(E.z-P.z)*t,m))return false;
+function chainClear(P,E,T){
+  const m=.03;   // ramię zaczyna się przy samym tułowiu, więc sprawdzamy dopiero od połowy
+  for(let t=.5;t<=1.001;t+=.1)if(inBody3(P.x+(E.x-P.x)*t,P.y+(E.y-P.y)*t,P.z+(E.z-P.z)*t,m))return false;
   for(let t=0;t<=.92;t+=.1)if(inBody3(E.x+(T.x-E.x)*t,E.y+(T.y-E.y)*t,E.z+(T.z-E.z)*t,m))return false;
   return true;
 }
 const POLE_TRY=[0,.25,-.25,.5,-.5,.8,-.8,1.15,-1.15,1.5,-1.5];
-// Ręka w przestrzeni torsu. (1) Bark przesuwa się po korpusie w stronę przodu tylko tyle, ile trzeba, żeby dłoń
-// sięgnęła celu. (2) Łokieć celuje w dół, na zewnątrz i lekko do tyłu; gdy ręka zahaczałaby o korpus, kierunek
-// łokcia obraca się wokół osi bark→dłoń o najmniejszy kąt, który daje czystą pozę. Oba parametry są wygładzane
-// w czasie (bez przeskoków między rozwiązaniami).
+// Ręka w przestrzeni torsu. (1) Gdy dłoń nie sięga celu, bark wysuwa się w jego stronę (do SHOULDER_MAX), a resztę
+// nadrabia lekkie wydłużenie ręki (do ARM_STRETCH). (2) Łokieć celuje w dół, na zewnątrz i lekko do tyłu; gdy ręka
+// zahaczałaby o tułów, kierunek łokcia obraca się wokół osi bark→dłoń o najmniejszy kąt, który daje czystą pozę.
+// Oba parametry są wygładzane w czasie (bez przeskoków między rozwiązaniami).
+const SHOULDER_MAX=.09,ARM_STRETCH=1.22;
 function solveArm(arm,def,T,o={}){
   const st=arm.userData.st||(arm.userData.st={slide:0,rot:0,t:performance.now(),init:false});
   const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-st.t)/1000));st.t=now;
-  const smooth=o.smooth!==false&&st.init,reach=def.reach*(arm.userData.s||1)*.965,side=def.side,smax=o.slideMax??ARM_SLIDE_MAX;
-  let want=smax;
-  for(let k=0;k<=14;k++){const ph=k/14*smax;surfAt(def.az0-side*ph,def.shoulder.y,_sv);if(_sv.distanceTo(T)<=reach){want=ph;break}}
+  const smooth=o.smooth!==false&&st.init,reach=def.reach*.975,side=def.side,far=def.shoulder.distanceTo(T)-reach,want=clamp(far,0,SHOULDER_MAX);
   st.slide=smooth?damp(st.slide,want,9,dt):want;
-  const az=def.az0-side*st.slide;surfAt(az,def.shoulder.y,_sv);
-  _c0.copy(def.c0).applyAxisAngle(Y_AXIS,-(az-def.az0));          // odcinek barkowy obraca się razem z miejscem przyczepu
+  _sv.copy(T).sub(def.shoulder).normalize().multiplyScalar(st.slide).add(def.shoulder);
+  arm.userData.s=clamp(_sv.distanceTo(T)/reach,1,ARM_STRETCH);arm.scale.setScalar(arm.userData.s);
+  _c0.copy(def.c0);
   const base=o.pole?_pl.copy(o.pole):_pl.set(.55*side,-1,.3);base.normalize();
   _ax.copy(T).sub(_sv);if(_ax.lengthSq()<1e-8)_ax.set(0,-1,0);_ax.normalize();
   let best=st.init?st.rot:0;
   if(o.avoid!==false){
     let found=null;
-    for(const a of POLE_TRY){_qa.setFromAxisAngle(_ax,a);V3t.copy(base).applyQuaternion(_qa);ikArm(arm,_sv,T,V3t,_E,_P,_c0);if(chainClear(_sv,_P,_E,T)){found=a;break}}
+    for(const a of POLE_TRY){_qa.setFromAxisAngle(_ax,a);V3t.copy(base).applyQuaternion(_qa);ikArm(arm,_sv,T,V3t,_E,_P,_c0);if(chainClear(_P,_E,T)){found=a;break}}
     if(found!==null)best=found;
   }else best=0;
   st.rot=smooth?damp(st.rot,best,11,dt):best;st.init=true;
   _qa.setFromAxisAngle(_ax,st.rot);V3t.copy(base).applyQuaternion(_qa);
   ikArm(arm,_sv,T,V3t,_E,_P,_c0);
 }
-// zgodność wstecz (lobby, bot w trybie 1v1)
-const POLES=[[.55,-1,.3]];
-function segClear(A,B,m){for(let t=.2;t<=1.001;t+=.1){if(inBody(A.x+(B.x-A.x)*t,A.z+(B.z-A.z)*t,m))return false}return true}
-function armTo(arm,def,T){solveArm(arm,def,T)}
 function poseArmsTo(ud,TR,TL){solveArm(ud.arms[0],armR,TR);solveArm(ud.arms[1],armL,TL)}
 // broń nie może wchodzić w korpus: przesuń ją wzdłuż jej osi do przodu, aż kolba, chwyt i gniazdo magazynka są na zewnątrz
 const _st=V3(),_fw=V3();
@@ -628,33 +479,23 @@ function keepRifleOut(ud,rg){
     _fw.set(0,0,-1).applyQuaternion(rg.quaternion);rg.position.addScaledVector(_fw,.02);
   }
 }
-function makeBean(color,opts={}){
-  const mats=beanMats(color,opts.fade!==false);const root=new THREE.Group();
-  const body=new THREE.Mesh(bodyGeo,mats.body);body.castShadow=true;root.add(body);
-  const upper=new THREE.Group();root.add(upper);       // wszystko poza stopami opada przy kucaniu
-  const torso=new THREE.Group();upper.add(torso);      // tułów + oczy + ręce + karabin: pochyla się w biodrach
-  torso.add(body);
+// Postać: niewidoczny szkielet (upadek, emotki, lobby) ubrany w Ziarka (postac.js). Ziarek dodaje do userData: mats, hits (bryły trafień), holder (uchwyt broni), ruch.
+// opts.fade: materiał od razu „przezroczysty” (przy krycie 1 wygląda tak samo), więc martwe ciało gaśnie bez kompilacji nowego shadera w trakcie walki; opts.szkielet: sam szkielet
+function makeBean(opts={}){
+  const root=new THREE.Group(),upper=new THREE.Group();root.add(upper);       // wszystko poza stopami opada przy kucaniu
+  const torso=new THREE.Group();upper.add(torso);      // tułów + ręce: pochyla się w biodrach
   const pelvis=new THREE.Group();upper.add(pelvis);    // obraca nogi w stronę ruchu (bieg w bok)
-  const legs=legDefs.map(d=>{const g=makeLeg(d,mats.skin);pelvis.add(g);return g});
-  const arms=[armR,armL].map(d=>{const a=makeArm(d,mats.skin);torso.add(a);return a});
-  // oczy: punkt na przedniej powłoce korpusu (raycast)
-  const rc=new THREE.Raycaster(),tmp=new THREE.Mesh(bodyGeo);tmp.updateMatrixWorld(true);
-  const eyes=new THREE.Group();
-  for(const sx of[-1,1]){
-    rc.set(V3(sx*.085,1.2,-2),V3(0,0,1));const h=rc.intersectObject(tmp)[0];if(!h)continue;
-    const e=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mats.eyeW);e.scale.set(.052,.07,.03);e.position.copy(h.point).add(V3(0,0,-.004));
-    const p=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),mats.eyeB);p.scale.set(.5,.55,.5);p.position.set(0,-.05,-.8);e.add(p);eyes.add(e);
-  }
-  if(opts.eyes!==false)torso.add(eyes);
-  root.userData={upper,torso,pelvis,body,legs,arms,mats,eyes,air:0,shoulderR:armR.shoulder.clone(),shoulderL:armL.shoulder.clone()};
-  root.traverse(o=>{if(o.isMesh)o.userData.beanPart=true});   // części fasolki (dodatki i broń znikają osobno przy wygaszaniu ciała)
+  const legs=legDefs.map(d=>{const g=makeLeg(d);pelvis.add(g);return g});
+  const arms=[armR,armL].map(d=>{const a=makeArm(d);torso.add(a);return a});
+  root.userData={upper,torso,pelvis,legs,arms,air:0,shoulderR:armR.shoulder.clone(),shoulderL:armL.shoulder.clone()};
+  if(!opts.szkielet)ubierz(root,opts.fade!==false);
   return root;
 }
 
 // ================= broń: instancje =================
-await weaponsLoading;loader.set(.35);
+await weaponsLoading;await ziarekLoading;loader.set(.35);
 // chwyt w 3. osobie (układ torsu): gdzie leży dłoń na chwycie, skręt i skala broni
-const TP_HOLD={rifle:{grip:V3(.2,.95,-.4),yaw:.32,pitch:0,scale:.8},pistol:{grip:V3(.04,1.0,-.56),yaw:0,pitch:0,scale:1.1}};
+const TP_HOLD={rifle:{grip:V3(.2,.97,-.3),yaw:.32,pitch:0,scale:.8},pistol:{grip:V3(.04,1.0,-.44),yaw:0,pitch:0,scale:1.1}};
 const HOLDER_PIVOT=V3(0,1.0,-.08);              // obrót trzymacza (np. bot celuje w górę/dół) wokół klatki piersiowej
 function placeTP(inst,dy=0,dz=0,rx=0,rz=0,dx=0){
   const h=TP_HOLD[inst.pistol?'pistol':'rifle'];
@@ -678,33 +519,38 @@ const shells=createShells(scene);
 
 // ================= gracz =================
 const player={slide:0,slideT:0,slideSpd:0,slideDir:V3(0,0,-1),slideK:0,fatigue:0,coyote:0,jumpBuf:0,jumpT:0,stepOff:0,pCrouch:false,pJump:false,pos:V3(0,0,-14),vel:V3(),yaw:Math.PI,pitch:0,onGround:true,view:'fps',speed01:0,walkPhase:0,ads:0,recoilP:0,recoilY:0,bobT:0,crouch:0,air:0,run:0,legYaw:0,legDir:1,moveAng:0,land:0,lean:V3()};
-const ME_COLOR=new THREE.Color(0xf0b440);       // Twoja fasolka: jednolity kolor, bez oczu
-const me=makeBean(ME_COLOR,{fade:false});scene.add(me);   // oczy widać w widoku z 3. osoby (w FPS cała postać jest schowana)
+const me=makeBean({szkielet:true});scene.add(me);   // sam szkielet: w meczach gracz widzi tylko ręce, a na mapie Test steruje pełnym Ziarkiem (ja)
 const meHolder=new THREE.Group();me.userData.torso.add(meHolder);                    // trzymacz karabinu w 3. osobie (obraca się o pitch)
 meHolder.position.copy(HOLDER_PIVOT);
-// widok z pierwszej osoby: viewmodel przypięty do kamery + własne ręce fasolki
+// widok z pierwszej osoby: viewmodel przypięty do kamery + własne ręce postaci
 const viewModel=new THREE.Group();camera.add(viewModel);
 scene.add(MUZZLE_LIGHT);   // jedno stałe światło błysku (weaponry.js): liczba świateł w scenie nigdy się nie zmienia
-const fpsSkin=new THREE.MeshStandardMaterial({color:ME_COLOR,roughness:.55});
-const fpsArmR=makeArm(armR,fpsSkin,true),fpsArmL=makeArm(armL,fpsSkin,true);
+const fpsArmR=makeArm(fpsR,true),fpsArmL=makeArm(fpsL,true);   // szkielet rąk (wyliczenia); widać ręce Ziarka (receZ)
 viewModel.add(fpsArmR,fpsArmL);
 // układ broni w widoku z pierwszej osoby (przestrzeń kamery): biodro, skala, barki rąk poza kadrem, kierunki łokci
 // pR/pL = staw barkowy (szczyt odcinka barkowego) poza kadrem, cR/cL = kierunek odcinka barkowego (od ciała do stawu):
 // staw jest stały, więc ręka zgina się w łokciu jak prawdziwa, zamiast prostować się odcinkiem barkowym
 const VM={rifle:{hip:V3(.135,-.165,-.29),yaw:.05,pitch:.015,scale:.72,pR:V3(.2,-.28,-.06),pL:V3(-.03,-.29,-.36),cR:V3(.4,.8,-.45).normalize(),cL:V3(-.4,.8,-.45).normalize(),poleR:V3(.8,-1,.25),poleL:V3(-1,-.9,0)},
           pistol:{hip:V3(.11,-.15,-.36),yaw:.03,pitch:.02,scale:1,pR:V3(.19,-.28,-.12),pL:V3(-.08,-.3,-.14),cR:V3(.4,.8,-.45).normalize(),cL:V3(-.4,.8,-.45).normalize(),poleR:V3(.8,-1,.2),poleL:V3(-.9,-1,.1)}};
-for(const k in VM){const L=VM[k];L.shR=L.pR.clone().addScaledVector(L.cR,-armR.l0*.85);L.shL=L.pL.clone().addScaledVector(L.cL,-armL.l0*.85)}   // zgodność: bark przy ciele
+for(const k in VM){const L=VM[k];L.shR=L.pR.clone().addScaledVector(L.cR,-fpsR.l0*.85);L.shL=L.pL.clone().addScaledVector(L.cL,-fpsL.l0*.85)}   // zgodność: bark przy ciele
 const _gr=V3(),_gl=V3(),_s=V3();
 const VIEW_LABEL={fps:'',tps:'g.viewTps',front:'g.viewFront'};   // klucze słownika lobby
 function setLayer(o,l){o.traverse(c=>{if(c.isLight){c.layers.enable(0);c.layers.enable(1)}else c.layers.set(l)})}
 setLayer(fpsArmR,1);setLayer(fpsArmL,1);
+let ja=null;                                             // mapa Test: Ziarek, którym steruje gracz (gracz-ziarek.js); w innych trybach null
+const receZ=await createFpsArms();                       // ręce Ziarka w widoku z oczu, we wszystkich trybach (rece-ziarek.js)
+setLayer(receZ.root,1);viewModel.add(receZ.root);
+let zOczu=false;                                         // mapa Test: widok z oczu Ziarka zamiast zza pleców (klawisz V)
+const pustaBron={group:new THREE.Group(),gripR:V3(),pistol:false};   // w widoku z oczu broń jest przy kamerze, a ukryty Ziarek trzyma pusty uchwyt
 function attachRifle(view){
-  view='fps';                                           // gra tylko z 1. osoby (widok z 2. i 3. osoby usunięty z całej gry)
+  view=ja&&!zOczu?'tps':'fps';                          // gra z 1. osoby; zza pleców tylko na mapie Test
   for(const w of inv)if(w.inst!==rifle){w.inst.group.visible=false;if(w.inst.group.parent)w.inst.group.parent.remove(w.inst.group)}
   rifle.group.visible=true;for(const m of rifle.rear)m.visible=true;
-  if(view==='fps'){viewModel.add(rifle.group);setLayer(rifle.group,1);me.visible=false;fpsArmR.visible=fpsArmL.visible=true}
-  else{meHolder.add(rifle.group);setLayer(rifle.group,0);placeTP(rifle);me.visible=true;fpsArmR.visible=fpsArmL.visible=false}
-  player.view=view;$('vlabel').textContent=VIEW_LABEL[view]?i18n(VIEW_LABEL[view]):'';
+  if(view==='fps'){viewModel.add(rifle.group);setLayer(rifle.group,1);me.visible=false}
+  else{(ja?ja.holder:meHolder).add(rifle.group);setLayer(rifle.group,0);placeTP(rifle);me.visible=!ja}
+  receZ.root.visible=view==='fps';
+  if(ja){ja.root.visible=view==='tps';if(view==='fps')ja.showBones(false)}
+  player.view=view;$('vlabel').textContent=!ja&&VIEW_LABEL[view]?i18n(VIEW_LABEL[view]):'';
 }
 attachRifle('fps');
 
@@ -850,15 +696,14 @@ function sndHit(kill){
 
 // ================= wrogowie =================
 const enemies=[];const enemyMeshes=[];
-const HUES=[0xd9514c,0xd9704c,0xc9475f,0xd95d85];
 function spawnPos(){const a=rnd()*6.28,r=9+rnd()*20;return V3(Math.cos(a)*r,0,Math.sin(a)*r)}
 function makeEnemy(i){
-  const root=makeBean(HUES[i%HUES.length]);scene.add(root);
+  const root=makeBean();scene.add(root);
   const e={root,hp:100,dead:0,t:rnd()*10,dir:rnd()*6.28,speed:1.1+rnd()*.7,turn:2+rnd()*3,flash:0,fall:0,phase:rnd()*6,mats:root.userData.mats};
   root.position.copy(spawnPos());
-  root.traverse(o=>{if(o.isMesh&&o.geometry!==undefined){o.userData.enemy=e;enemyMeshes.push(o)}});
+  for(const h of root.userData.hits){h.userData.enemy=e;enemyMeshes.push(h)}
   // karabin w rękach (bez efektów strzału; siatki karabinu nie są celem dla pocisków)
-  const holder=new THREE.Group();holder.position.copy(HOLDER_PIVOT);root.userData.torso.add(holder);
+  const holder=root.userData.holder;
   const open=WEAPON_IDS.filter(id=>!WEAPON_STATS[id].restricted),r=createWeapon(open[i%open.length],{fx:false});placeTP(r);holder.add(r.group);
   e.holder=holder;e.rifle=r;
   // pozycja rąk wrogów: opuszczone na boki
@@ -870,7 +715,9 @@ const CFX=createCombatFx({scene,boxes,leanTorso,solveArm,armR,armL,BODY,legLen:l
 window.__cfx=CFX;
 // dir: kierunek lotu kuli (reakcja na trafienie i kierunek upadku), head: strzał w głowę (mocniejsze szarpnięcie, inny upadek)
 function damageEnemy(e,dmg,point,dir,head){
-  if(e.dead)return false;e.hp-=dmg;e.flash=.12;
+  if(e.dead)return false;
+  if(e.bones){e.hp-=dmg;e.hit(dir,head);if(e.hp>0)return false;e.die(dir,2.8);kills++;$('kills').textContent=kills;return true}   // bohater ze szkieletem
+  e.hp-=dmg;e.flash=.12;
   if(e.hp<=0){e.dead=range.active?1.3:MODE==='1v1'?4.2:2.8;e.fall=0;kills++;$('kills').textContent=kills;
     CFX.die(e.root,{dir,head,gun:e.rifle&&e.rifle.group,life:e.dead,force:dmg>=90?1.4:1});return true}
   CFX.react(e.root,dir,head,point);return false;
@@ -965,7 +812,7 @@ function pmShow(v){$('pmMenu').hidden=v!=='menu';$('pmSet').hidden=v!=='set';$('
   $('pmTag').textContent=v==='set'?i18n('set.title').toUpperCase():v==='quit'?i18n('pm.tagQuit'):pmTag();
   if(v==='set'){const s={volume:80,vGame:100,fov:78,sens:SENS_K,sensAds:SENS_ADS,...readSet()};for(const r of $('pmRows').children)if(r._fill)r._fill(s)}
 }
-function pmTag(){return MODE==='dm'?'DEATHMATCH'+(oaza.map?' · '+mapName(oaza.map.name).toUpperCase():''):MODE==='1v1'?(BOT.on?i18n('tag.bot'):i18n('tag.1v1'))+(oaza.map?' · '+mapName(oaza.map.name).toUpperCase():''):i18n('mode.range.name').toUpperCase()}
+function pmTag(){return MODE==='test'?i18n('mode.test.name').toUpperCase():MODE==='dm'?'DEATHMATCH'+(oaza.map?' · '+mapName(oaza.map.name).toUpperCase():''):MODE==='1v1'?(BOT.on?i18n('tag.bot'):i18n('tag.1v1'))+(oaza.map?' · '+mapName(oaza.map.name).toUpperCase():''):i18n('mode.range.name').toUpperCase()}
 // napisy menu pauzy w języku lobby (statyczny HTML jest po polsku) – przy każdym otwarciu menu i przy setPauseText
 function pmI18n(){
   const sp=(id,sel,k,html)=>{const el=$(id)&&(sel?$(id).querySelector(sel):$(id));if(el)el[html?'innerHTML':'textContent']=html?k:i18n(k)};
@@ -1000,6 +847,8 @@ addEventListener('keydown',e=>{
   if(/^Digit[1-9]$/.test(e.code)){const sl=slotList(),k=+e.code.slice(5)-1;if(k<sl.length)selectWeapon(sl[k])}
   if(e.code==='KeyQ')selectWeapon(prevW);
   if(e.code==='KeyM')setMuted(!muted);
+  if(e.code==='KeyV'&&ja&&!e.repeat&&!player.dead){zOczu=!zOczu;camInit=false;attachRifle()}   // mapa Test: widok z oczu / zza pleców
+  if(e.code==='KeyB'&&MODE==='test'&&!e.repeat){const on=!TEST_MAP.hero.helper.visible;for(const h of [...TEST_MAP.heroes,TEST_MAP.me])h.showBones(on&&!(h===ja&&zOczu))}   // podgląd szkieletu
   if(e.code==='Escape'&&!document.pointerLockElement){playing=false;gun.firing=false;$('overlay').style.display='flex'}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(DMX)DMX.key(e,false)});
@@ -1074,13 +923,13 @@ function stepDamage(dt){
 function fireShot(){
   const w=inv[curW],st=WEAPON_STATS[w.id],inst=rifle,ads=player.ads>.5;
   w.mag--;gun.cd=60/st.rpm;gun.trigger=false;cancelInspect(true);
-  if(range.active){w.reserve=st.reserve;range.onShot()}      // strzelnica: amunicja bez końca, statystyki celności
+  if(range.active){w.reserve=st.reserve;range.onShot()}else if(MODE==='test')w.reserve=st.reserve;      // strzelnica: amunicja bez końca, statystyki celności
   const sp=(ads?st.spread.ads:st.spread.hip)+gun.spread*.018;
   const spreadRad=sp*(1+player.speed01*st.spread.move*1.2)*(player.onGround?1:2.2)*(1-player.crouch*.35);
   camera.getWorldPosition(_o);
   _e.set(player.pitch,player.yaw,0,'YXZ');_aim.set(0,0,-1).applyEuler(_e);
   // widok z 3. osoby: cel = punkt pod celownikiem kamery, strzał leci z oczu postaci (tak samo liczy serwer) – bez przesunięcia o ramię kamery
-  if(player.view!=='fps'&&DMX&&DMX.active&&!DMX.scoped){        // (1v1 bez zmian: tam serwer porównuje kierunek strzału z kątami kamery)
+  if(player.view!=='fps'&&(ja||DMX&&DMX.active&&!DMX.scoped)){        // (1v1 bez zmian: tam serwer porównuje kierunek strzału z kątami kamery)
     camera.getWorldDirection(_cd);ray.set(camera.position,_cd);
     const skip=camera.position.distanceTo(player.pos)+.4,ch=ray.intersectObjects(hitTargets(),false).find(h=>h.distance>skip);
     const P=ch?ch.point:camera.position.clone().addScaledVector(_cd,120);
@@ -1098,7 +947,7 @@ function fireShot(){
       const en=h.object.userData.enemy;
       if(h.object.userData.dmId)CFX.hitFx(h.point,n,_dir,false);   // Deathmatch: trafienie i obrażenia liczy serwer ('hc')
       else if(en){
-        const head=(h.point.y-en.root.position.y)>1.12;
+        const head=h.object.userData.head!=null?h.object.userData.head:(h.point.y-en.root.position.y)>1.12;
         let killed=false;
         if(ON.active&&en===duel.bot)CFX.hitFx(h.point,n,_dir,head);   // 1v1 online: czy trafiło i ile zabrało, liczy SERWER (potwierdzenie: 'hc')
         else{
@@ -1141,7 +990,7 @@ function stepPlayer(dt){
   if(keyDown('KeyD')||keyDown('ArrowRight'))_wish.add(_right);if(keyDown('KeyA')||keyDown('ArrowLeft'))_wish.sub(_right);
   const moving=_wish.lengthSq()>0;
   const adsNow=adsHeld&&gun.reloading<=0&&gun.switching<=0&&!(rifle.bolt&&rifle.cycleT!=null&&rifle.cycleT>.1);   // AWP: przy pracy zamkiem broń schodzi z oka
-  if(moving)_wish.normalize();
+  if(moving)_wish.normalize();player.wx=_wish.x;player.wz=_wish.z;
   // --- przyciski: reagujemy na wciśnięcie (nie na przytrzymanie) ---
   const crouchKey=keyDown('KeyC')||keyDown('ControlLeft'),jumpKey=keyDown('Space');
   const crouchPress=crouchKey&&!player.pCrouch,jumpPress=jumpKey&&!player.pJump;player.pCrouch=crouchKey;player.pJump=jumpKey;
@@ -1149,7 +998,8 @@ function stepPlayer(dt){
   player.fatigue=Math.max(0,player.fatigue-dt*.32);const fat=player.fatigue;
   const hs0=Math.hypot(player.vel.x,player.vel.z);
   // --- slide: w biegu na ziemi + kucanie; siła zależy od zmęczenia ---
-  if(crouchPress&&player.onGround&&!player.slide&&hs0>5&&fat<.7){
+  // Mapa Test (Ziarek): sprint jest tam wolniejszy (5,8 m/s), więc próg wślizgu jest niżej - dalej powyżej zwykłego biegu (4,3 m/s)
+  if(crouchPress&&player.onGround&&!player.slide&&hs0>(ja?4.6:5)&&fat<.7){
     player.slide=1;player.slideT=0;player.slideSpd=Math.max(hs0,6.4)+3.6*(1-fat);
     player.slideDir.set(player.vel.x/hs0,0,player.vel.z/hs0);sndClick(320,.4,.16);
   }
@@ -1166,8 +1016,9 @@ function stepPlayer(dt){
   player.crouch=damp(player.crouch,crouching?1:0,12,dt);
   player.air=damp(player.air,player.onGround?0:1,14,dt);
   // --- prędkość docelowa: zmęczony = wolniejszy i bez sprintu ---
-  const canSprint=sprint&&!adsNow&&gun.reloading<=0&&fat<.5;
-  const max=(crouching?2.1:(canSprint?6.8:3.9))*(adsNow?.55:1)*(1-.38*fat);
+  // Mapa Test (Ziarek): prędkości w tych samych proporcjach co w Fortnite, przeliczone na długość nóg Ziarka (sprint = 1,35 x bieg), a sprint tylko do przodu i po skosie w przód
+  const zj=!!ja,canSprint=sprint&&!adsNow&&gun.reloading<=0&&fat<.5&&(!zj||_wish.dot(_fwd)>.3);
+  const max=(crouching?(zj?3.1:2.1):(canSprint?(zj?5.8:6.8):(zj?4.3:3.9)))*(adsNow?.55:1)*(1-.38*fat);player.tvx=_wish.x*max;player.tvz=_wish.z*max;player.tvr=player.slide?0:player.onGround?(moving?11:12.5):(moving?2.4:0);
   if(!player.slide){
     if(player.onGround){const r=moving?11:12.5;player.vel.x=damp(player.vel.x,_wish.x*max,r,dt);player.vel.z=damp(player.vel.z,_wish.z*max,r,dt)}
     else if(moving){const sp=Math.max(max,hs0);player.vel.x=damp(player.vel.x,_wish.x*sp,2.4,dt);player.vel.z=damp(player.vel.z,_wish.z*sp,2.4,dt)}   // w powietrzu pęd zostaje
@@ -1336,9 +1187,7 @@ function applyInspect(g,ip,pk){
   g.position.x+=ip.p[0]*pk;g.position.y+=ip.p[1]*pk;g.position.z+=ip.p[2]*pk;
 }
 // promień końca rurki ręki (dłoń) – do ułożenia dłoni na powierzchni broni
-const ARM_TIP_R=(()=>{const g=armR.geo,p=g.attributes.position,L=armR.l0+armR.l1+armR.l2,c=V3(),n=[];let k=0;
-  for(let i=0;i<p.count;i++){const z=p.getZ(i);if(z>L*.82&&z<L*.92){c.x+=p.getX(i);c.y+=p.getY(i);k++;n.push(i)}}
-  c.multiplyScalar(1/Math.max(1,k));let r=0;for(const i of n)r+=Math.hypot(p.getX(i)-c.x,p.getY(i)-c.y);return k?r/k:LIMB_R})();
+const ARM_TIP_R=.045;
 // cel lewej dłoni z kotwic choreografii (układ inner broni); 'rest' = punkt w układzie rodzica rąk (kamera / tułów)
 const _lpool=[0,1,2,3].map(()=>({p:[0,0,0],n:[0,0,0],w:[0,0,0]})),_lv=V3(),_lv2=V3(),_lp=[0,0,0],_lw=[0,0,0];
 const REST={fps:{rifle:V3(-.16,-.36,-.3),pistol:V3(-.15,-.36,-.3)},tp:V3(-.36,.62,-.1)};
@@ -1422,7 +1271,7 @@ function vmLayout(){
   const k=rifle.pistol?'pistol':'rifle',o=window.__vmOverride&&window.__vmOverride[k];if(!o)return VM[k];
   const L=Object.assign({},VM[k]);for(const f in o)L[f]=Array.isArray(o[f])?V3(...o[f]):o[f];
   if(o.cR)L.cR.normalize();if(o.cL)L.cL.normalize();
-  L.shR=L.pR.clone().addScaledVector(L.cR,-armR.l0*.85);L.shL=L.pL.clone().addScaledVector(L.cL,-armL.l0*.85);return L;
+  L.shR=L.pR.clone().addScaledVector(L.cR,-fpsR.l0*.85);L.shL=L.pL.clone().addScaledVector(L.cL,-fpsL.l0*.85);return L;
 }
 function poseViewmodel(dt){
   const L=vmLayout(),st=WEAPON_STATS[inv[curW].id],{rp,dp}=weaponPose();
@@ -1473,8 +1322,17 @@ function poseViewmodel(dt){
     DBG.wR.copy(_wR);DBG.wL.copy(_wL);DBG.hasW=true;
   }
   DBG.TR.copy(_gr);DBG.TL.copy(_gl);DBG.SR.copy(shR);DBG.SL.copy(shL);
+  receZ.pose(rifle,_gr,_gl);
 }
 const _shR=V3(),_shL=V3(),_wR=V3(),_wR0=V3(),_wL=V3(),_glI=V3(),_gm=V3(),_gm0=V3(),_poR=V3(),_poL=V3();
+function poseHero(dt){                                      // mapa Test: Ziarek gracza z bronią
+  const {rp,dp}=weaponPose();
+  applyParts(rifle,rp?rp.magOff:null,rp?rp.magVisible:true,rp?rp.magRot:0);
+  ja.pose(player,{inst:rifle,celuje:player.ads>.25||gun.firing||gun.cd>0||gun.reloading>0||gun.switching>0,x:rp?rp.side:0,y:gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),z:gun.kick.z*.6,rx:gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),rz:(rp?rp.roll:0)+dp.roll*.7},(uk,out)=>leftHandTarget(rifle,rp,uk,out,null),dt);
+}
+// widok z oczu na mapie Test: ukryty Ziarek dalej chodzi, więc po powrocie kamery za plecy nogi i biodra są w dobrym miejscu, bez szarpnięcia
+function poseHidden(dt){if(pustaBron.group.parent!==ja.holder)ja.holder.add(pustaBron.group);
+  ja.pose(player,{inst:pustaBron,celuje:player.ads>.25,x:0,y:0,z:0,rx:0,rz:0},(uk,out)=>out.set(-.05,1,-.3),dt)}
 function poseThirdPerson(dt){
   const p=player,ud=me.userData;
   me.position.copy(p.pos);me.rotation.y=p.yaw;
@@ -1487,7 +1345,7 @@ function poseThirdPerson(dt){
   ud.upper.position.y=-CROUCH_DROP*p.crouch+bounce-.09*p.land;
   const lean=.08+.2*run;
   leanTorso(ud,-lean*p.lean.x-.18*p.crouch-.1*p.land,Math.sin(ph)*.08*run+p.legYaw*.15,-lean*.8*p.lean.z+Math.sin(ph)*.05*run);
-  const sq=Math.cos(ph*2)*.025*run+.06*p.land;ud.body.scale.set(1+sq,1-sq,1+sq);
+
   meHolder.rotation.set(0,0,0);                            // broń nie podąża za patrzeniem w górę/dół (na razie wyłączone)
   const {rp,dp}=weaponPose();
   placeTP(rifle,gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),gun.kick.z*.6,gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),(rp?rp.roll:0)+dp.roll*.7,rp?rp.side:0);
@@ -1504,15 +1362,10 @@ function poseThirdPerson(dt){
 // poza celu na strzelnicy: stoi (chodzi=0) albo idzie bokiem (chodzi=1), karabin wycelowany w gracza
 function poseTarget(e,chodzi,dt){
   const r=e.root,sh=r.userData,dist=Math.hypot(player.pos.x-r.position.x,player.pos.z-r.position.z)||1;
-  e.phase+=dt*9.7*chodzi;poseLegs(sh,e.phase,.42*chodzi,0,0);
-  sh.upper.position.y=Math.abs(Math.sin(e.phase))*.03*chodzi;leanTorso(sh,-.04,0,Math.sin(e.phase)*.04*chodzi);
-  e.holder.rotation.x=clamp(Math.atan2(player.pos.y+1.1-(r.position.y+1.0),dist),-.3,.3);e.holder.rotation.y=0;
-  keepRifleOut(sh,e.rifle.group);r.updateWorldMatrix(true,true);
-  _gr.copy(e.rifle.gripR);e.rifle.group.localToWorld(_gr);sh.torso.worldToLocal(_gr);
-  _gl.copy(e.rifle.gripLTP);e.rifle.group.localToWorld(_gl);sh.torso.worldToLocal(_gl);
-  poseArmsTo(sh,_gr,_gl);CFX.pose(r,dt);
+  sh.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(player.pos.y+1.1-(r.position.y+1.2),dist)},dt);CFX.pose(r,dt);
 }
 function stepEnemies(dt){
+  if(MODE==='test'){for(const h of TEST_MAP.heroes)h.update(dt);return}      // mapa Test: tylko nieruchomi bohaterowie
   if(MODE==='dm'){if(DMX)DMX.update(dt);return}          // Deathmatch: przeciwnicy z serwera (dm.js)
   if(range.active){range.update(dt,playing);return}      // Strzelnica (mapa treningowa): cele pojawiają się w punktach mapy
   for(const e of enemies){
@@ -1530,14 +1383,7 @@ function stepEnemies(dt){
     if(Math.hypot(nx,nz)>ARENA-3||boxes.some(b=>nx>b.minX-.5&&nx<b.maxX+.5&&nz>b.minZ-.5&&nz<b.maxZ+.5&&b.top>.5)){e.dir+=Math.PI*(.6+rnd()*.8);e.turn=1.5}
     else{r.position.x=nx;r.position.z=nz}
     r.rotation.y=damp(r.rotation.y,e.dir+Math.PI,6,dt);
-    e.phase+=dt*(4+e.speed*2.2);poseLegs(r.userData,e.phase,.42,0,0);
-    r.userData.upper.position.y=Math.abs(Math.sin(e.phase))*.03;leanTorso(r.userData,-.06,0,Math.sin(e.phase)*.04);
-    // karabin lekko pracuje w rytm kroków; dłonie trzymają chwyt i chwyt przedni
-    e.holder.rotation.x=-.12+Math.sin(e.phase*2)*.025;e.holder.rotation.y=Math.sin(e.phase)*.05;
-    const sh=r.userData;keepRifleOut(sh,e.rifle.group);r.updateWorldMatrix(true,true);
-    _gr.copy(e.rifle.gripR);e.rifle.group.localToWorld(_gr);sh.torso.worldToLocal(_gr);
-    _gl.copy(e.rifle.gripLTP);e.rifle.group.localToWorld(_gl);sh.torso.worldToLocal(_gl);
-    poseArmsTo(sh,_gr,_gl);CFX.pose(r,dt);
+    r.userData.ruch({gun:e.rifle},dt);CFX.pose(r,dt);
     if(e.flash>0){e.flash-=dt;CFX.flash(e.mats,e.flash/.12)}else CFX.flash(e.mats,0);
   }
 }
@@ -1579,7 +1425,7 @@ function updateCamera(dt){
     _back.set(Math.sin(player.yaw)*Math.cos(player.pitch),-Math.sin(player.pitch),Math.cos(player.yaw)*Math.cos(player.pitch));
     _right.set(Math.cos(player.yaw),0,-Math.sin(player.yaw));
     if(player.view==='tps'){
-      const dmv=!!(DMX&&DMX.active),az=dmv?player.ads:0;   // Deathmatch: kamera trochę dalej (więcej widać), celowanie przybliża ją zza ramienia
+      const dmv=!!(ja||DMX&&DMX.active),az=dmv?player.ads:0;   // Deathmatch: kamera trochę dalej (więcej widać), celowanie przybliża ją zza ramienia
       camPos.copy(eye).addScaledVector(_back,(dmv?2.7:2.0)-1.4*az+(tpsDead?1.4:0)).addScaledVector(_right,(dmv?1.25:1.6)-.6*az);camPos.y=Math.max(camPos.y+.2+(tpsDead?.9:0),.3);
       if(dmv&&camClip(eye,camPos)){camera.position.copy(camPos);camInit=true}else smoothCam(camPos,dt);   // kamera nie wchodzi w ściany
       if(dmv){_look.copy(eye).addScaledVector(_back,-9).addScaledVector(_right,(1.25-.6*az)*.92);_look.y+=.25}   // Deathmatch: kamera zza ramienia patrzy przed siebie – postać po lewej, środek ekranu wolny
@@ -1628,7 +1474,7 @@ function frame(){
       a:ON.aim.slice(-24).map(a=>a.length>3?[Math.round(tn-a[0]),f4(a[1]),f4(a[2]),a[3]]:[Math.round(tn-a[0]),f4(a[1]),f4(a[2])])});ON.aim.length=0}}
   if(MODE==='dm'&&DMX)DMX.send(dt);                     // Deathmatch: paczka ruchu 20/s (strzały idą od razu z fireShot)
   stepEnemies(dt);
-  if(player.view==='fps'){poseViewmodel(dt);me.visible=false}else{poseThirdPerson(dt)}
+  if(player.view==='fps'){poseViewmodel(dt);me.visible=false;if(ja)poseHidden(dt)}else if(ja)poseHero(dt);else poseThirdPerson(dt)
   if(DMX&&DMX.scoped)me.visible=false;
   if(DMX&&DMX.active)DMX.postPose();                    // emotka (G) w widoku z 3. osoby
   if(DMX&&DMX.render(renderer,dt)){match.update(dt,!live());requestAnimationFrame(frame);return}   // Deathmatch: miejsce na własne sceny 3D (teraz żadnej)
@@ -1663,20 +1509,25 @@ function setHp(v){duel.hp=Math.max(0,v);const w=duel.hp+'%';$('hpbar').style.wid
 function banner(t,c){const b=$('banner');b.textContent=t;b.style.color=c||'#fff';b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
 function resetPlayer(){player.pos.set(0,0,-14);player.vel.set(0,0,0);player.yaw=Math.PI;if(oaza.active){const s=oaza.spawns[TEAM.me===1&&oaza.spawns[1]?1:0];player.pos.set(s.x,s.y||0,s.z);player.yaw=s.yaw}player.pitch=0;refillAll();setHud();setHp(100);duel.inv=1.2}
 function duelSpawn(e){CFX.clear(e.root);e.root.visible=true;Object.assign(e,{hp:100,dead:0,fall:0,cd:1,react:.8,strafe:rnd()<.5?1:-1,turn:1.5,counted:false});if(oaza.active){const s=oaza.spawns[TEAM.me===1?0:1];e.root.position.set(s.x+(rnd()-.5)*2,s.y||0,s.z-Math.sign(s.z||1)*rnd()*2)}else e.root.position.set((rnd()-.5)*16,0,12+rnd()*8)}
+function placeTestBot(e){const s=TEST_MAP.spawns[1];if(e.reset)e.reset();e.root.position.set(s.x,s.y,s.z);e.root.rotation.set(0,s.yaw,0)}   // bot trybu Test stoi zawsze w tym samym miejscu
 function setMode(m,mi,quiet){
   range.leave();
-  MODE=m==='1v1'?'1v1':'range';document.body.classList.toggle('duel',MODE==='1v1');
+  MODE=m==='1v1'?'1v1':m==='test'&&TEST_MAP.ready?'test':'range';document.body.classList.toggle('duel',MODE==='1v1');
   kills=0;duel.botScore=0;duel.bot=enemies[0];
-  const rm=MODE==='range'&&RANGE_MAP.ready?RANGE_MAP:null;      // Strzelnica gra na własnej mapie, gdy się już wczytała (w tle); inaczej stara arena
-  $('score').innerHTML=MODE==='1v1'?i18n('g.you')+' <b id="kills">0</b> : <b id="botScore">0</b> '+i18n('g.bot')+' <small>'+i18n('g.to5')+'</small>':i18n('hud.hits')+' <b id="kills">0</b>'+(rm?' <small id="rgAcc"></small>':'');
+  const rm=MODE==='range'&&RANGE_MAP.ready?RANGE_MAP:null,test=MODE==='test';      // Strzelnica gra na własnej mapie, gdy się już wczytała (w tle); inaczej stara arena
+  $('score').innerHTML=MODE==='1v1'?i18n('g.you')+' <b id="kills">0</b> : <b id="botScore">0</b> '+i18n('g.bot')+' <small>'+i18n('g.to5')+'</small>':i18n('hud.hits')+' <b id="kills">0</b>'+(rm?' <small id="rgAcc"></small>':test?' <small>'+i18n('hud.bones')+'</small>':'');
   for(const e of enemies){const on=MODE==='range'||e===duel.bot;e.off=!on;e.root.visible=on;e.hp=100;e.dead=0;e.fall=0;CFX.clear(e.root);e.root.position.y=0;if(on&&MODE==='range')e.root.position.copy(spawnPos())}
   duel.mapBanner=false;
   if(MODE==='1v1'){if(mi!=null&&mi>=0&&MAPS[mi]&&MAPS[mi].ready)mapIdx=mi;else nextMap()}
-  useOaza(MODE==='1v1'||!!rm,rm);
+  useOaza(MODE==='1v1'||!!rm||test,test?TEST_MAP:rm);
+  if(test){duel.bot.off=true;duel.bot.root.visible=false}                    // na mapie Test zamiast bota stoi bohater (bohater.js)
+  if(TEST_MAP.heroes)for(const h of TEST_MAP.heroes)h.off=!test;
   if(oaza.active&&!quiet)setTimeout(()=>banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a'),600);
   setTeam(MODE==='1v1'?(Math.random()<.5?0:1):null);       // losowanie strony: bez komunikatu dla graczy
   if(MODE==='1v1'){duelSpawn(duel.bot);resetPlayer()}
   if(rm){range.enter(rm);resetPlayer()}
+  ja=test&&TEST_MAP.me||null;camInit=false;attachRifle();if(ja)ja.showBones(false);
+  if(test){TEST_MAP.heroes.forEach((h,i)=>{placeTestBot(h);h.root.position.x-=i*1.3;h.showBones(false)});resetPlayer()}   // Ziarek stoi obok
   setPauseText();
 }
 function sndFar(){
@@ -1737,13 +1588,7 @@ function stepDuelBot(e,dt){
     }
   }
   r.rotation.y+=angDiff(Math.atan2(dx,dz)+Math.PI,r.rotation.y)*Math.min(1,dt*8);
-  e.phase+=dt*9.7*moving;poseLegs(ud,e.phase,.42*moving,0,0);
-  ud.upper.position.y=Math.abs(Math.sin(e.phase))*.03*moving;leanTorso(ud,-.04,0,Math.sin(e.phase)*.04*moving);
-  e.holder.rotation.x=clamp(Math.atan2(_bp.y-1.0,dist),-.3,.3);e.holder.rotation.y=0;
-  keepRifleOut(ud,e.rifle.group);r.updateWorldMatrix(true,true);
-  _gr.copy(e.rifle.gripR);e.rifle.group.localToWorld(_gr);ud.torso.worldToLocal(_gr);
-  _gl.copy(e.rifle.gripLTP);e.rifle.group.localToWorld(_gl);ud.torso.worldToLocal(_gl);
-  poseArmsTo(ud,_gr,_gl);CFX.pose(r,dt);
+  ud.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(_bp.y-(r.position.y+1.2),dist)},dt);CFX.pose(r,dt);
 }
 function stepRemote(e,dt){
   const r=e.root,ud=r.userData,s=ON.st;
@@ -1755,15 +1600,7 @@ function stepRemote(e,dt){
   const [x,y,z,yaw,pitch,cr,run,air,slide,legYaw,wid]=v;
   r.position.set(x,y,z);r.rotation.y=yaw;r.rotation.z=0;
   if(wid>=0&&WEAPON_IDS[wid]&&(!e.rifle||e.rifle.id!==WEAPON_IDS[wid]))setBotGun(e,WEAPON_IDS[wid]);
-  e.phase+=dt*9.7*run;ud.pelvis.rotation.y=-(legYaw||0);
-  poseLegs(ud,e.phase,run*(1-slide),air,cr*(1-slide));
-  ud.upper.position.y=-CROUCH_DROP*cr+Math.abs(Math.sin(e.phase))*.06*run*(1-air);
-  leanTorso(ud,-.08-.2*run-.18*cr,Math.sin(e.phase)*.08*run,Math.sin(e.phase)*.05*run);
-  e.holder.rotation.x=clamp(pitch,-.5,.5);e.holder.rotation.y=0;
-  keepRifleOut(ud,e.rifle.group);r.updateWorldMatrix(true,true);
-  _gr.copy(e.rifle.gripR);e.rifle.group.localToWorld(_gr);ud.torso.worldToLocal(_gr);
-  _gl.copy(e.rifle.gripLTP);e.rifle.group.localToWorld(_gl);ud.torso.worldToLocal(_gl);
-  poseArmsTo(ud,_gr,_gl);CFX.pose(r,dt);
+  ud.ruch({gun:e.rifle,pitch,crouch:cr*(1-slide),air,slide},dt);CFX.pose(r,dt);
 }
 // ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars) =================
 const arenaBoxes=boxes.slice(),arenaMeshes=boxMeshes.slice(),arenaGround=window.__ground;
@@ -1771,7 +1608,8 @@ const MAPS=[{name:'OazaBL',src:'./oazabl-data.js'},{name:'MagazynBL',src:'./maga
   {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars
 // Strzelnica: mapa treningowa trybu solo (nie wchodzi do rotacji 1v1). Cele, tablica ustawień i statystyki: range.js
 const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // strzelnica BEANLADEN: plac o zachodzie słońca (GLB)
-const ALLMAPS=[...MAPS,RANGE_MAP];
+const TEST_MAP={name:'Test',src:'./test-data.js',test:true};   // tryb Test: mały plac z jednym nieruchomym botem (bez rotacji 1v1)
+const ALLMAPS=[...MAPS,RANGE_MAP,TEST_MAP];
 const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)=>CFX.stepDeath(e.root,dt),unfall:e=>CFX.clear(e.root),flash:(e,k)=>CFX.flash(e.mats,k),click:()=>sndClick(2400,.03,.12),
   isSound:()=>!muted,setSound:on=>{initAudio();setMuted(!on)},resetKills:()=>{kills=0;$('kills').textContent=0},
   addHit:(m,e)=>{m.userData.enemy=e;m.userData.paper=true;enemyMeshes.push(m)}});
@@ -1868,7 +1706,8 @@ const loadMaps=(async()=>{                         // mapy wczytują się od sta
       M.ladders=(D.ladders||[]).map(([x0,y0,z0,x1,y1,z1,nx,nz])=>({x0,y0,z0,x1,y1,z1,nx,nz}));
       M.bx=Math.max(...D.colliders.map(c=>Math.max(-c[0],c[3])))-.6;M.bz=Math.max(...D.colliders.map(c=>Math.max(-c[2],c[5])))-.6;   // granice areny z pełnej listy kolizji
       for(const o of M.meshes)przyspieszPromien(o);   // trafienia w mapę bez sprawdzania każdego trójkąta (geometria już ostateczna)
-      M.ready=true;if(!M.range)thumbQ.push(M);          // miniatury tylko dla map z rotacji 1v1
+      if(M.test){M.heroes=[await(await import('./bohater.js')).createHero(),await(await import('./ziarek.js')).createZiarek()];M.hero=M.heroes[0];const w=new THREE.Group();Object.defineProperty(w,'visible',{get:()=>MODE==='test'&&M.group.visible,set(){}});scene.add(w);M.me=await(await import('./gracz-ziarek.js')).createPlayerHero();w.add(M.me.root);for(const H of M.heroes){w.add(H.root,H.helper);for(const h of H.hits){h.userData.enemy=H;enemyMeshes.push(h)}}}
+      M.ready=true;if(!M.range&&!M.test)thumbQ.push(M);          // miniatury tylko dla map z rotacji 1v1
       if(onMapReady)onMapReady(M);                       // rozgrzewka: shadery tej mapy od razu, w trakcie wczytywania pozostałych
       if(M.range&&MODE==='range'&&!oaza.active&&!lobby.active&&!match.on&&!match.lobbyPhase)setMode('range',null,true);   // Strzelnica wczytała się już po wejściu w tryb: przenieś grę na jej mapę
       if(MODE==='1v1'&&!oaza.active&&!match.on&&!match.lobbyPhase){if(mapIdx<0)nextMap();useOaza(true);duelSpawn(duel.bot);resetPlayer();banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a')}
@@ -1878,30 +1717,21 @@ const loadMaps=(async()=>{                         // mapy wczytują się od sta
 })();
 
 // ================= lobby =================
-const lobbyBean=makeBean(ME_COLOR,{fade:false});   // fasolka w lobby też ma oczy (chowane dla skinów z eyes:false)
-const _lt=V3();
-function lobbyAnimate(b,t,dt,st){
+const lobbyBean=makeBean({fade:false});
+lobbyBean.userData.luz=true;                             // ręce z luźnej pozy stojącej
+function lobbyAnimate(b,t){                              // spokojny oddech, lekkie przenoszenie ciężaru
   const ud=b.userData,br=Math.sin(t*2.1);
-  poseLegs(ud,0,0,0,0);
-  ud.upper.position.y=br*.006;
-  leanTorso(ud,.02+br*.012,Math.sin(t*.7)*.07,Math.sin(t*1.1)*.025);
-  ud.body.scale.set(1+br*.012,1-br*.012,1+br*.012);
-  for(let i=0;i<2;i++){                                   // ręce nieruchomo wzdłuż ciała (lekko zgięte, bez machania)
-    const def=i?armL:armR,S0=def.shoulder,side=i?-1:1,L=def.a+def.b;
-    _lt.set(S0.x+side*.13,S0.y-L*.8,S0.z-.02);
-    solveArm(ud.arms[i],def,_lt,{avoid:false});
-  }
+  poseLegs(ud,0,0,0,0);ud.upper.position.y=br*.003;
+  leanTorso(ud,.015+br*.014,Math.sin(t*.7)*.06,Math.sin(t*1.1)*.018);
 }
-let mySkin='';   // przed createLobby: lobby od razu wywołuje onSkin z zapisanym skinem
 loader.set(.45);
 const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:renderWeaponArt,
   onPlay:(m,o)=>{o=o||{};if(m==='dm'){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(o.tier,o.info);return}   // Deathmatch: wejście do stałego lobby na serwerze
     TEAM.guns=null;                                             // Arsenał: lista broni przychodzi od serwera w 'matched' (tylko 1v1 online)
     if(m==='bot'){BOT.on=true;matchLock();lobby.hide();ON.active=false;ON.opp=null;ON.seat=Math.random()<.5?0:1;match.start({stake:0});match.found(i18n('g.bot'));return}   // z botem: od razu „przeciwnik znaleziony”, mapę losuje mecz
     if(m==='1v1'){BOT.on=false;matchLock();lobby.hide();ON.active=false;match.start({stake:o.stake});    // 1v1: kolejka na serwerze, mapę losuje serwer
-      NET.queue({matchId:o.matchId,skin:mySkin,wsk:mySkins()}).catch(e=>netFail(e.message));return}
-    setMode(m,null);lobby.hide();document.body.classList.remove('in-lobby');startPlay()},
-  onSkin:s=>{mySkin=s.id||'';applySkin(me.userData.mats.skin,s);applySkin(me.userData.mats.body,s);applySkin(fpsSkin,s);me.userData.eyes.visible=lobbyBean.userData.eyes.visible=s.eyes!==false}});   // skin z lobby także na postaci w grze
+      NET.queue({matchId:o.matchId,skin:'',wsk:mySkins()}).catch(e=>netFail(e.message));return}
+    setMode(m,null);lobby.hide();document.body.classList.remove('in-lobby');startPlay()}});
 $('overlay').addEventListener('click',()=>setTimeout(()=>{setPauseText();if(duel.mapBanner&&oaza.active){duel.mapBanner=false;banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a')}},0));
 const numLoc=()=>({pl:'pl-PL',en:'en-US',ru:'ru-RU',es:'es-ES'})[getLang()]||'en-US';   // format kwot w języku gry
 const stakeTxt=v=>'$'+(Math.round(v*100)/100).toLocaleString(numLoc(),{minimumFractionDigits:2,maximumFractionDigits:2});   // kwota w USD (płatna w SOL)
@@ -1918,7 +1748,7 @@ $('pmStay').addEventListener('click',()=>pmShow('menu'));
 $('pmQuitYes').addEventListener('click',e=>{e.stopPropagation();$('pmQuit')._ok=true;$('toLobby').click()});
 function leaveToLobby(){
   if(DMX&&DMX.active){$('overlay').style.display='none';DMX.leave();return}   // Deathmatch: wyjście z lobby (miejsce zwalnia się dla innych)
-  if(ON.active){NET.send({t:'leave'});NET.close();ON.active=false;restoreOppSkin()}
+  if(ON.active){NET.send({t:'leave'});NET.close();ON.active=false}
   playing=false;gun.firing=false;match.abort();player.dead=false;document.body.classList.remove('mt-dead');
   if(document.pointerLockElement)document.exitPointerLock();
   document.body.classList.add('in-lobby');lobby.show();
@@ -1950,7 +1780,7 @@ const match=createMatch({
   maps:()=>MAPS.map(M=>({name:M.name,ready:!!M.ready,thumb:M.thumb||null})),
   mapsSettled:()=>mapsSettled,
   nick:()=>{const p=lobby.ui.querySelector('#lb-plate-name');return(p&&p.textContent.trim())||'Gracz'},
-  enterGame:mi=>{setMode('1v1',mi,true);setTeam(ON.seat);if(BOT.on)restoreOppSkin();else applyOppSkin();resetPlayer();duelSpawn(duel.bot);lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='none';
+  enterGame:mi=>{setMode('1v1',mi,true);setTeam(ON.seat);resetPlayer();duelSpawn(duel.bot);lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='none';
     playing=!!document.pointerLockElement;renderer.domElement.focus({preventScroll:true})},
   resetRound:()=>{                                      // początek rundy: obaj na spawnach, pełne HP i amunicja, czysta mapa
     player.dead=false;document.body.classList.remove('mt-dead');deathK=0;
@@ -1964,18 +1794,13 @@ const match=createMatch({
   lock:matchLock,
   resume:startPlay,
   toLobbyScene:toLobbyBg,
-  exitToLobby:()=>{if(ON.active){NET.close();ON.active=false}restoreOppSkin();toLobbyBg();if(document.pointerLockElement)document.exitPointerLock();lobby.show()},
+  exitToLobby:()=>{if(ON.active){NET.close();ON.active=false}toLobbyBg();if(document.pointerLockElement)document.exitPointerLock();lobby.show()},
   sfx:n=>SFX[n]&&SFX[n](),
 });
 window.__match=match;
 // ================= 1v1 online: prawdziwi gracze przez serwer (net.js, WebSocket /ws) =================
 const NET=createNet();
 const ON={active:false,seat:0,opp:null,st:null,sendT:0,q:0,hidden:true,aim:[],view:createView(DUEL_ROW),fixN:0};
-let remoteSkins=null;
-loadSkinsJson().then(l=>{if(Array.isArray(l))remoteSkins=l}).catch(()=>{});   // to samo zapytanie co w lobby (jedno pobranie)
-const findSkin=id=>id?((remoteSkins||[]).find(k=>k.id===id)||SKINS.find(k=>k.id===id)||null):null;
-function applyOppSkin(){const e=duel.bot,sk=ON.opp&&findSkin(ON.opp.skin);if(!e)return;const k=sk||{id:'klasyk',c:0xf0b440};applySkin(e.mats.skin,k);if(e.mats.body)applySkin(e.mats.body,k);if(e.root.userData.eyes)e.root.userData.eyes.visible=k.eyes!==false}
-function restoreOppSkin(){const e=duel.bot;if(!e)return;const k={id:'bot',c:HUES[0]};applySkin(e.mats.skin,k);if(e.mats.body)applySkin(e.mats.body,k);if(e.root.userData.eyes)e.root.userData.eyes.visible=true}
 function netFail(msg){
   const wasSearch=match.phase==='search';ON.active=false;NET.close();match.abort();
   dispatchEvent(new CustomEvent('fasolka:cancelled',{detail:{message:msg?srvText(msg,getLang()):i18n('net.offline')}}));
@@ -1995,7 +1820,7 @@ NET.on('hc',m=>{if(!ON.active)return;if(duel.bot){duel.bot.flash=.12;if(!m.k)CFX
 NET.on('fix',m=>{if(!ON.active||!Array.isArray(m.p))return;if(m.n>ON.fixN)ON.fixN=m.n;player.pos.set(+m.p[0],+m.p[1],+m.p[2]);player.vel.set(0,0,0)});   // serwer cofa niedozwolony ruch; numer wraca w paczkach ruchu (f)
 NET.on('pi',m=>NET.send({t:'po',s:m.s}));                    // pomiar opóźnienia (kompensacja przy trafieniach)
 NET.on('round',m=>{if(!ON.active)return;const w=m.winner===ON.seat?'me':'op';if(w==='me'&&duel.bot){const b=duel.bot;b.dead=99;b.fall=0;CFX.die(b.root,{from:player.pos,gun:b.rifle&&b.rifle.group,life:4.2})}match.kill(w)});
-NET.on('end',m=>{if(!ON.active)return;ON.active=false;if((m.reason==='left'||m.reason==='cheat')&&m.winner===ON.seat)match.oppLeft();NET.close();restoreOppSkin()});
+NET.on('end',m=>{if(!ON.active)return;ON.active=false;if((m.reason==='left'||m.reason==='cheat')&&m.winner===ON.seat)match.oppLeft();NET.close()});
 NET.on('error',m=>netFail(m.message));
 NET.on('close',()=>{if(match.phase==='search'||match.lobbyPhase)netFail(i18n('net.lost'));else if(ON.active&&match.phase!=='final'){ON.active=false;banner(i18n('g.disconnected'),'#ff6a5c')}});
 window.__net={NET,ON};
@@ -2008,7 +1833,7 @@ function enterDM(name){                                   // start meczu: tryb '
   if(M&&M.ready)useOaza(true,M);else{useOaza(true);loadMaps.then(()=>{if(MODE==='dm'&&M&&M.ready)useOaza(true,M)})}
   TEAM.me=null;dmPrevView=player.view;
   Object.assign(player,{dead:false,slide:0,fatigue:0,ads:0});adsHeld=false;gun.firing=false;gun.trigger=false;cancelInspect(true);
-  equipNow(inv.findIndex(w=>w.id===PISTOL_ID));prevW=curW;attachRifle('fps');setHud();
+  equipNow(inv.findIndex(w=>w.id===PISTOL_ID));prevW=curW;ja=null;attachRifle('fps');setHud();
   lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='none';
   for(const h of holes){scene.remove(h);holePool.push(h)}holes.length=0;
   setPauseText();
@@ -2025,12 +1850,8 @@ function dmRespawn(p,yaw,owned){
 }
 const DMNET=createNet();
 DMX=createDM({THREE,scene,camera,renderer,player,me,net:DMNET,
-  makeBean,findSkin,createWeapon,placeTP,HOLDER_PIVOT,poseLegs,leanTorso,keepRifleOut,poseArmsTo,solveArm,armR,armL,CROUCH_DROP,profAt,BODY,cfx:CFX,
+  makeBean,createWeapon,placeTP,HOLDER_PIVOT,poseLegs,leanTorso,keepRifleOut,poseArmsTo,solveArm,armR,armL,CROUCH_DROP,DIM,cfx:CFX,
   WEAPON_IDS,WEAPON_STATS,PISTOL_ID,
-  skin:(b,k)=>{if(!b||!k)return;const ud=b.userData;applySkin(ud.mats.skin,k);if(ud.mats.body)applySkin(ud.mats.body,k);if(ud.eyes)ud.eyes.visible=k.eyes!==false},
-  mySkin:()=>findSkin(mySkin)||SKINS.find(k=>k.id===mySkin)||null,
-  color:()=>ME_COLOR.getHex(),
-  skinId:()=>mySkin,
   icons:()=>{if(!CSHUD.icons)CSHUD.icons=renderWeaponIcons();return CSHUD.icons},
   mapLabel:n=>i18n('mt.map')+': '+mapName(n).toUpperCase(),
   enter:enterDM,
@@ -2141,7 +1962,7 @@ function inspectProbe(){
   out.shoulderVisible=shVis;out.sl=+rifle.slideBack.toFixed(4);
   return out;
 }
-window.__game={setBot:v=>{BOT.on=!!v},THREE,renderer,climates,TEAM,slotList,match,MAPS,snapMap,playerHit,armJoints,bodyHit,inv,selectWeapon,get curW(){return curW},get rifle(){return rifle},solveArm,armR,armL,TP_HOLD,VM,me,poseArmsTo,makeBean,scene,keepRifleOut,placeTP,createWeapon,lobby,duel,setMode,player,gun,enemies,camera,setView:attachRifle,startPlay,start:()=>{playing=true;$('overlay').style.display='none'},fire:()=>{if(gun.mag>0&&gun.cd<=0&&gun.reloading<=0)fireShot()},reload:startReload,inspect:startInspect,inspectProbe,INSP,fpsArms:[fpsArmR,fpsArmL],viewModel,vmCam,WRIST,setAds:v=>adsHeld=v,keys};
+window.__game={get rece(){return receZ},setBot:v=>{BOT.on=!!v},THREE,renderer,climates,TEAM,slotList,match,MAPS,snapMap,playerHit,armJoints,bodyHit,inv,selectWeapon,get curW(){return curW},get rifle(){return rifle},solveArm,armR,armL,TP_HOLD,VM,me,poseArmsTo,makeBean,scene,keepRifleOut,placeTP,createWeapon,lobby,duel,setMode,player,gun,enemies,camera,setView:attachRifle,startPlay,start:()=>{playing=true;$('overlay').style.display='none'},fire:()=>{if(gun.mag>0&&gun.cd<=0&&gun.reloading<=0)fireShot()},reload:startReload,inspect:startInspect,inspectProbe,INSP,fpsArms:[fpsArmR,fpsArmL],viewModel,vmCam,WRIST,setAds:v=>adsHeld=v,keys};
 // ================= rozgrzewka: ekran wczytywania znika dopiero, gdy gra jest gotowa i nie przytnie =================
 // Pierwsze narysowanie materiału kompiluje jego shader na karcie graficznej – na słabszym komputerze setki ms na raz. Dawniej działo się to
 // już po zniknięciu ekranu wczytywania: w lobby (miniatury map, 10 map wczytywanych w tle), na wejściu do meczu (fasolka, broń z 1. osoby)
@@ -2159,7 +1980,7 @@ async function warmUp(){
   // zestaw rzeczy, których jeszcze nie ma w scenie: bronie w 3. osobie (bot, gracze Deathmatch), fasolka ze skinem, efekty strzału
   const kit=new THREE.Group(),WS_WARM=(WSKINS.find(s=>s.pat)||{}).id||'';
   for(const id of WEAPON_IDS)for(const ws of['',WS_WARM]){const w=createWeapon(id,{fx:false});placeTP(w);if(ws)applyWeaponSkin(w,ws);kit.add(w.group)}   // bronie przeciwników: bez skina i ze skinem (jeden program dla wszystkich skinów)
-  {const b=makeBean(HUES[0]);const k={id:'bot',c:HUES[0]};applySkin(b.userData.mats.skin,k);applySkin(b.userData.mats.body,k);kit.add(b)}
+  kit.add(makeBean());
   kit.add(new THREE.Mesh(tracerGeo,tracerMat),new THREE.Mesh(holeGeo,holeMat));for(const c of[0,0xff8a7a])kit.add(new THREE.Mesh(sparkGeo,sparkMatFor(c)));
   const compile=(root,cam,target)=>{try{return renderer.compileAsync(root,cam,target).catch(e=>console.warn('Shadery:',e))}catch(e){console.warn('Shadery:',e);return Promise.resolve()}};
   const isMap=o=>ALLMAPS.some(X=>X.group===o);

@@ -23,7 +23,7 @@ const PACE = { slow: 1.6, normal: 1, fast: 0.65 };    // mnożnik czasu, przez j
 //   fall(e, dt) / unfall(e)             – upadek trafionej fasolki (fizyka w ragdoll.js; false = ciało już zgasło) i powrót do pozy
 //   click()                             – dźwięk kliknięcia w tablicę
 //   isSound() / setSound(on)            – dźwięk gry (to samo co klawisz M)
-//   resetKills()                        – zeruje licznik „Trafione fasolki”
+//   resetKills()                        – zeruje licznik „Trafione cele”
 export function createRange(g) {
   const { scene, camera, player, enemies } = g;
   const api = { active: false };

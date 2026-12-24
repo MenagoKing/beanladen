@@ -117,7 +117,7 @@ const TXT = {
   pl: { title: 'Ekwipunek', sub: 'Na start masz pistolet. Trzymaj token na swoim adresie w grze, a odblokujesz resztę broni.',
     subSol: 'Na start masz pistolet. Miej SOL na saldzie w grze, a odblokujesz resztę broni – nic się nie pobiera, liczy się samo saldo.',
     howSol: 'Wpłać SOL na swoje saldo w grze i po prostu je trzymaj. Broń nic nie kosztuje – SOL zostaje na koncie. Gdy saldo spadnie poniżej progu, broń znów się zablokuje.', deposit: 'Wpłać SOL',
-    tile: 'Ekwipunek', tileOf: '{n} / {m} broni', tileOff: 'Bronie i odblokowania', balance: 'Twoje saldo', refresh: 'Sprawdź saldo', checking: 'Sprawdzam…',
+    balance: 'Twoje saldo', refresh: 'Sprawdź saldo', checking: 'Sprawdzam…',
     ago: 'sprawdzone {t} temu', now: 'sprawdzone przed chwilą', base: 'W zestawie', open: 'Odblokowane', all: 'Dostępne', need: 'Trzymaj', missing: 'Brakuje {n}',
     have: 'Masz tę broń', free: 'Za darmo – dostępna dla każdego', haveBase: 'Pistolet startowy – zawsze w zestawie', modes: 'Działa w 1v1 i Deathmatch (drabinka broni za zabójstwa daje tylko odblokowane bronie). Z botem i w Strzelnicy masz wszystkie bronie.',
     how: 'Jak odblokować', howTxt: 'Wyślij {s} na swój adres w grze i trzymaj go tam. Serwer sprawdza saldo co kilka minut – gdy tokenów ubędzie, broń znów się zablokuje.',
@@ -128,7 +128,7 @@ const TXT = {
   en: { title: 'Inventory', sub: 'You start with a pistol. Hold the token on your in-game address to unlock the other guns.',
     subSol: 'You start with a pistol. Keep SOL in your in-game balance to unlock the other guns – nothing is charged, only the balance counts.',
     howSol: 'Deposit SOL to your in-game balance and simply keep it there. The guns cost nothing – the SOL stays in your account. If the balance drops below a threshold, that gun locks again.', deposit: 'Deposit SOL',
-    tile: 'Inventory', tileOf: '{n} / {m} guns', tileOff: 'Guns and unlocks', balance: 'Your balance', refresh: 'Check balance', checking: 'Checking…',
+    balance: 'Your balance', refresh: 'Check balance', checking: 'Checking…',
     ago: 'checked {t} ago', now: 'checked just now', base: 'Included', open: 'Unlocked', all: 'Available', need: 'Hold', missing: '{n} to go',
     have: 'You have this gun', free: 'Free – available to everyone', haveBase: 'Starter pistol – always included', modes: 'Works in 1v1 and Deathmatch (the kill ladder only gives you unlocked guns). Vs bot and on the Range you have every gun.',
     how: 'How to unlock', howTxt: 'Send {s} to your in-game address and keep it there. The server checks the balance every few minutes – if it drops, the gun locks again.',
@@ -139,7 +139,7 @@ const TXT = {
   ru: { title: 'Инвентарь', sub: 'На старте у тебя пистолет. Держи токен на своём игровом адресе – и откроешь остальное оружие.',
     subSol: 'На старте у тебя пистолет. Держи SOL на игровом балансе – и откроешь остальное оружие. Ничего не списывается, важен только баланс.',
     howSol: 'Пополни игровой баланс в SOL и просто держи его. Оружие ничего не стоит – SOL остаётся на счёте. Если баланс упадёт ниже порога, оружие снова закроется.', deposit: 'Пополнить SOL',
-    tile: 'Инвентарь', tileOf: '{n} / {m} оружия', tileOff: 'Оружие и открытия', balance: 'Твой баланс', refresh: 'Проверить баланс', checking: 'Проверяю…',
+    balance: 'Твой баланс', refresh: 'Проверить баланс', checking: 'Проверяю…',
     ago: 'проверено {t} назад', now: 'проверено только что', base: 'В комплекте', open: 'Открыто', all: 'Доступно', need: 'Держи', missing: 'Не хватает {n}',
     have: 'Это оружие у тебя есть', free: 'Бесплатно – доступно всем', haveBase: 'Стартовый пистолет – всегда в комплекте', modes: 'Работает в 1v1 и Deathmatch (лестница оружия за убийства даёт только открытое оружие). С ботом и в тире – всё оружие.',
     how: 'Как открыть', howTxt: 'Отправь {s} на свой игровой адрес и держи его там. Сервер проверяет баланс каждые несколько минут – если токенов станет меньше, оружие снова закроется.',
@@ -150,7 +150,7 @@ const TXT = {
   es: { title: 'Inventario', sub: 'Empiezas con una pistola. Guarda el token en tu dirección del juego y desbloquea el resto de armas.',
     subSol: 'Empiezas con una pistola. Mantén SOL en tu saldo del juego y desbloquea el resto de armas: no se cobra nada, solo cuenta el saldo.',
     howSol: 'Deposita SOL en tu saldo del juego y simplemente mantenlo. Las armas no cuestan nada: el SOL se queda en tu cuenta. Si el saldo baja del umbral, el arma se vuelve a bloquear.', deposit: 'Depositar SOL',
-    tile: 'Inventario', tileOf: '{n} / {m} armas', tileOff: 'Armas y desbloqueos', balance: 'Tu saldo', refresh: 'Comprobar saldo', checking: 'Comprobando…',
+    balance: 'Tu saldo', refresh: 'Comprobar saldo', checking: 'Comprobando…',
     ago: 'comprobado hace {t}', now: 'comprobado ahora mismo', base: 'Incluida', open: 'Desbloqueada', all: 'Disponible', need: 'Guarda', missing: 'Faltan {n}',
     have: 'Tienes esta arma', free: 'Gratis – disponible para todos', haveBase: 'Pistola inicial – siempre incluida', modes: 'Funciona en 1v1 y Deathmatch (la escalera de armas por bajas solo da armas desbloqueadas). Contra el bot y en la galería tienes todas las armas.',
     how: 'Cómo desbloquear', howTxt: 'Envía {s} a tu dirección del juego y mantenlo allí. El servidor comprueba el saldo cada pocos minutos: si baja, el arma se vuelve a bloquear.',
@@ -244,17 +244,6 @@ const IC = {
   sol: '<svg viewBox="0 0 398 312"><defs><linearGradient id="arsol" x1="361" y1="-37" x2="141" y2="383" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#00ffa3"/><stop offset="1" stop-color="#dc1fff"/></linearGradient></defs><g fill="url(#arsol)"><path d="M64.6 237.9c2.4-2.4 5.7-3.8 9.2-3.8h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1z"/><path d="M64.6 3.8C67.1 1.4 70.4 0 73.8 0h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1z"/><path d="M333.1 120.1c-2.4-2.4-5.7-3.8-9.2-3.8H6.5c-5.8 0-8.7 7-4.6 11.1l62.7 62.7c2.4 2.4 5.7 3.8 9.2 3.8h317.4c5.8 0 8.7-7 4.6-11.1z"/></g></svg>',
 };
 const CSS = `
-#lb-ui .lb-arsbtn{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));pointer-events:auto;display:flex;align-items:center;gap:14px;
-  min-width:270px;padding:12px 16px 12px 12px;border:0;border-top:3px solid transparent;border-image:var(--vc) 1;background:var(--bg);color:var(--tx,#eef1f7);cursor:pointer;
-  box-shadow:0 18px 50px rgba(0,0,0,.4);text-align:left;font:inherit;transition:background .15s}
-#lb-ui .lb-arsbtn:hover{background:rgba(22,8,30,.9)}
-#lb-ui .lb-arsbtn .ic{display:grid;place-items:center;width:62px;height:46px;background:rgba(255,255,255,.06);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-#lb-ui .lb-arsbtn .ic svg{width:46px;height:23px}
-#lb-ui .lb-arsbtn small{display:block;font:700 11px/1 Rajdhani,Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
-#lb-ui .lb-arsbtn b{display:block;margin-top:4px;font:400 24px/1 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase}
-#lb-ui .lb-arsbtn em{display:block;margin-top:3px;font-style:normal;font-size:13px;color:var(--mut,#8e9ab0)}
-#lb-ui .lb-arsbtn i{margin-left:auto;font-style:normal;font:700 13px Rajdhani,sans-serif;color:var(--acc);letter-spacing:.04em}
-#lb-ui .lb-arsbtn .pips{display:flex;gap:3px;margin-top:6px}#lb-ui .lb-arsbtn .pips u{width:16px;height:4px;background:rgba(255,255,255,.18)}#lb-ui .lb-arsbtn .pips u.on{background:var(--cash)}
 #lb-ui .lb-ars{position:absolute;inset:0;z-index:40;pointer-events:auto;overflow:auto;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);background:
   radial-gradient(120% 90% at 50% 120%,rgba(255,198,41,.3),rgba(0,0,0,0) 55%),linear-gradient(180deg,rgba(8,12,22,.985),rgba(12,18,32,.975) 60%,rgba(16,26,48,.985));color:#eef1f7}
 #lb-ui .lb-ars[hidden]{display:none}
@@ -393,8 +382,6 @@ const CSS = `
 #lb-ui .ars-keys{position:absolute;right:max(28px,env(safe-area-inset-right));bottom:6px;font-size:11px;color:#6f6680;letter-spacing:.06em}
 @media (max-width:1100px){#lb-ui .ars-body{grid-template-columns:minmax(220px,320px) 1fr}#lb-ui .ars-side{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}}
 @media (max-width:760px){
-  #lb-ui .lb-arsbtn{left:12px;right:auto;bottom:auto;top:76px;min-width:0;padding:8px 12px 8px 8px;gap:10px}#lb-ui .lb-arsbtn .ic{width:44px;height:34px}#lb-ui .lb-arsbtn .ic svg{width:34px;height:17px}
-  #lb-ui .lb-arsbtn b{font-size:18px}#lb-ui .lb-arsbtn em,#lb-ui .lb-arsbtn i{display:none}
   #lb-ui .ars-in{padding:18px 16px;gap:14px}#lb-ui .ars-hd{flex-wrap:wrap;gap:12px}#lb-ui .ars-hd>div:first-child{flex:1 1 100%;order:1}#lb-ui .ars-bal{order:2;text-align:left;margin-left:0}
   #lb-ui .ars-bal .v,#lb-ui .ars-bal .row{justify-content:flex-start}#lb-ui .ars-x{position:absolute;top:14px;right:14px}
   #lb-ui .ars-body{grid-template-columns:1fr}#lb-ui .ars-side{grid-template-columns:1fr}#lb-ui .ars-stage{min-height:180px;order:-1}#lb-ui .ars-view{height:clamp(190px,32vh,270px)}
@@ -408,8 +395,6 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
   const num = (v) => (+v || 0).toLocaleString(loc(), { maximumFractionDigits: v >= 100 ? 0 : 2 });
   if (!document.getElementById('lb-ars-css')) { const st = document.createElement('style'); st.id = 'lb-ars-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  const tile = document.createElement('button'); tile.type = 'button'; tile.className = 'lb-arsbtn'; tile.id = 'lb-ars-tile';
-  tile.innerHTML = `<span class="ic">${IC.gun}</span><span><small></small><b></b><em></em><span class="pips"></span></span><i>›</i>`;
   const ov = document.createElement('div'); ov.className = 'lb-ars'; ov.id = 'lb-arsenal'; ov.hidden = true; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   ov.innerHTML = `<div class="ars-in">
     <div class="ars-hd"><div><h2></h2><p class="sub"></p></div>
@@ -421,7 +406,7 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
       <div class="ars-stage"><span class="big"></span><div class="ars-view" hidden></div><img class="ars-art" alt=""><span class="ars-noart" hidden></span><span class="ars-hint" hidden></span></div>
       <div class="ars-side"><div class="ars-card ars-req"></div><div class="ars-card ars-stats"></div><p class="ars-modes"></p></div><div class="ars-skins"></div></div>
     <div class="ars-ft"></div><span class="ars-keys"></span></div>`;
-  root.appendChild(tile); root.appendChild(ov);
+  root.appendChild(ov);
   const Q = (s) => ov.querySelector(s);
 
   // stan: s = odpowiedź serwera (GET /api/arsenal); null = jeszcze nie ma / brak serwera
@@ -571,14 +556,6 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
     if (TIER_RANK[sk.tier] <= wsRank()) { tryOn = null; chooseSkin(gun, id); } else tryOn = { gun, id };
     sfx.click && sfx.click(); render();
   });
-  function renderTile() {
-    setWskinRank(wsRank());
-    const list = guns(), n = list.filter((id) => stateOf(id) !== 'lk').length;
-    tile.querySelector('small').textContent = !active() ? 'BEANLADEN' : solMode() ? 'SOL' : '$' + String(s.symbol || '').replace(/^\$/, '');
-    tile.querySelector('b').textContent = T('tile');
-    tile.querySelector('em').textContent = active() ? T('tileOf', { n, m: list.length }) : T('tileOff');
-    tile.querySelector('.pips').innerHTML = active() ? list.map((id) => `<u class="${stateOf(id) !== 'lk' ? 'on' : ''}"></u>`).join('') : '';
-  }
   function renderBal() {
     const sym = s && s.symbol ? s.symbol : 'TOKEN';
     Q('.bl').textContent = T('balance');
@@ -605,7 +582,7 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
     return { need, unit: solMode() ? 'SOL' : String(s.symbol || 'TOKEN') };
   }
   function render() {
-    renderTile();
+    setWskinRank(wsRank());
     dispatchEvent(new CustomEvent('fasolka:arsenal', { detail: { lock: skinLock } }));
     if (ov.hidden) return;
     const list = guns(); sel = Math.max(0, Math.min(list.length - 1, sel)); const id = list[sel], st = stateOf(id), sym = s && s.symbol ? s.symbol : 'TOKEN';
@@ -685,7 +662,6 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
     if (viewer) viewer.start();                                  // podgląd 3D rysuje się tylko przy otwartym Arsenale
   }
   const close = () => { if (!ov.hidden) { ov.hidden = true; sfx.close && sfx.close(); if (viewer) viewer.stop(); } };
-  tile.addEventListener('click', open);
   ov.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { if (tab !== b.dataset.tab) { tab = b.dataset.tab; tryOn = null; sfx.click && sfx.click(); render(); } return; }
@@ -715,5 +691,5 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
     if (online() && (who !== forUser || !s)) { forUser = who; load(false); return; }
     render();
   }
-  return { el: ov, tile, open, close, render: sync, get isOpen() { return !ov.hidden; } };
+  return { el: ov, open, close, render: sync, get isOpen() { return !ov.hidden; } };
 }

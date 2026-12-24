@@ -1,6 +1,6 @@
 # Bean FPS – BEANLADEN
 
-Strzelanka FPS z fasolką (three.js). Gałąź `beanladen`: wygląd oryginalnego **BEANLADEN** (lobby z wioską i czołgami o zachodzie słońca,
+Strzelanka FPS (three.js), postacią gry jest Ziarek. Gałąź `beanladen`: wygląd oryginalnego **BEANLADEN** (lobby z wioską i czołgami o zachodzie słońca,
 granatowo-złoty interfejs, logo BEANLADEN, skiny BEANLADEN, oryginalna Strzelnica i mapy Oaza / Magazyn / Baza) z całą techniką z GTASSAULT
 (płynność, bronie GLB z dźwiękami, obrażenia i mechanika broni, Deathmatch, Ekwipunek, serwer). Bez muzyki w lobby. **Zagraj w przeglądarce: https://smolka77.github.io/bean-fps/**
 
@@ -13,7 +13,8 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
 
 - **Lobby:** pole bitwy BEANLADEN (wioska, okopy, czołgi; w panelu admina do wyboru też las i hangar), konto i portfel, stawki, losowanie mapy, skiny, ustawienia (dźwięk, FOV, język).
 - **Tryby:**
-  - **Strzelnica:** trening solo na placu o zachodzie słońca (oryginalna mapa BEANLADEN, `zrodla/strzelnica-data.js`), czerwone fasolki-cele i tablica ustawień.
+  - **Strzelnica:** trening solo na placu o zachodzie słońca (oryginalna mapa BEANLADEN, `zrodla/strzelnica-data.js`), cele-Ziarki i tablica ustawień.
+  - **Test:** mapa do prób bez logowania i stawek: Ziarek w widoku zza pleców albo z oczu (V) i nieruchome postacie.
   - **Z botem:** mecz 1v1 z botem do 3 wygranych rund, bez serwera i stawki.
   - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z dziewięciu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z 3. osoby (wymaga serwera gry – szczegóły niżej).
@@ -57,7 +58,7 @@ F oglądanie broni, 1–4 / kółko zmiana broni, V widok, M dźwięk, Esc pauza
 
 ## Ekwipunek (bronie za trzymanie SOL)
 
-Kafelek **EKWIPUNEK** w lewym dolnym rogu lobby otwiera ekran z broniami (model 3D do obracania myszką). Na start każdy ma pistolet (Glock-17).
+Kafelek otwierający ekran ekwipunku jest usunięty z lobby (sam ekran zostaje w `zrodla/arsenal.js`), zasady odblokowywania działają dalej. Na start każdy ma pistolet (Glock-17).
 Pozostałe bronie (Desert Eagle, MP5K, SPAS-12, AKM, M4A1) mają progi: ile SOL gracz musi **mieć** na saldzie w grze. Nic się nie pobiera –
 broń odblokowuje samo saldo (domyślnie 0,1 / 0,25 / 0,5 / 1 / 1,5 SOL). Stawka zamrożona na czas meczu też się liczy.
 
@@ -79,6 +80,8 @@ cd narzedzia/assety
 npm install
 node przygotuj-bronie.mjs
 ```
+
+Animacje postaci: „Universal Animation Library” (Quaternius, CC0), przeniesione na szkielet Ziarka w `narzedzia/animacje-ziarka.mjs`.
 
 Modele 3D (licencja [CC-BY 4.0](http://creativecommons.org/licenses/by/4.0/), zmienione: skala, ustawienie, podział na części, kompresja):
 

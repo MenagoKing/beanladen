@@ -3,7 +3,7 @@
 // Otwierany osobnym linkiem (adres gry z #admin na końcu) albo skrótem Ctrl+Shift+A w lobby – nie ma go w menu.
 // Dostęp ma tylko właściciel artefaktu. Dane: baza artefaktu (accounts/*, matches/*, config/lobby);
 // poza claude.ai – konta z pamięci tej przeglądarki (tryb lokalny).
-import { LOBBY_MAPS, DEFAULT_LOBBY, BUILTIN_SKINS, SKINS } from './lobby.js';
+import { LOBBY_MAPS, DEFAULT_LOBBY, SKINS } from './lobby.js';
 import { walletApi } from './wallet-config.js';
 import { AUTH_TXT } from './lobby-ui.js';
 import qrcode from 'qrcode-generator';
@@ -359,44 +359,6 @@ function mountArsenal($) {
   });
 }
 // Udostępnienie na X: włączenie, tekst posta, CA, link do gry, co ile sprawdzać post (serwer: serwer/xshare.mjs)
-// napis „N players online” na górze lobby: włączony, liczba, tekst (serwer: klucz 'online' w config)
-function mountOnline($) {
-  const box = $('fa-on'), msg = $('fa-on-msg'); let cfg = null, now = 0;
-  const fmt = (v) => (+v || 0).toLocaleString('en-US');
-  const prev = () => esc(cfg.text).replace('{n}', `<b style="color:#3ce38a">${fmt(now || cfg.count)}</b>`);
-  // ile będzie po czasie (ta sama formuła co serwer): start × (1 + wzrost%)^minuty, najwyżej limit
-  const at = (min) => { const c = cfg, a = Math.log(1 + (+c.growth || 0) / 100), t1 = c.count >= c.slowAt ? 0 : a > 0 ? Math.log(c.slowAt / Math.max(1, c.count)) / a : Infinity;
-    const v = min <= t1 ? c.count * Math.exp(a * min) : Math.max(c.count, c.slowAt) * Math.pow(1 + (+c.slowGrowth || 0) / 100, min - t1); return Math.min(Math.max(c.cap, c.count), Math.round(v)); };
-  const curve = () => [[10, '10 min'], [30, '30 min'], [60, '1 h'], [120, '2 h'], [180, '3 h'], [360, '6 h'], [720, '12 h'], [1440, '24 h']].map(([m, l]) => `${l}: <b>${fmt(at(m))}</b>`).join(' · ');
-  function render() {
-    box.innerHTML = `<div class="fa-row" style="gap:14px;margin:0 0 10px"><label class="fa-chk"><input type="checkbox" id="fa-on-on" ${cfg.enabled ? 'checked' : ''}> Pokazuj napis</label></div>
-      <div class="fa-dmg">
-        <label class="fa-dmf"><span>Liczba startowa</span><input class="fa-q" type="number" min="0" max="1000000" step="1" id="fa-on-n" value="${cfg.count}"></label>
-        <label class="fa-dmf"><span>Szybki wzrost co minutę (%)</span><input class="fa-q" type="number" min="0" max="10" step="0.05" id="fa-on-g" value="${cfg.growth}"></label>
-        <label class="fa-dmf"><span>Zwolnij od (graczy)</span><input class="fa-q" type="number" min="0" max="1000000" step="1" id="fa-on-slow" value="${cfg.slowAt}"></label>
-        <label class="fa-dmf"><span>Potem wzrost co minutę (%)</span><input class="fa-q" type="number" min="0" max="10" step="0.01" id="fa-on-g2" value="${cfg.slowGrowth}"></label>
-        <label class="fa-dmf"><span>Limit (najwyżej tyle)</span><input class="fa-q" type="number" min="0" max="1000000" step="1" id="fa-on-cap" value="${cfg.cap}"></label>
-        <label class="fa-dmf" style="grid-column:span 2"><span>Tekst ({n} = liczba)</span><input class="fa-q" id="fa-on-t" maxlength="60" value="${esc(cfg.text)}" spellcheck="false"></label>
-      </div>
-      <p class="fa-msg" id="fa-on-curve" style="margin:8px 0 0">Po zapisie liczba rośnie od liczby startowej: ${curve()}</p>
-      <h4>Teraz w lobby</h4><p class="fa-msg" id="fa-on-prev" style="margin:0;text-transform:uppercase;letter-spacing:.12em">${prev()}</p>`;
-    $('fa-on-sum').textContent = cfg.enabled ? `widoczny · teraz ${fmt(now)} · +${cfg.growth}%/min do ${fmt(cfg.slowAt)}, potem +${cfg.slowGrowth}%/min do ${fmt(cfg.cap)}` : 'ukryty';
-    const live = () => { collect(); $('fa-on-curve').innerHTML = 'Po zapisie liczba rośnie od liczby startowej: ' + curve(); };
-    ['fa-on-n', 'fa-on-g', 'fa-on-slow', 'fa-on-g2', 'fa-on-cap', 'fa-on-t'].forEach((id) => $(id).addEventListener('input', live));
-  }
-  function collect() { cfg.enabled = $('fa-on-on').checked; cfg.count = +$('fa-on-n').value; cfg.growth = +$('fa-on-g').value; cfg.slowAt = +$('fa-on-slow').value; cfg.slowGrowth = +$('fa-on-g2').value; cfg.cap = +$('fa-on-cap').value; cfg.text = $('fa-on-t').value; }
-  const load = async () => { const j = await srvGet('/api/admin/online'); cfg = JSON.parse(JSON.stringify(j.config)); now = j.now; render(); };
-  load().catch((e) => { if (e.code === 'admin2fa') return relockAdmin(); box.innerHTML = `<p class="fa-empty">${esc(e.message)}</p>`; });
-  $('fa-on-save').addEventListener('click', async () => {
-    if (!cfg) return; collect(); msg.textContent = 'Zapisywanie…';
-    try { const j = await srvPost('/api/admin/online', { config: cfg }); cfg = JSON.parse(JSON.stringify(j.config)); now = j.now; render(); msg.textContent = 'Zapisano – licznik rośnie od nowa od liczby startowej.'; }
-    catch (e) { msg.textContent = e.message; }
-  });
-  $('fa-on-reset').addEventListener('click', async () => {
-    if (!confirm('Przywrócić domyślny napis (150 players online)?')) return;
-    try { const j = await srvPost('/api/admin/online', { reset: true }); cfg = JSON.parse(JSON.stringify(j.config)); now = j.now; render(); msg.textContent = 'Przywrócono domyślne.'; } catch (e) { msg.textContent = e.message; }
-  });
-}
 function mountXShare($) {
   const box = $('fa-xs'), msg = $('fa-xs-msg'); let cfg = null, info = null;
   function render() {
@@ -689,10 +651,6 @@ function buildDashboard(db, close) {
         (stawka zamrożona na mecz też się liczy) albo token na adresie depozytu. Nic się nie pobiera. Bronie serwer ustala na starcie meczu. Z botem i Strzelnica – bez zmian.</p>
       <div id="fa-ars"><p class="fa-empty">Ładowanie…</p></div>
       <div class="fa-row"><button class="fa-btn pri" type="button" id="fa-ars-save">Zapisz Ekwipunek</button><button class="fa-btn" type="button" id="fa-ars-reset">Przywróć domyślne</button><span class="fa-msg" id="fa-ars-msg"></span></div></section>
-    <section class="fa-card" id="fa-on-card"><div class="fa-ch"><h3>Napis „players online” na górze lobby</h3><small id="fa-on-sum"></small></div>
-      <p class="fa-msg" style="margin:0 0 12px">Liczba na środku górnej belki lobby. Rośnie wykładniczo: najpierw szybko (co minutę o podany procent – z każdą minutą przybywa więcej), od progu „zwolnij od” wolniej, aż do limitu. Zapis = start od nowa od liczby startowej. <code>{n}</code> w tekście = liczba.</p>
-      <div id="fa-on"><p class="fa-empty">Ładowanie…</p></div>
-      <div class="fa-row"><button class="fa-btn pri" type="button" id="fa-on-save">Zapisz</button><button class="fa-btn" type="button" id="fa-on-reset">Przywróć domyślne</button><span class="fa-msg" id="fa-on-msg"></span></div></section>
     <section class="fa-card" id="fa-xs-card"><div class="fa-ch"><h3>Udostępnienie na X – wejście do Deathmatch</h3><small id="fa-xs-sum"></small></div>
       <p class="fa-msg" style="margin:0 0 12px">Włączone: przed Deathmatch gracz publikuje na X gotowy post (przycisk otwiera X z tekstem) i wkleja link. Serwer czyta post (publiczny podgląd X, bez klucza API)
         i sprawdza unikalny kod gracza – <code>{code}</code> musi zostać w tekście – oraz CA. W tekście: <code>{ca}</code> = adres CA, <code>{url}</code> = link do gry, <code>{code}</code> = kod gracza.</p>
@@ -786,7 +744,6 @@ function buildDashboard(db, close) {
     mountAnticheat($);
     mountDeathmatch($);
     mountArsenal($);
-    mountOnline($);
     mountXShare($);
   } else if (db) {
     const timer = setTimeout(() => { if (!gotA) { note.hidden = false; note.textContent = 'Baza danych jeszcze nie odpowiada – dane mogą być niepełne.'; } }, 10000);
@@ -872,12 +829,11 @@ function buildDashboard(db, close) {
   // ---------- skiny z kreatora: lista, nowy / edycja w kreatorze, usuwanie, kolejność, tag, publikacja ----------
   // Źródło: skins.json obok gry (repozytorium na GitHubie). Zmiany od razu widać w lobby tej przeglądarki (zdarzenie fasolka:skins),
   // a „Opublikuj w grze” zapisuje skins.json w repo przez GitHub API, więc po odświeżeniu widzą je wszyscy gracze.
-  const BUILTIN_IDS = new Set(BUILTIN_SKINS.map(k => k.id));
   const skBox = $('fa-skins'), skMsg = $('fa-sk-msg'), ghRepo = $('fa-gh-repo'), ghTok = $('fa-gh-token');
-  let skins = SKINS.filter(k => !BUILTIN_IDS.has(k.id)).map(k => ({ ...k })), skDirty = false;
+  let skins = SKINS.map(k => ({ ...k })), skDirty = false;
   const setSkMsg = (t, cls) => { skMsg.className = 'fa-msg' + (cls ? ' ' + cls : ''); skMsg.textContent = t; };
   fetch('./skins.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null)
-    .then(list => { if (Array.isArray(list) && !skDirty) { skins = list.filter(k => k && k.id && !BUILTIN_IDS.has(k.id)); renderSkins(); } }).catch(() => {});
+    .then(list => { if (Array.isArray(list) && !skDirty) { skins = list.filter(k => k && k.id); renderSkins(); } }).catch(() => {});
   const gh = (() => { try { return JSON.parse(localStorage.getItem('fasolka-gh')) || {}; } catch { return {}; } })();
   ghRepo.value = gh.repo || 'smolka77/bean-fps'; ghTok.value = gh.token || '';
   const saveGh = () => { try { localStorage.setItem('fasolka-gh', JSON.stringify({ repo: ghRepo.value.trim(), token: ghTok.value.trim() })); } catch {} };
@@ -900,7 +856,7 @@ function buildDashboard(db, close) {
     else if (b.dataset.a === 'del') { if (confirm('Usunąć skin „' + k.name + '”?')) { skins.splice(i, 1); skChanged(); } }
     else if (b.dataset.a === 'edit') openKreator(k, d => { skins[i] = fromKreator(d, k); skChanged(); });
   });
-  const uniqueId = base => { base = base || 'skin'; let id = base, n = 2; const used = new Set([...BUILTIN_IDS, ...skins.map(k => k.id)]); while (used.has(id)) id = base + '-' + n++; return id; };
+  const uniqueId = base => { base = base || 'skin'; let id = base, n = 2; const used = new Set(skins.map(k => k.id)); while (used.has(id)) id = base + '-' + n++; return id; };
   const fromKreator = (d, prev) => ({ id: prev ? prev.id : uniqueId(d.id), name: d.name || 'Skin', c: d.c || '#ffffff', eyes: d.eyes === true, tag: prev ? prev.tag : 'WŁASNY',
     ...(d.tex ? { tex: d.tex, proj: d.proj } : {}), ...(d.icon ? { icon: d.icon } : {}) });
   // kreator skinów w nakładce na cały ekran (kreator-skinow.html obok gry, tryb ?embed)

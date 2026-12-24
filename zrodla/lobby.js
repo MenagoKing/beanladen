@@ -1,11 +1,11 @@
 // Lobby z fasolką: niebo, chmury, las i góry w tle, trawiasta ziemia, duży przycisk GRAJ.
-// Użycie: createLobby({renderer, bean, animate, onPlay(modeId, {map, stake}), onSkin, modes}) – bean to THREE.Object3D ~1,5 m, przodem do -Z.
+// Użycie: createLobby({renderer, bean, animate, onPlay(modeId, {map, stake}), modes}) – bean to THREE.Object3D ~1,5 m, przodem do -Z.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildVillage } from './village.js';
 import { buildBattlefield } from './battlefield.js';
 import { buildHangar } from './hangar.js';
-import { initLobbyUI, t as tr, skinName, skinTag } from './lobby-ui.js';
+import { initLobbyUI, t as tr } from './lobby-ui.js';
 import CUSTOM_SKINS from './skins-data.js';
 
 const CSS = `
@@ -87,9 +87,6 @@ const CSS = `
 #lb-ui .lb-plate small{font:700 9.5px/1 Inter,sans-serif;letter-spacing:.16em;color:#04220f;background:var(--ok);border-radius:4px;padding:3px 7px}
 /* READY: tyle samo zieleni nad i pod napisem – ramka liczona od wysokości wielkich liter, niezależnie od czcionki (gdzie przeglądarka to obsługuje) */
 @supports (text-box:trim-both cap alphabetic){#lb-ui .lb-plate small{text-box:trim-both cap alphabetic;padding:4px 7px 5px 7.5px}}
-#lb-ui .lb-plate em{display:block;font:700 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.14em;color:#1a1200;background:var(--acc);
-  border-radius:4px;padding:4px 7px;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
-#lb-ui .lb-plate.hov em{opacity:1;transform:none}
 #lb-ui.bean-hover{cursor:pointer}
 /* ---- panel gry (prawy dół) ---- */
 #lb-ui .lb-dock{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));
@@ -256,6 +253,8 @@ const CSS = `
   font:700 14.5px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s,filter .15s}
 #lb-ui .lb-gbtn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(0,0,0,.32)}
 #lb-ui .lb-gbtn:disabled{filter:grayscale(.4) brightness(.9);cursor:progress}
+#lb-ui .lb-tbtn{margin-top:10px;background:transparent;color:#fff;border-style:dashed}
+#lb-ui .lb-tbtn[hidden]{display:none}
 #lb-ui .lb-gbtn svg{width:20px;height:20px}
 #lb-ui .lb-or{display:flex;align-items:center;gap:12px;margin:16px 0;font:600 11px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 #lb-ui .lb-or::before,#lb-ui .lb-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
@@ -494,7 +493,7 @@ const CSS = `
 #lb-ui .lb-picker{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
   padding:24px 16px;background:rgba(3,6,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:lb-in .18s ease;z-index:4}
 #lb-ui .lb-picker h2{margin:0;font:700 clamp(28px,3.4vw,40px)/1 Rajdhani,Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-#lb-ui .lb-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:18px;width:100%;justify-content:center}
+#lb-ui .lb-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:18px;width:100%;justify-content:center}
 #lb-ui .lb-tile{position:relative;display:block;aspect-ratio:16/10;padding:0;text-align:left;cursor:pointer;overflow:hidden;
   border:0;border-radius:14px;background:#0c1630;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 12px 28px rgba(0,0,0,.45);
   transition:transform .14s ease,box-shadow .14s ease}
@@ -512,21 +511,7 @@ const CSS = `
 #lb-ui .lb-tile.soon:hover{transform:none;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 12px 28px rgba(0,0,0,.45)}
 #lb-ui .lb-tile.soon:hover svg.art{transform:none}
 #lb-ui .lb-tile.soon .tag{background:#9aa7c0}
-#lb-ui .lb-picker .lb-btn,#lb-ui .lb-skins .lb-btn{width:auto;min-width:180px;padding:0 28px}
-/* ---- skiny ---- */
-#lb-ui .lb-skins{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 60px);bottom:24px;width:min(340px,calc(100vw - 32px));
-  pointer-events:auto;display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--bg);border:1px solid var(--line2);border-radius:16px;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:lb-in .18s ease;z-index:2}
-#lb-ui .lb-skins h2{margin:0;font:700 24px/1 Rajdhani,Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase}
-#lb-ui .lb-skins .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;padding:3px}
-#lb-ui .lb-skin{cursor:pointer;border:1px solid var(--line);border-radius:11px;padding:9px 4px 8px;background:rgba(255,255,255,.04);
-  display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .12s,border-color .12s,background .12s}
-#lb-ui .lb-skin:hover{transform:translateY(-2px);background:rgba(255,255,255,.09);border-color:var(--line2)}
-#lb-ui .lb-skin.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:rgba(255,198,41,.1)}
-#lb-ui .lb-skin svg,#lb-ui .lb-skin img{width:42px;height:56px;display:block;object-fit:contain}
-#lb-ui .lb-skin span{font:600 12.5px/1.1 Inter,sans-serif;text-align:center}
-#lb-ui .lb-skin small{font:700 8.5px/1 Inter,sans-serif;letter-spacing:.12em;color:var(--acc);min-height:9px}
-#lb-ui .lb-skins .lb-btn{align-self:flex-start;margin-top:auto}
+#lb-ui .lb-picker .lb-btn{width:auto;min-width:180px;padding:0 28px}
 /* panel trybu, stawki i GRAJ – skala na komputerze (cały element w tej samej proporcji) */
 @media (min-width:641px) and (min-height:640px){#lb-ui .lb-dock{zoom:1.012}}
 @media (min-width:1500px) and (min-height:860px){#lb-ui .lb-dock{zoom:1.1}}
@@ -544,8 +529,6 @@ const CSS = `
   #lb-ui .lb-tiles{grid-template-columns:minmax(0,1fr);max-width:340px;padding:0 6px}
   #lb-ui .lb-picker{justify-content:flex-start;overflow-y:auto;padding-top:max(20px,env(safe-area-inset-top))}
   #lb-ui .lb-tile.sel,#lb-ui .lb-tile:hover{transform:none}
-  #lb-ui .lb-skins{top:auto;bottom:16px;height:52vh;left:12px;right:12px;width:auto}
-  #lb-ui .lb-skins .grid{grid-template-columns:repeat(4,1fr)}
   #lb-ui .lb-langs{grid-template-columns:1fr}
   #lb-ui .lb-binds{grid-template-columns:repeat(2,minmax(0,1fr))}
   #lb-ui .lb-deck{flex-direction:column;padding:10px}
@@ -562,23 +545,9 @@ const CSS = `
 }
 @media (max-width:520px){#lb-ui .lb-binds{grid-template-columns:minmax(0,1fr)}}
 
-/* licznik „players online” na środku górnej belki (liczba i tekst z panelu admina) */
-#lb-ui .lb-online{position:absolute;left:50%;top:max(20px,calc(env(safe-area-inset-top) + 6px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;
-  padding:8px 18px 8px 14px;background:rgba(10,14,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:999px;
-  font:700 15px/1 Rajdhani,Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;white-space:nowrap;pointer-events:none;
-  box-shadow:0 10px 30px rgba(0,0,0,.35);animation:lbOnFloat 6s ease-in-out infinite}
-#lb-ui .lb-online[hidden]{display:none}
-@keyframes lbOnFloat{0%,100%{translate:0 0}20%{translate:2.5px -4px}45%{translate:-1.5px -1.5px}70%{translate:-3px 3px}85%{translate:1.5px 2px}}
-#lb-ui .lb-online b{font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.03em;color:var(--ok);margin-right:2px}
-#lb-ui .lb-online i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,210,127,.6);animation:lbOnPulse 1.8s ease-out infinite}
-@keyframes lbOnPulse{0%{box-shadow:0 0 0 0 rgba(52,210,127,.6)}70%{box-shadow:0 0 0 9px rgba(52,210,127,0)}100%{box-shadow:0 0 0 0 rgba(52,210,127,0)}}
-@media (prefers-reduced-motion:reduce){#lb-ui .lb-online,#lb-ui .lb-online i{animation:none}}
-@media (max-width:900px){#lb-ui .lb-online{top:calc(max(14px,env(safe-area-inset-top)) + 54px);font-size:13px;padding:6px 14px 6px 12px}#lb-ui .lb-online b{font-size:17px}}
 #lb-ui .lb-chip.lb-xchip{width:44px;padding:0;justify-content:center;color:#fff;text-decoration:none}
 #lb-ui .lb-chip.lb-xchip[hidden]{display:none}
 #lb-ui .lb-xchip svg{width:18px;height:18px}
-#lb-ui .lb-skin.locked{opacity:.55;filter:grayscale(.7)}
-#lb-ui .lb-skin.locked:hover{opacity:.8}
 /* zmienne dla Ekwipunku i okna X: złoty gradient BEANLADEN, jasnoniebieski drugi akcent, zielona gotówka */
 #lb-ui{--vc:linear-gradient(180deg,#fff7a8 0%,#ffd400 60%,#f5ad00 100%);--teal:#9fc2ff;--cash:#34d27f;--ink:#2a1c00}
 `;
@@ -610,7 +579,6 @@ const HTML = `
 <div class="lb-shade"></div>
 <header class="lb-top">
   <div class="lb-logo">BEAN<b>LADEN</b></div>
-  <div class="lb-online" id="lb-online" hidden><i></i><span id="lb-online-t"></span></div>
   <div class="lb-sp"></div>
   <a class="lb-chip lb-xchip" id="lb-xlink" href="#" target="_blank" rel="noopener noreferrer" aria-label="BEANLADEN · X" title="X" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3zm-1.2 18h1.7L7.4 3.9H5.6z"/></svg></a>
   <div class="lb-lang"><button class="lb-chip lb-lchip" id="lb-langbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language"><i class="lb-flag" id="lb-langflag"></i><b id="lb-langcode">EN</b><svg class="lb-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -628,7 +596,7 @@ const HTML = `
   <hr>
   <button type="button" role="menuitem" data-act="logout" class="danger">${IC.logout}<span data-i18n="menu.logout"></span></button>
 </nav>
-<div class="lb-plate" id="lb-plate"><span id="lb-plate-name"></span><small data-i18n="plate.ready"></small><em data-i18n="plate.skin"></em></div>
+<div class="lb-plate" id="lb-plate"><span id="lb-plate-name"></span><small data-i18n="plate.ready"></small></div>
 <div class="lb-dock">
   <div class="lb-card">
     <button class="lb-mode" id="lb-mode" type="button" aria-haspopup="dialog"><div class="lb-thumb" id="lb-mode-ic"></div>
@@ -646,11 +614,6 @@ const HTML = `
     </div>
   </div>
   <div class="lb-playwrap"><button class="lb-play" id="lb-play" type="button"><span class="lb-pl" data-i18n="play"></span><small id="lb-play-sub"></small></button></div>
-</div>
-<div class="lb-skins" id="lb-skins" role="dialog" aria-label="Skins" data-i18n-aria="skins.title" hidden>
-  <h2 data-i18n="skins.title"></h2>
-  <div class="grid" id="lb-skin-grid"></div>
-  <button class="lb-btn pri" id="lb-skin-close" type="button" data-i18n="done"></button>
 </div>
 <div class="lb-picker" id="lb-picker" role="dialog" data-i18n-aria="mode.label" hidden>
   <h2 data-i18n="picker.title"></h2>
@@ -704,6 +667,7 @@ const HTML = `
       <h3 class="lb-ah" id="lb-auth-h"></h3><p class="lb-asub" id="lb-auth-sub"></p>
       <div class="lb-tabs lb-atabs"><button type="button" data-tab="login" class="on" data-i18n="auth.doLogin"></button><button type="button" data-tab="register" data-i18n="auth.doRegister"></button></div>
       <button type="button" class="lb-gbtn" id="lb-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i18n="auth.google"></span></button>
+      <button type="button" class="lb-gbtn lb-tbtn" id="lb-test" hidden><span data-i18n="auth.test"></span></button>
       <div class="lb-or"><span data-i18n="auth.or"></span></div>
       <form data-pane="login" id="lb-login-form" novalidate>
         <label class="lb-af"><span data-i18n="auth.user"></span><div class="lb-aiw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="lb-l-user" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off"></div></label>
@@ -823,6 +787,16 @@ const ART = {
       ${(() => { const w = 'DEATHMATCH'; return bigText(u, 176, 44, w, '<tspan fill="url(#slv' + u + ')">' + w + '</tspan>', '#2a0e06'); })()}
       ${finish(u)}</svg>`;
   },
+  test() {
+    const u = ++artN, w = 'TEST';
+    return `<svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>${DEFS(u)}
+      <linearGradient id="tg${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fc7a2"/><stop offset=".6" stop-color="#22705f"/><stop offset="1" stop-color="#0c2f2c"/></linearGradient></defs>
+      <rect width="320" height="200" fill="url(#tg${u})"/>${stripes(18, .06)}${halftone(u)}
+      <g stroke="#fff" stroke-opacity=".2" stroke-width="2">${[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => `<line x1="${160 + i * 22}" y1="112" x2="${160 + i * 70}" y2="200"/>`).join('')}<path d="M0 112H320M0 132H320M0 162H320" fill="none"/></g>
+      <rect width="320" height="200" fill="url(#hl${u})"/>
+      ${bigText(u, 100, 72, w, '<tspan fill="url(#slv' + u + ')">' + w + '</tspan>', '#06231f')}
+      ${finish(u)}</svg>`;
+  },
   range() {
     const u = ++artN;
     return `<svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>${DEFS(u)}
@@ -882,100 +856,12 @@ export const LOBBY_MAPS = [
   { id: 'las', name: 'Las', desc: 'Dzień, gęsty las i wioska, bez czołgów' },
   { id: 'hangar', name: 'Hangar', desc: 'Jasny hangar z autami i arsenałem' },
 ];
-export const BUILTIN_SKINS = [
-  { id: 'klasyk', name: 'Klasyczna', c: 0xf0b440 },
-  { id: 'kamuflaz', name: 'Kamuflaż', c: 0x5a6438, c2: 0x7f7548, c3: 0x2f3524, p: 1, tag: 'WOJSKO' },
-  { id: 'pustynia', name: 'Pustynia', c: 0xc9b07a, c2: 0x9c7e4f, c3: 0x6e5a3a, p: 1, tag: 'WOJSKO' },
-  { id: 'arbuz', name: 'Arbuz', c: 0x3f9a3a, c2: 0x1f5e22, p: 2 },
-  { id: 'truskawka', name: 'Truskawka', c: 0xe0343a, c2: 0xffe66b, p: 3 },
-  { id: 'jagoda', name: 'Jagoda', c: 0x4f5fd6 },
-  { id: 'mieta', name: 'Mięta', c: 0x7fe0c0 },
-  { id: 'wegiel', name: 'Węgiel', c: 0x34363b },
-  { id: 'lawa', name: 'Lawa', c: 0x2a1c18, c2: 0xff6a1a, p: 5, tag: 'RZADKI' },
-  { id: 'zlota', name: 'Złota', c: 0xffc23a, metal: true, tag: 'LEGENDA' },
-  { id: 'teczowa', name: 'Tęczowa', c: 0xffffff, p: 4, tag: 'RZADKI' },
-  { id: 'arktyka', name: 'Arktyka', c: 0xe8eef2, c2: 0xb9c7d2, c3: 0x8a9aa8, p: 1, tag: 'WOJSKO' },
-];
-// skiny z kreatora: najpierw te wbudowane w plik gry (skins-data.js), potem lobby wczytuje aktualne ./skins.json z repo
-export const SKINS = [...BUILTIN_SKINS, ...CUSTOM_SKINS];
-// skins.json z serwera: jedno pobranie na stronę (lobby i gra dzielą wynik); cache 'no-cache' = przeglądarka pyta serwer,
-// czy plik się zmienił (304 bez treści), więc nowe skiny widać od razu po odświeżeniu, a niezmieniony plik nie leci ponownie
-let skinsJsonP = null;
-export const loadSkinsJson = () => skinsJsonP || (skinsJsonP = fetch('./skins.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null));
-const SKIN_GLSL = `uniform float uPat,uRim,uHasTex;uniform vec3 uC2,uC3,uRimC;uniform sampler2D uTex;uniform vec4 uProj;uniform float uVmap[129],uVmapOn;varying vec3 vObj;
-  float skinV(float y){float t=clamp((y-uProj.z)/(uProj.w-uProj.z),0.,1.);if(uVmapOn<.5)return t;t*=128.;int i=int(min(floor(t),127.));return mix(uVmap[i],uVmap[i+1],t-float(i));}
-  float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-  float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-               mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-// Nakłada skin na materiał skóry fasolki (kolor + wzór + metal). Działa też na postaci w grze.
-export function applySkin(mat, skin) {
-  if (!mat.userData.skinU) {
-    const U = { uPat: { value: 0 }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() }, uRim: { value: 0 }, uRimC: { value: new THREE.Color(0xfff0a8) },
-      uTex: { value: null }, uHasTex: { value: 0 }, uProj: { value: new THREE.Vector4() }, uVmap: { value: new Array(129).fill(0) }, uVmapOn: { value: 0 } };
-    mat.userData.skinU = U;
-    mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, U);
-      sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
-      sh.fragmentShader = SKIN_GLSL + '\n' + sh.fragmentShader
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          float lavaGlow = 0.; vec3 P = vObj;
-          if (uPat > .5 && uPat < 1.5) { float n = vn(P * 4.2) * .65 + vn(P * 9.) * .35; diffuseColor.rgb = n < .43 ? diffuseColor.rgb : (n < .58 ? uC2 : uC3); }
-          else if (uPat > 1.5 && uPat < 2.5) { float a = atan(P.z, P.x); float st = step(.5, fract(a * 1.6 + vn(P * 7.) * .18)); diffuseColor.rgb = mix(diffuseColor.rgb, uC2, st); }
-          else if (uPat > 2.5 && uPat < 3.5) { vec3 q = P * 15.; float d = length(fract(q) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, uC2, step(d, .17) * step(.55, h3(floor(q)))); }
-          else if (uPat > 3.5 && uPat < 4.5) { diffuseColor.rgb = .55 + .45 * cos(6.2832 * (P.y * 1.1 + vec3(0., .33, .67))); }
-          else if (uPat > 4.5) { float n = vn(P * 6.5) * .7 + vn(P * 13.) * .3; lavaGlow = 1. - smoothstep(.0, .07, abs(n - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, uC2, lavaGlow); }
-          if (uHasTex > .5) { vec2 d = P.xz - uProj.xy;          // rysunek z kreatora: walec wokół osi korpusu, przód = środek tekstury
-            vec4 tx = texture2D(uTex, vec2(atan(-d.x, -d.y) / 6.2831853 + .5, skinV(P.y)));
-            diffuseColor.rgb = mix(diffuseColor.rgb, tx.rgb, tx.a); }`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += uC2 * lavaGlow * 2.2;
-          float rimK = 1. - abs(dot(normalize(normal), normalize(vViewPosition)));
-          totalEmissiveRadiance += uRimC * pow(rimK, 2.6) * uRim * 1.2 + uRimC * uRim * .02;
-          if (uPat < -.5) totalEmissiveRadiance += diffuseColor.rgb * (.18 + .5 * pow(rimK, 3.));`);
-    };
-    mat.customProgramCacheKey = () => 'fasolka-skin';
-    mat.needsUpdate = true;
-  }
-  const U = mat.userData.skinU, P = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 };
-  mat.color.set(skin.c); U.uPat.value = skin.metal ? -1 : (P[skin.p] || 0); U.uC2.value.set(skin.c2 ?? skin.c); U.uC3.value.set(skin.c3 ?? skin.c);
-  mat.metalness = skin.metal ? .35 : 0; mat.roughness = skin.metal ? .3 : .55;
-  const tx = mat.userData.body && skin.tex ? skinTexture(skin) : null;   // rysunek tylko na korpusie (ręce/nogi mają inne współrzędne)
-  U.uTex.value = tx; U.uHasTex.value = tx ? 1 : 0;
-  if (tx) { const j = skin.proj; U.uProj.value.set(j.cx, j.cz, j.y0, j.y1);     // arc-y: v wzdłuż powierzchni (tablica vmap), cylinder-y: v = wysokość
-    U.uVmapOn.value = j.type === 'arc-y' && j.vmap ? 1 : 0; if (U.uVmapOn.value) U.uVmap.value = j.vmap; }
-}
-// tekstura skina z kreatora (data URL w skins-data.js), ładowana raz
-const SKIN_TEX = new Map();
-function skinTexture(skin) {
-  let t = SKIN_TEX.get(skin.tex);
-  if (!t) {
-    const img = new Image(); t = new THREE.Texture(img);
-    t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping;
-    img.onload = () => { t.needsUpdate = true; }; img.src = skin.tex; SKIN_TEX.set(skin.tex, t);
-  }
-  return t;
-}
-// ikona fasolki do kafelka (SVG z kolorem/wzorem)
-function skinIcon(sk) {
-  if (sk.icon) return `<img src="${sk.icon}" alt="">`;            // skin z kreatora ma gotową ikonkę
-  const hex = c => '#' + new THREE.Color(c).getHexString(), c1 = hex(sk.c), c2 = hex(sk.c2 ?? sk.c), c3 = hex(sk.c3 ?? sk.c), id = 'sk' + sk.id;
-  let fill = c1, defs = '';
-  if (sk.p === 1) { defs = `<pattern id="${id}" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="${c1}"/><path d="M2 4c6-3 9 2 7 6s-7 3-8 0z" fill="${c2}"/><path d="M14 13c5-2 9 1 8 5s-6 4-9 1z" fill="${c3}"/><path d="M12 1c3 0 4 3 2 4s-4 0-2-4z" fill="${c3}"/><path d="M1 16c3-1 5 2 3 4s-4 0-3-4z" fill="${c2}"/></pattern>`; fill = `url(#${id})`; }
-  if (sk.p === 2) { defs = `<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${c1}"/><rect width="4" height="10" fill="${c2}"/></pattern>`; fill = `url(#${id})`; }
-  if (sk.p === 3) { defs = `<pattern id="${id}" width="8" height="9" patternUnits="userSpaceOnUse"><rect width="8" height="9" fill="${c1}"/><ellipse cx="3" cy="3" rx="1" ry="1.4" fill="${c2}"/><ellipse cx="7" cy="7.5" rx="1" ry="1.4" fill="${c2}"/></pattern>`; fill = `url(#${id})`; }
-  if (sk.p === 4) { defs = `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".25" stop-color="#ffc83a"/><stop offset=".5" stop-color="#5fe36a"/><stop offset=".75" stop-color="#4aa3ff"/><stop offset="1" stop-color="#b56cff"/></linearGradient>`; fill = `url(#${id})`; }
-  if (sk.p === 5) { defs = `<pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${c1}"/><path d="M0 6l6 2 4-5 5 4 5-2M3 20l3-7 6 1 3-5 5 3" stroke="${c2}" stroke-width="1.6" fill="none"/></pattern>`; fill = `url(#${id})`; }
-  if (sk.metal) { defs = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c0"/><stop offset=".45" stop-color="#ffc23a"/><stop offset="1" stop-color="#a86d0e"/></linearGradient>`; fill = `url(#${id})`; }
-  return `<svg viewBox="0 0 44 58"><defs>${defs}</defs><rect x="15" y="40" width="5" height="15" rx="2.5" fill="${fill}"/><rect x="24" y="40" width="5" height="15" rx="2.5" fill="${fill}"/>
-    <rect x="8" y="3" width="28" height="44" rx="14" fill="${fill}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/><ellipse cx="13.5" cy="12" rx="2.6" ry="4" fill="#fff" opacity=".3"/>
-    <g stroke="rgba(0,0,0,.25)" stroke-width=".5"><ellipse cx="18.6" cy="15" rx="3" ry="4" fill="#fff"/><ellipse cx="25.4" cy="15" rx="3" ry="4" fill="#fff"/></g>
-    <ellipse cx="18.6" cy="16.2" rx="1.6" ry="2.2" fill="#15161a"/><ellipse cx="25.4" cy="16.2" rx="1.6" ry="2.2" fill="#15161a"/></svg>`;   // oczy jak w grze
-}
+export const SKINS = CUSTOM_SKINS;   // skiny z kreatora: tylko dla panelu admina (rysunki były na kształt fasolki)
 const DEFAULT_MODES = [
   { id: 'range', name: 'Strzelnica', desc: 'Solo · zestrzel czerwone fasolki', icon: 'range', tag: 'SOLO' },
   { id: '1v1', name: '1v1', desc: 'Mapa Oaza · bot · do 5 trafień', icon: 'duel', tag: '1 NA 1' },
   { id: 'dm', name: 'Deathmatch', desc: 'Za darmo · do 20 graczy · wchodzisz kiedy chcesz', icon: 'dm', tag: 'FFA' },
+  { id: 'test', name: 'Test', desc: 'Solo · bohater, który się nie rusza', icon: 'test', tag: 'SOLO' },
   // tryb „Z botem” schowany (kod trybu zostaje w grze); żeby go przywrócić, dopisz kafelek:
   // { id: 'bot', name: 'Z botem', desc: 'Trening 1 na 1 · bez stawki i serwera · do 3 wygranych rund', icon: 'bot', tag: 'BOT' },
 ];
@@ -983,9 +869,7 @@ const DEFAULT_MODES = [
 // deterministyczny generator losowy, żeby las wyglądał zawsze tak samo
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
-export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, onSkin = () => {}, modes = DEFAULT_MODES, skins: skinsIn = SKINS, weaponArt = null }) {
-  const noBasic = l => l;   // jak w BEANLADEN: w wyborze skinów są podstawowe fasolki i skiny z kreatora
-  let skins = noBasic(skinsIn.slice());
+export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, modes = DEFAULT_MODES, weaponArt = null }) {
   const rnd = rng(7);
   const R = (a, b) => a + (b - a) * rnd();
 
@@ -1402,54 +1286,9 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // fasolka
   const holder = new THREE.Group(); holder.add(bean); scene.add(holder);
   const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87; holder.add(hitProxy);
-  const skinMats = [];                                   // materiały skóry fasolki (z gry: userData.mats.skin, inaczej wszystkie)
-  if (bean.userData.mats && bean.userData.mats.skin) skinMats.push(bean.userData.mats.skin, ...(bean.userData.mats.body ? [bean.userData.mats.body] : []));
-  else bean.traverse(o => { if (o.isMesh && o.material && !skinMats.includes(o.material)) skinMats.push(o.material); });
-  let skin = skins.find(k => k.id === store.get('fasolka-skin')) || skins[0];
-  let skinLock = () => null;   // Arsenał (arsenal.js): skin z kreatora poniżej progu trzymanego tokenu/SOL → { need, unit }
-  const setSkin = (k, keep) => { skin = k; skinMats.forEach(m => applySkin(m, k)); if (!keep) store.set('fasolka-skin', k.id); onSkin(k);
-    skinGrid.querySelectorAll('.lb-skin').forEach(b => b.classList.toggle('sel', b.dataset.id === k.id)); };
-  const skinPanel = $('lb-skins'), skinGrid = $('lb-skin-grid');
-  const buildSkinGrid = () => { skinGrid.innerHTML = '';
-    skins.forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-skin'; b.dataset.id = k.id;
-      b.innerHTML = skinIcon(k) + '<span></span><small></small>'; b.querySelector('span').textContent = skinName(k);
-      const lk = BUILTIN_IDS.has(k.id) ? null : skinLock(k.id);
-      b.querySelector('small').textContent = lk ? '🔒 ' + fmtNeed(lk) : skinTag(k); b.classList.toggle('locked', !!lk);
-      b.classList.toggle('sel', k.id === skin.id);
-      b.addEventListener('click', () => { const lk2 = BUILTIN_IDS.has(k.id) ? null : skinLock(k.id);
-        if (lk2) { dispatchEvent(new CustomEvent('fasolka:skin-locked', { detail: { name: skinName(k), need: fmtNeed(lk2) } })); return; }
-        setSkin(k); hopT = 0; }); skinGrid.appendChild(b); }); };
-  const fmtNeed = lk => (+lk.need).toLocaleString(undefined, { maximumFractionDigits: 6 }) + ' ' + lk.unit;
-  // saldo albo progi się zmieniły: kłódki od nowa; wybrany skin, który przestał być dostępny, zamienia się na podstawowy (wybór zostaje zapamiętany)
-  const applyLocks = () => {
-    const want = skins.find(k => k.id === store.get('fasolka-skin')) || skin;
-    const ok = k => BUILTIN_IDS.has(k.id) || !skinLock(k.id);
-    if (!ok(skin)) setSkin(skins.find(ok) || BUILTIN_SKINS[0], true); else if (want !== skin && ok(want)) setSkin(want, true);   // wszystkie zablokowane: podstawowa fasolka (schowana w wyborze)
-    buildSkinGrid();
-  };
-  addEventListener('fasolka:arsenal', e => { if (e.detail && typeof e.detail.lock === 'function') { skinLock = e.detail.lock; applyLocks(); } });
-  const BUILTIN_IDS = new Set(BUILTIN_SKINS.map(k => k.id));
-  buildSkinGrid();
-  // podmienia skiny z kreatora (z skins.json albo z panelu admina) i od razu przebudowuje kafelki
-  const setCustomSkins = list => {
-    skins = noBasic([...BUILTIN_SKINS, ...list.filter(k => k && k.id && !BUILTIN_IDS.has(k.id))]);
-    const want = skins.find(k => k.id === store.get('fasolka-skin'));
-    if (want && want !== skin && (BUILTIN_IDS.has(want.id) || !skinLock(want.id))) setSkin(want, true);
-    else if (!skins.some(k => k.id === skin.id) && !BUILTIN_IDS.has(skin.id)) setSkin(skins[0], true);
-    else { const same = skins.find(k => k.id === skin.id); if (same && same !== skin) setSkin(same, true); }
-    applyLocks();   // kłódki Arsenału i ewentualna zamiana zablokowanego skina na dostępny
-  };
-  loadSkinsJson().then(list => { if (Array.isArray(list)) setCustomSkins(list); }).catch(() => {});
-  addEventListener('fasolka:skins', e => { if (Array.isArray(e.detail)) setCustomSkins(e.detail); });   // panel admina: podgląd zmian na żywo
-  const openSkins = () => { skinPanel.hidden = false; picker.hidden = true; };
-  const closeSkins = () => { skinPanel.hidden = true; };
-  $('lb-skin-close').addEventListener('click', closeSkins);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !skinPanel.hidden) { closeSkins(); e.stopPropagation(); } }, true);
   let hopT = -1;
-  setSkin(skin, !!store.get('fasolka-skin'));   // zapamiętany wybór zostaje, dopóki nie wczytają się skiny z kreatora (skins.json)
   // panel admina (wybór mapy lobby, statystyki) jest teraz osobny: admin.js, link z #admin – patrz lobby-ui.js
   bean.rotation.y = Math.PI;                 // model patrzy w -Z, kamera stoi na +Z
-  bean.traverse(o => { if (o.isMesh) o.castShadow = true; });
 
   // ---------- kamera i sterowanie ----------
   const lookAt = new THREE.Vector3();
@@ -1458,7 +1297,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     camera.aspect = innerWidth / innerHeight;
     const portrait = camera.aspect < 0.8;
     camera.fov = LOBBY_MAP === 'hangar' ? (portrait ? 44 : 36) : (portrait ? 42 : 30);
-    camZ = LOBBY_MAP === 'hangar' ? (portrait ? 6.0 : 5.3) : (portrait ? 6.2 : 6);
+    camZ = LOBBY_MAP === 'hangar' ? (portrait ? 6.9 : 6.1) : (portrait ? 7.1 : 6.9);
     lookAt.set(0, portrait ? 1.2 : 1.0, 0);
     camera.updateProjectionMatrix();
   }
@@ -1479,7 +1318,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     moved = Math.max(moved, Math.hypot(e.clientX - downX, e.clientY - downY));
     const dx = e.clientX - lastX; lastX = e.clientX; rotVel = dx * .012; rotY += rotVel;
   });
-  addEventListener('pointerup', e => { if (dragging && active && moved < 6 && e.target === canvas && overBean(e)) { if (!(window.__fasolkaGate && window.__fasolkaGate())) openSkins(); hopT = 0; } dragging = false; });
+  addEventListener('pointerup', e => { if (dragging && active && moved < 6 && e.target === canvas && overBean(e)) hopT = 0; dragging = false; });
   canvas.style.cursor = '';
   const syncCursor = () => { canvas.style.cursor = active && beanHover ? 'pointer' : ''; };
 
@@ -1492,7 +1331,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     getMode: () => mode.id,
     setName: (n, vip) => { plateName.textContent = n; plateName.classList.toggle('vip-nick', !!vip); },   // vip: złoty nick z poświatą (vip.js)
     play: (id, opts) => { if (active) onPlay(id, opts); },
-    refresh: () => { renderMode(); skinGrid.querySelectorAll('.lb-skin').forEach(b => { const k = skins.find(x => x.id === b.dataset.id); if (k) { b.querySelector('span').textContent = skinName(k); b.querySelector('small').textContent = skinTag(k); } }); },
+    refresh: () => renderMode(),
   });
 
   // ---------- pętla ----------
@@ -1505,14 +1344,14 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     holder.rotation.y = rotY;
     state.dragging = dragging;                    // state.wave zostaje 0: postać nie macha
     animate(bean, t, dt, state);
-    hoverK = THREE.MathUtils.damp(hoverK, beanHover ? 1 : !skinPanel.hidden ? .35 : 0, 10, dt); syncCursor();
-    skinMats.forEach(m => { if (m.userData.skinU) m.userData.skinU.uRim.value = hoverK * (.75 + .25 * Math.sin(t * 6)); });
+    hoverK = THREE.MathUtils.damp(hoverK, beanHover ? 1 : 0, 10, dt); syncCursor();
+    bean.userData.mats.skin.userData.U.uRim.value = hoverK * (.75 + .25 * Math.sin(t * 6));   // poświata, gdy kursor jest na postaci
     ring.rotation.z = t * .6; ring.scale.setScalar(1 + hoverK * (.08 + .03 * Math.sin(t * 6)));
     ringM.opacity = (.55 + .45 * hoverK) * (.9 + .1 * Math.sin(t * 23) * Math.sin(t * 3.1)); discM.opacity = .25 + .3 * hoverK; disc.scale.set(1, 1 + hoverK * .6, 1); disc.position.y = .27 * (1 + hoverK * .6);
     if (hopT >= 0) { hopT += dt * 2.8; const k = Math.min(hopT, 1); holder.position.y = Math.sin(k * Math.PI) * .35; if (hopT >= 1) { hopT = -1; holder.position.y = 0; } }
 
     cmx = THREE.MathUtils.damp(cmx, mx, 2.5, dt); cmy = THREE.MathUtils.damp(cmy, my, 2.5, dt);
-    camera.position.set(cmx * .35, .8 - cmy * .1, camZ);
+    camera.position.set(cmx * .35, 1.2 - cmy * .1, camZ);
     camera.lookAt(lookAt);
 
     envUpdate(t, dt);
@@ -1525,7 +1364,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   }
 
   function show() { active = true; ui.classList.remove('lb-hidden'); uiApi.onShow(); }
-  function hide() { active = false; dragging = false; beanHover = false; picker.hidden = true; skinPanel.hidden = true; uiApi.closeAll(); canvas.style.cursor = ''; ui.classList.add('lb-hidden'); }
+  function hide() { active = false; dragging = false; beanHover = false; picker.hidden = true; uiApi.closeAll(); canvas.style.cursor = ''; ui.classList.add('lb-hidden'); }
 
-  return { scene, camera, update, show, hide, get active() { return active; }, get mode() { return mode.id; }, get skin() { return skin; }, ui };
+  return { scene, camera, update, show, hide, get active() { return active; }, get mode() { return mode.id; }, ui };
 }

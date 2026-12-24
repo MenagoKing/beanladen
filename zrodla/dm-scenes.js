@@ -5,48 +5,10 @@ import * as THREE from 'three';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const damp = THREE.MathUtils.damp;
 
-// ---------------- pancerz na fasolce: kamizelka (pas wokół tułowia) i hełm (czasza na czubku) ----------------
-// Kształt z profilu korpusu (profAt: półosie przekroju na wysokości y), więc kamizelka przylega do fasolki.
-export function makeGear(ctx) {
-  const { profAt, BODY } = ctx, pr = [0, 0];
-  function shell(y0, y1, grow, segY = 10, segA = 28, cap = false) {
-    const pos = [], idx = [];
-    for (let j = 0; j <= segY; j++) {
-      const y = y0 + (y1 - y0) * (j / segY); profAt(y, pr);
-      for (let i = 0; i <= segA; i++) { const a = (i / segA) * Math.PI * 2; pos.push(BODY.cx + Math.sin(a) * pr[0] * grow, y, BODY.cz - Math.cos(a) * pr[1] * grow); }
-    }
-    for (let j = 0; j < segY; j++) for (let i = 0; i < segA; i++) { const a = j * (segA + 1) + i, b = a + segA + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    if (cap) { const top = pos.length / 3; pos.push(BODY.cx, y1 + 0.012, BODY.cz); for (let i = 0; i < segA; i++) { const a = segY * (segA + 1) + i; idx.push(a, top, a + 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }
-  const h = BODY.y1 - BODY.y0;
-  const vestGeo = shell(BODY.y0 + h * 0.34, BODY.y0 + h * 0.70, 1.075, 8, 30);
-  const strapGeo = shell(BODY.y0 + h * 0.66, BODY.y0 + h * 0.715, 1.09, 1, 30);
-  const helmGeo = shell(BODY.y0 + h * 0.86, BODY.y1, 1.12, 8, 30, true);
-  const rimGeo = shell(BODY.y0 + h * 0.855, BODY.y0 + h * 0.875, 1.17, 1, 30);
-  const vestMat = new THREE.MeshStandardMaterial({ color: 0x2c3326, roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide });
-  const strapMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.7 });
-  const helmMat = new THREE.MeshStandardMaterial({ color: 0x3a4230, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
-  const plateGeo = new THREE.BoxGeometry(0.2, 0.17, 0.025);
-  return function attach(bean) {
-    const t = bean.userData.torso, g = new THREE.Group(), vest = new THREE.Group(), helm = new THREE.Group();
-    vest.add(new THREE.Mesh(vestGeo, vestMat), new THREE.Mesh(strapGeo, strapMat));
-    profAt(BODY.y0 + h * 0.52, pr);
-    const plate = new THREE.Mesh(plateGeo, strapMat); plate.position.set(BODY.cx, BODY.y0 + h * 0.52, BODY.cz - pr[1] * 1.1); vest.add(plate);
-    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.04), vestMat); pouch.position.set(BODY.cx + 0.09, BODY.y0 + h * 0.42, BODY.cz - pr[1] * 1.12); vest.add(pouch);
-    const p2 = pouch.clone(); p2.position.x = BODY.cx - 0.09; vest.add(p2);
-    helm.add(new THREE.Mesh(helmGeo, helmMat), new THREE.Mesh(rimGeo, strapMat));
-    for (const m of [...vest.children, ...helm.children]) { m.castShadow = true; m.userData.gear = true; }
-    g.add(vest, helm); t.add(g); vest.visible = helm.visible = false;
-    bean.userData.gear = { vest, helm, set(v, hm) { vest.visible = !!v; helm.visible = !!hm; } };
-    return bean.userData.gear;
-  };
-}
-
 // ---------------- emotki (pozy rąk przez IK, ruch tułowia) ----------------
 const _t = V3();
 function armsAt(ctx, ud, fR, fL) { for (const [i, def, f] of [[0, ctx.armR, fR], [1, ctx.armL, fL]]) { f(_t, def.shoulder, def.a + def.b, i ? -1 : 1); ctx.solveArm(ud.arms[i], def, _t, { avoid: false }); } }
-const down = (o, S, L, side) => o.set(S.x + side * 0.13, S.y - L * 0.8, S.z - 0.02);
+const down = (o, S, L, side) => o.set(S.x + side * 0.06, S.y - L * 0.93, S.z - 0.06);
 export const EMOTES = {
   // 1. miejsce: radość – skoki z rękami w górze
   cheer(ctx, b, t) {
@@ -75,7 +37,7 @@ export const EMOTES = {
   },
   idle(ctx, b, t) {
     const ud = b.userData, br = Math.sin(t * 2.1); b.position.y = b.userData.baseY || 0; ctx.poseLegs(ud, 0, 0, 0, 0); ud.upper.position.y = br * 0.006;
-    ctx.leanTorso(ud, 0.02 + br * 0.012, Math.sin(t * 0.7) * 0.07, Math.sin(t * 1.1) * 0.025); ud.body.scale.set(1 + br * 0.012, 1 - br * 0.012, 1 + br * 0.012);
+    ctx.leanTorso(ud, 0.02 + br * 0.012, Math.sin(t * 0.7) * 0.07, Math.sin(t * 1.1) * 0.025);
     armsAt(ctx, ud, down, down);
   },
 };
@@ -126,7 +88,7 @@ export function createPodiumScene(ctx) {
   const EM = ['cheer', 'wave', 'dance'];
   function setup(top3) {     // top3: [{skin, color}] w kolejności miejsc 1, 2, 3
     for (const b of beans) scene.remove(b); beans = [];
-    top3.forEach((s, i) => { if (!s) return; const b = ctx.makeBean(s.color || 0xf0b440); if (s.skin) ctx.skin(b, s.skin); b.userData.baseY = H[i]; b.position.set(X[i], H[i], 0); b.rotation.y = 0; b.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(b); beans.push(b); b.userData.emote = EM[i]; b.userData.slot = i; });
+    top3.forEach((s, i) => { if (!s) return; const b = ctx.makeBean(); b.userData.baseY = H[i]; b.position.set(X[i], H[i], 0); b.rotation.y = 0; scene.add(b); beans.push(b); b.userData.emote = EM[i]; b.userData.slot = i; });
     t = 0;
   }
   const _v = V3();
