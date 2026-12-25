@@ -122,7 +122,7 @@ npm run build:offline    # gra-offline.html (wszystko w jednym pliku)
 ```
 
 Płynność: rozdzielczość renderu dopasowuje się sama (jak w CryptoStrike) – gdy klatki są wolniejsze niż ok. 45 FPS,
-gra renderuje mniej pikseli (do 0,55 ekranu), a gdy jest zapas, wraca do pełnej ostrości. Serwer VPS trzyma pliki gry w pamięci,
+gra renderuje mniej pikseli (do 0,55 ekranu), a gdy jest zapas, wraca do pełnej ostrości (do 1,5 piksela na punkt na ekranach Retina). Serwer VPS trzyma pliki gry w pamięci,
 kompresuje je raz (brotli/gzip) i nie czyta dysku przy każdym wejściu, więc nowi gracze nie przycinają trwających meczów.
 
 Źródło: artefakt gry na claude.ai, wersja z 13.11.2026 (Strzelnica w kolorystyce lobby: wersja 52). Zawiera zmiany ze wszystkich czatów:

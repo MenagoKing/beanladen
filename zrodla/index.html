@@ -1449,15 +1449,25 @@ function updateCross(){updateFatigue();
 const OVL=$('overlay');
 const live=()=>playing||(OVL.style.display!=='none'&&!duel.mapBanner&&!document.body.classList.contains('in-lobby'));   // gra trwa (też przy menu pod Esc)
 // ---- płynność: rozdzielczość renderu sama dopasowuje się do komputera (jak w CryptoStrike) ----
-// średni czas klatki > 22 ms przez ~1,2 s → mniej pikseli (do 0,55 rozdzielczości ekranu); < 14 ms przez 5 s → z powrotem ostrzej
-const QUAL={max:Math.min(devicePixelRatio||1,1.5),scale:Math.min(devicePixelRatio||1,1),ema:16,slow:0,fast:0};
+// średni czas klatki > 22 ms przez ~1,2 s → mniej pikseli (do 0,55); płynnie (także na ekranie 60 Hz) przez 3 s → z powrotem ostrzej, aż do max.
+// Gdy po dwóch obniżkach nie jest szybciej, to nie wina liczby pikseli (karta w tle, oszczędzanie baterii): ostrość wraca i na 2 minuty zostaje.
+// Gdy po podniesieniu od razu zwalnia, przez minutę nie próbuje wyżej (sufit), więc obraz nie skacze w kółko.
+const QUAL={max:Math.min(devicePixelRatio||1,1.5),scale:Math.min(devicePixelRatio||1,1.5),ema:16,slow:0,fast:0,t:0,proba:null,stop:0,tUp:-1e9,sufit:9,sufitT:0};
 renderer.setPixelRatio(QUAL.scale);
+function setQuality(s){QUAL.scale=+s.toFixed(2);QUAL.slow=QUAL.fast=0;QUAL.ema=17;renderer.setPixelRatio(QUAL.scale)}
 function adaptQuality(ms){
   if(ms>250||document.hidden)return;
-  QUAL.ema+=(ms-QUAL.ema)*.05;
-  if(QUAL.ema>22){QUAL.slow+=ms;QUAL.fast=0}else if(QUAL.ema<14){QUAL.fast+=ms;QUAL.slow=0}else QUAL.slow=QUAL.fast=0;
-  if(QUAL.slow>1200&&QUAL.scale>.56){QUAL.scale=Math.max(.55,+(QUAL.scale-.15).toFixed(2));QUAL.slow=0;QUAL.ema=17;renderer.setPixelRatio(QUAL.scale)}
-  else if(QUAL.fast>5000&&QUAL.scale<QUAL.max-.01){QUAL.scale=Math.min(QUAL.max,+(QUAL.scale+.1).toFixed(2));QUAL.fast=0;renderer.setPixelRatio(QUAL.scale)}
+  const Q=QUAL;Q.t+=ms;Q.ema+=(ms-Q.ema)*.05;
+  if(Q.ema>22){Q.slow+=ms;Q.fast=0}else if(Q.ema<18.5){Q.fast+=ms;Q.slow=0}else Q.slow=Q.fast=0;
+  if(Q.slow>1200&&Q.t>Q.stop){
+    if(Q.proba&&Q.proba.n>1&&Q.ema>Q.proba.ema*.93){Q.stop=Q.t+120000;setQuality(Q.proba.scale);Q.proba=null;return}
+    if(Q.scale<=.56){Q.slow=0;return}
+    if(Q.t-Q.tUp<10000){Q.sufit=Q.scale-.15;Q.sufitT=Q.t+60000}
+    Q.proba=Q.proba||{scale:Q.scale,ema:Q.ema,n:0};Q.proba.n++;setQuality(Math.max(.55,Q.scale-.15))
+  }else if(Q.fast>3000){
+    Q.proba=null;Q.fast=0;const cel=Q.t<Q.sufitT?Math.min(Q.max,Q.sufit):Q.max;
+    if(Q.scale<cel-.01){Q.tUp=Q.t;setQuality(Math.min(cel,Q.scale+.15))}
+  }
 }
 window.__quality=QUAL;
 function frame(){
@@ -1718,12 +1728,8 @@ const loadMaps=(async()=>{                         // mapy wczytują się od sta
 
 // ================= lobby =================
 const lobbyBean=makeBean({fade:false});
-lobbyBean.userData.luz=true;                             // ręce z luźnej pozy stojącej
-function lobbyAnimate(b,t){                              // spokojny oddech, lekkie przenoszenie ciężaru
-  const ud=b.userData,br=Math.sin(t*2.1);
-  poseLegs(ud,0,0,0,0);ud.upper.position.y=br*.003;
-  leanTorso(ud,.015+br*.014,Math.sin(t*.7)*.06,Math.sin(t*1.1)*.018);
-}
+lobbyBean.userData.luz=true;                             // swobodne stanie: postac.js, stoi()
+function lobbyAnimate(b,t){b.userData.czas=t}
 loader.set(.45);
 const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:renderWeaponArt,
   onPlay:(m,o)=>{o=o||{};if(m==='dm'){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(o.tier,o.info);return}   // Deathmatch: wejście do stałego lobby na serwerze

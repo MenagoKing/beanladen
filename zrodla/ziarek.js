@@ -4,7 +4,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { wczytajModel, zbudujBohatera } from './bohater.js';
 import SRC from './ziarek-glb.js';
 
-const OBRYS = { min: 0.55, dal: 0.0030, dlon: 0.47, dlonG: [0.0011, 0.0024, 0.0042], odsun: [0, 0], prog: 0.93, wglab: 0.7 }, KONTUR = '#38200f', SKORA = '#cf8f4e', POWIEKA = '#b3743a';
+const OBRYS = { px: 0.0021, cien: [0.0008, 0.0092], pxMin: 0.0008, odsun: [0, 0], prog: 0.93, wglab: 1.6, wglabD: 0.15 };
+const KONTUR = '#38200f', SKORA = '#cf8f4e', POWIEKA = '#b3743a';
 const CIOSY = [['head', [0, 0.06, 0], 0.142, true], ['spine_02', 'neck_01', 0.105], ['pelvis', 'spine_02', 0.098]];
 for (const s of ['_r', '_l']) CIOSY.push(['upperarm' + s, 'lowerarm' + s, 0.045], ['lowerarm' + s, 'hand' + s, 0.040], ['hand' + s, 'middle_02' + s, 0.036], ['thigh' + s, 'calf' + s, 0.054], ['calf' + s, 'foot' + s, 0.048], ['foot' + s, 'ball' + s, 0.050]);
 

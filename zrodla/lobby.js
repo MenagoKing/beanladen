@@ -578,7 +578,7 @@ const X_BTN = `<button class="lb-x" type="button" aria-label="Close" data-i18n-a
 const HTML = `
 <div class="lb-shade"></div>
 <header class="lb-top">
-  <div class="lb-logo">BEAN<b>LADEN</b></div>
+  <div class="lb-logo">CRYPTO<b>STRIKE</b></div>
   <div class="lb-sp"></div>
   <a class="lb-chip lb-xchip" id="lb-xlink" href="#" target="_blank" rel="noopener noreferrer" aria-label="BEANLADEN · X" title="X" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3zm-1.2 18h1.7L7.4 3.9H5.6z"/></svg></a>
   <div class="lb-lang"><button class="lb-chip lb-lchip" id="lb-langbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language"><i class="lb-flag" id="lb-langflag"></i><b id="lb-langcode">EN</b><svg class="lb-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -1276,16 +1276,17 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     x.fillStyle = 'rgba(160,250,255,.18)'; for (let y = 0; y < 256; y += 6) x.fillRect(0, y, 256, 2);                        // linie skanowania
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const ringM = new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9, toneMapped: false });
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; scene.add(ring);
+  const ROZMIAR = 1.3;                      // postać w lobby jest większa niż w meczu (kamera zostaje w miejscu)
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; scene.add(ring);
   const beamTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(110,235,255,.45)'); g.addColorStop(1, 'rgba(110,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
     const t = new THREE.CanvasTexture(c); return t; })();
   const discM = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: .35, toneMapped: false });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(.42, .46, .5, 32, 1, true), discM); disc.position.y = .27; scene.add(disc);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(.52, .57, .5, 32, 1, true), discM); disc.position.y = .27; scene.add(disc);
 
   // fasolka
   const holder = new THREE.Group(); holder.add(bean); scene.add(holder);
-  const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87; holder.add(hitProxy);
+  const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87 * ROZMIAR; hitProxy.scale.setScalar(ROZMIAR); holder.add(hitProxy); bean.scale.setScalar(ROZMIAR);
   let hopT = -1;
   // panel admina (wybór mapy lobby, statystyki) jest teraz osobny: admin.js, link z #admin – patrz lobby-ui.js
   bean.rotation.y = Math.PI;                 // model patrzy w -Z, kamera stoi na +Z
@@ -1359,7 +1360,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     renderer.render(scene, camera);
 
     // tabliczka z nickiem nad głową
-    head.set(0, 1.78, 0); holder.localToWorld(head); head.project(camera);
+    head.set(0, 1.5 * ROZMIAR + .24, 0); holder.localToWorld(head); head.project(camera);
     plate.style.transform = `translate(${(head.x * .5 + .5) * innerWidth}px,${(-head.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;
   }
 

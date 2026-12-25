@@ -7,8 +7,8 @@ const ZGIECIE = { index: [-0.75, -0.95, -0.6], middle: [-0.85, -1.0, -0.6], ring
 // przestrzeń kamery: barki poza kadrem (R, L) i kierunki łokci; skala dopasowana do skali broni przy kamerze
 const UKLAD = { rifle: { R: V(0.21, -0.30, 0.02), L: V(-0.13, -0.33, -0.16), lR: V(0.8, -1, 0.25), lL: V(-0.9, -1, 0.1) },
   pistol: { R: V(0.21, -0.30, -0.02), L: V(-0.15, -0.31, -0.04), lR: V(0.8, -1, 0.2), lL: V(-0.9, -1, 0.1) } }, SKALA = 0.96;
-// przy oczach kontur musi być cieńszy niż z kamery za plecami
-const KONTUR_OCZY = { min: 0.55, dal: 0.0040, dlon: 0.47, dlonG: [0.0034, 0.0007, 0.0020], odsun: [0, 0], prog: 0.93, wglab: 0.7 };
+// ta sama grubość kreski na ekranie co w widoku zza pleców
+const KONTUR_OCZY = { px: 0.0021, cien: [0.0004, 0.0040], odsun: [0, 0], prog: 0.93, wglab: 1.6, wglabD: 0.15 };
 
 export async function createFpsArms() {
   const H = await createZiarek({ grubosc: 0.0010, obrys: KONTUR_OCZY }), B = H.bones, root = H.root;

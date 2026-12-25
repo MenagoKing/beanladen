@@ -33,11 +33,43 @@ export function ubierz(root, gasnie) {
     B.pelvis.quaternion.copy(pq); B.spine_01.quaternion.copy(qi.copy(pq).invert()).multiply(tq);
     ud.legs.forEach((l, i) => { const s = l.position.x > 0 ? '_r' : '_l', { hip, knee } = l.userData; q1.copy(pq).multiply(hip.quaternion); celuj(B['thigh' + s], pq, d.set(0, -1, 0).applyQuaternion(q1));
       q2.copy(pq).multiply(B['thigh' + s].quaternion); q1.multiply(knee.quaternion); celuj(B['calf' + s], q2, d.set(0, -1, 0).applyQuaternion(q1)); });
-    // luźna postawa (lobby): ręce zostają z pozy stojącej
-    if (!ud.luz) for (const r of ud.arms) { const s = r.userData.def.side > 0 ? '_r' : '_l', { b1, b2 } = r.userData; q1.copy(tq).multiply(r.quaternion).multiply(b1.quaternion); celuj(B['upperarm' + s], tq, d.set(0, 0, 1).applyQuaternion(q1));
+    for (const r of ud.arms) { const s = r.userData.def.side > 0 ? '_r' : '_l', { b1, b2 } = r.userData; q1.copy(tq).multiply(r.quaternion).multiply(b1.quaternion); celuj(B['upperarm' + s], tq, d.set(0, 0, 1).applyQuaternion(q1));
       q3.copy(tq).multiply(B['upperarm' + s].quaternion); q1.multiply(b2.quaternion); celuj(B['lowerarm' + s], q3, d.set(0, 0, 1).applyQuaternion(q1)); }
     const k = (performance.now() - t0) / 160;                       // z biegu w upadek albo emotkę przechodzi płynnie
     if (k < 1) { const e = k * k * (3 - 2 * k); kosci.forEach((b, i) => b.quaternion.copy(q1.copy(zdj[i]).slerp(b.quaternion, e))); B.pelvis.position.lerpVectors(zdjP, a.copy(B.pelvis.position), e); tilt.position.copy(zdjT).multiplyScalar(1 - e); tilt.quaternion.copy(zdjQ).slerp(q2.identity(), e); }
+  }
+
+  // ---- lobby: swobodne stanie. Ciężar na jednej nodze, druga luźno ugięta z przodu; co kilkanaście sekund ciężar przechodzi na drugą nogę i wraca. Stopy cały czas stoją w miejscu. ----
+  // Jednostki modelu, przód postaci to -z, prawa strona to +x. ud.czas = zegar lobby.
+  const NOGI = [['_r', 1, 0.118, 0.022, -0.20], ['_l', -1, -0.150, -0.075, 0.40]].map(([s, k, x, z, fi]) => { const t = B['thigh' + s], c = B['calf' + s], f = B['foot' + s];
+    return { t, c, f, fi, bio: t.position.clone(), l1: c.position.length(), l2: f.position.length(), cel: V(x, pel0.y + t.position.y + c.position.y + f.position.y, pel0.z + t.position.z + c.position.z + f.position.z + z) }; });
+  const RECE = [['_r', 1, -0.03, -0.605, 0.24, -0.35], ['_l', -1, 0, -0.585, 0.32, -0.35]].map(([s, k, x, z, lok, skr]) => ({ s, k, x, z, lok, skr, cl: B['clavicle' + s], up: B['upperarm' + s], lo: B['lowerarm' + s], ha: B['hand' + s], oś: B['hand' + s].position.clone().normalize() }));
+  const PALCE = { index: [-0.16, -0.26, -0.16], middle: [-0.24, -0.34, -0.20], ring: [-0.32, -0.40, -0.24], pinky: [-0.38, -0.44, -0.26] };
+  const OY = V(0, 1, 0), eu = new THREE.Euler(), kl = Q(), qy = Q(), bio = V(), kier = V(), pol = V(), kol = V(), osL = V(), st = (x) => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const odcinek = (bone, rodzic, fi, dir, out) => { qy.setFromAxisAngle(OY, fi); out.setFromUnitVectors(osL.copy(bone.userData.oś).applyQuaternion(qy), dir).multiply(qy); bone.quaternion.copy(rodzic).invert().multiply(out); };
+  function stoi(t) {
+    H.rest(); H.root.position.set(0, 0, 0); H.root.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); tilt.quaternion.identity();
+    const c = t % 26, przejscie = st((c - 13) / 2.4) - st((c - 21) / 2.4), w = 1 - 1.75 * przejscie + 0.05 * Math.sin(t * 0.53) + 0.03 * Math.sin(t * 0.91 + 1);      // w: 1 = ciężar na prawej nodze, -1 = na lewej
+    const od = Math.sin(t * 1.55), wd = 0.5 + 0.5 * od, ch = Math.sin(t * 0.67), roz = 0.6 * Math.sin(t * 0.31) + 0.4 * Math.sin(t * 0.47 + 2);
+    B.pelvis.rotation.set(0.015, -0.03 - 0.07 * w, 0.062 * w); B.spine_01.rotation.set(0.035, 0.02 * w, -0.045 * w); B.spine_02.rotation.set(0.012 * od, 0.035 * w, -0.040 * w); B.spine_03.rotation.set(-0.035 + 0.020 * od, 0.045 * w, -0.022 * w + 0.004 * ch);
+    B.neck_01.rotation.set(-0.045 - 0.012 * od, 0.03 * roz, 0.012 * w); B.head.rotation.set(0.045 - 0.014 * od + 0.012 * ch, 0.02 + 0.07 * roz, 0.050 * w - 0.012 * roz);
+    // biodra tak wysoko, jak pozwala prawie wyprostowana noga podporowa (łagodne minimum z obu nóg)
+    const x = 0.012 + 0.044 * w, z = pel0.z - 0.012; let suma = 0;
+    for (const n of NOGI) { bio.copy(n.bio).applyQuaternion(B.pelvis.quaternion); const L = (n.l1 + n.l2) * 0.993, dx = x + bio.x - n.cel.x, dz = z + bio.z - n.cel.z; suma += Math.exp(-(n.cel.y + Math.sqrt(L * L - dx * dx - dz * dz) - bio.y - pel0.y) / 0.006); }
+    B.pelvis.position.set(x, pel0.y - 0.006 * Math.log(suma) - 0.004 * przejscie * (1 - przejscie), z);
+    for (const n of NOGI) {
+      bio.copy(n.bio).applyQuaternion(B.pelvis.quaternion).add(B.pelvis.position); kier.copy(n.cel).sub(bio); const L = Math.min(kier.length(), (n.l1 + n.l2) * 0.999), u = (n.l1 * n.l1 - n.l2 * n.l2 + L * L) / (2 * L); kier.normalize();
+      pol.set(-Math.sin(n.fi * 0.8), 0, -Math.cos(n.fi * 0.8)); pol.addScaledVector(kier, -pol.dot(kier)).normalize(); kol.copy(bio).addScaledVector(kier, u).addScaledVector(pol, Math.sqrt(Math.max(0, n.l1 * n.l1 - u * u)));
+      odcinek(n.t, B.pelvis.quaternion, n.fi * 0.6, a.copy(kol).sub(bio).normalize(), q1); odcinek(n.c, q1, n.fi * 0.8, a.copy(n.cel).sub(kol).normalize(), q2); n.f.quaternion.copy(q2).invert().multiply(qy.setFromAxisAngle(OY, n.fi));
+    }
+    // ręce wiszą pionowo niezależnie od pochylenia barków, lekko bujają się z oddechem i przenoszeniem ciężaru
+    kl.copy(B.pelvis.quaternion).multiply(B.spine_01.quaternion).multiply(B.spine_02.quaternion).multiply(B.spine_03.quaternion);
+    for (const r of RECE) {
+      const buj = 0.018 * Math.sin(t * 0.67 - 0.7 + r.k * 0.4); r.cl.rotation.set(0, 0, (0.012 * wd - 0.03) * r.k); q1.copy(kl).multiply(r.cl.quaternion);
+      q2.setFromEuler(eu.set(r.x + buj, 0, (r.z + 0.012 * wd) * r.k - 0.02 * w)); r.up.quaternion.copy(q1).invert().multiply(q2);
+      r.lo.quaternion.setFromEuler(eu.set(r.lok + 0.6 * buj, 0, -0.05 * r.k)).multiply(q3.setFromAxisAngle(r.oś, r.skr * r.k)); r.ha.rotation.set(0.05, 0, -0.07 * r.k);
+      for (const f in PALCE) PALCE[f].forEach((v, i) => B[`${f}_0${i + 1}${r.s}`].rotation.set(0, 0, v * r.k));
+    }
   }
 
   // ---- ruch: prędkość z samej zmiany pozycji, więc działa tak samo dla bota i dla graczy z serwera ----
@@ -60,7 +92,7 @@ export function ubierz(root, gasnie) {
   // przed każdym rysowaniem: poza lalki (upadek, emotki, lobby) i kolory
   const licz = H.root.updateMatrixWorld;
   H.root.updateMatrixWorld = function (f) {
-    if (ud.rd && ud.rd.on || ud.tryb !== 'ruch') lalka();
+    if (ud.luz) stoi(ud.czas || 0); else if (ud.rd && ud.rd.on || ud.tryb !== 'ruch') lalka();
     const e = S.emissive, r = S.userData.U.uRim.value * 0.22; mat.emissive.setRGB(swiatlo[0] + e.r + r, swiatlo[1] + e.g + r * 0.8, swiatlo[2] + e.b + r * 0.35);
     if (gasnie) { mat.opacity = twarz.material.opacity = S.opacity; const k = Math.max(0, 1 - (1 - S.opacity) * 4); obrys.material.opacity = k; obrys.visible = k > 0; }   // kontur znika pierwszy, żeby nie prześwitywał przez ciało
     return licz.call(this, f);
