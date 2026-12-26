@@ -1,4 +1,4 @@
-// Arsenał: bronie za trzymanie środków. Gracz poniżej progu ma w 1v1 i w Deathmatch tylko pistolet (Glock-17);
+// Arsenał: bronie za trzymanie środków. Gracz poniżej progu ma w 1v1 i w Deathmatch tylko pistolet (Glock-18);
 // każda inna broń ma próg – ile gracz musi MIEĆ (nic się nie pobiera, wystarczy trzymać):
 //  - unit 'sol' (domyślnie): saldo SOL gracza w grze (users.lamports; stawka zamrożona na czas meczu też się liczy),
 //  - unit 'token': token SPL / Token-2022 (adres mintu) na adresie depozytu gracza – saldo czytane przez RPC Solany i trzymane w pamięci
@@ -11,13 +11,14 @@
 // Serwer sprawdza skin przy wejściu do 1v1 i Deathmatch – skin poniżej progu zamienia na podstawowy.
 import { Connection, PublicKey, clusterApiUrl } from '@solana/web3.js';
 
-export const BASE = 'glock17';                                          // pistolet startowy – każdy ma go zawsze
-export const GUNS = ['deagle', 'mp5k', 'spas12', 'akm', 'm4a1'];        // bronie z progiem (złoty AKM to osobny dostęp VIP)
+export const BASE = 'glock';                                            // pistolet startowy – każdy ma go zawsze
+export const GUNS = ['usps', 'ak47', 'm4a1s'];                         // bronie z progiem
+const OLD = { usps: 'deagle', ak47: 'akm', m4a1s: 'm4a1' };              // progi zapisane w panelu admina dla poprzednich broni przechodzą na ich odpowiedniki
 export const NETWORKS = ['mainnet-beta', 'devnet', 'testnet'];
 export const UNITS = ['sol', 'token', 'hold'];
 export const DEFAULTS = {
   enabled: true, unit: 'sol', mint: '', symbol: 'TOKEN', network: 'mainnet-beta', refresh: 120,
-  need: { deagle: 0.1, mp5k: 0.25, spas12: 0.5, akm: 1, m4a1: 1.5 },     // progi w jednostce `unit` (SOL albo tokeny; 'hold' – tokeny)
+  need: { usps: 0.1, ak47: 1, m4a1s: 1.5 },    // progi w jednostce `unit` (SOL albo tokeny; 'hold' – tokeny)
   skinDefault: 0, skinNeed: {},                                        // skiny z kreatora: próg domyślny (0 = każdy skin za darmo) i progi poszczególnych skinów (id -> ilość)
   wskin: { mid: 5e6, legend: 1e7 },                                    // skiny broni: średnie od 5 mln, legendarne od 10 mln (jednostka jak progi broni – w trybie 'hold' tokeny)
 };
@@ -34,7 +35,7 @@ export function sanitize(src) {
   for (const [id, v] of Object.entries(s.skinNeed && typeof s.skinNeed === 'object' ? s.skinNeed : {}).slice(0, 300)) {
     if (/^[A-Za-z0-9_-]{1,64}$/.test(id) && v !== '' && v !== null && Number.isFinite(Number(v)) && Number(v) >= 0) skinNeed[id] = amt(v, 0);
   }
-  for (const g of GUNS) { const v = Number(s.need && s.need[g]); need[g] = Number.isFinite(v) && v >= 0 ? Math.min(1e15, Math.round(v * 1e6) / 1e6) : D.need[g]; }
+  for (const g of GUNS) { const v = Number(s.need && (s.need[g] ?? s.need[OLD[g]])); need[g] = Number.isFinite(v) && v >= 0 ? Math.min(1e15, Math.round(v * 1e6) / 1e6) : D.need[g]; }
   return {
     enabled: s.enabled === undefined ? D.enabled : (s.enabled === true || s.enabled === 'true' || s.enabled === 1),
     unit: UNITS.includes(s.unit) ? s.unit : D.unit,

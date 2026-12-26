@@ -17,7 +17,7 @@ await MECZ.loadMaps(path.join(here, '..'), MAPS);
 
 const N = +(process.argv[2] || 8), BASE = (process.argv[3] || 'http://127.0.0.1:8787').replace(/\/+$/, ''), SECS = +(process.argv[4] || 60);
 const PASS = process.env.BOT_PASS || 'test-bot-haslo-123';
-const WIDS = ['akm', 'm4a1', 'glock17', 'deagle', 'spas12', 'mp5k', 'akmgold', 'p90'];   // jak WEAPON_IDS w grze
+const WIDS = ['ak47', 'm4a1s', 'glock', 'usps'];   // jak WEAPON_IDS w grze
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = async (p, body, tok) => { const r = await fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body || {}) }); return { status: r.status, j: await r.json().catch(() => ({})) }; };
 
@@ -39,7 +39,7 @@ function runBot(acc, idx) {
     const t = await post('/api/ws-ticket', {}, acc.token); if (t.status !== 200) { console.log(acc.username, 'bilet', t.j.message); return resolve(null); }
     const ws = new WebSocket(BASE.replace(/^http/, 'ws') + '/ws?k=' + encodeURIComponent(t.j.ticket));
     const send = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
-    const B = { pid: 0, life: 0, alive: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dir: Math.random() * 6.28, turnT: 0, map: null, w: 2, owned: ['glock17'], money: 0, q: 0,
+    const B = { pid: 0, life: 0, alive: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dir: Math.random() * 6.28, turnT: 0, map: null, w: 2, owned: ['glock'], money: 0, q: 0,
       vis: new Map(), lastShot: 0, aimJ: 0.04 + Math.random() * 0.05, kills: 0, deaths: 0, res: null, cfg: null, p: { x: 0, y: 0, z: 0, lastT: 0, lastGroundY: 0, airSince: 0, trail: [] } };
     let iv = null;
     ws.on('open', () => send({ t: 'dmq', skin: '' }));
@@ -49,7 +49,7 @@ function runBot(acc, idx) {
       if (m.t === 'error') { console.log(`[${acc.username}] błąd (${m.code}): ${m.message}`); if (!B.pid) { B.err = m.code; ws.close(); } }
       if (m.t === 'dm') { B.pid = m.you; B.map = MECZ.mapByName(m.map); B.cfg = m.cfg; console.log(`[${acc.username}] w lobby: mapa ${m.map}, graczy ${m.players.length}`); setTimeout(quit, SECS * 1000); }
       if (m.t === 'spawn') { B.life = m.life; B.alive = true; [B.x, B.y, B.z] = m.p; B.yaw = m.yaw; B.owned = m.owned; B.money = m.money; Object.assign(B.p, { x: B.x, y: B.y, z: B.z, lastT: performance.now() / 1000, lastGroundY: B.y, airSince: 0, trail: [] });
-        const order = ['m4a1', 'akm', 'mp5k', 'spas12', 'deagle', 'glock17']; B.w = WIDS.indexOf(order.find((g) => B.owned.includes(g)) || 'glock17'); }
+        const order = ['m4a1s', 'ak47', 'usps', 'glock']; B.w = WIDS.indexOf(order.find((g) => B.owned.includes(g)) || 'glock'); }
       if (m.t === 'fix') { [B.x, B.y, B.z] = m.p; Object.assign(B.p, { x: B.x, y: B.y, z: B.z }); B.dir += Math.PI * (0.6 + Math.random() * 0.8); }
       if (m.t === 's') { const now = performance.now() / 1000; for (const r of m.p) B.vis.set(r[0], { x: r[2], y: r[3], z: r[4], t: now }); }
       if (m.t === 'kf') { if (m.k === B.pid) B.kills++; B.vis.delete(m.v); }

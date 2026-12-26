@@ -72,6 +72,8 @@ export function wsTicket(userId) {
   const now = Date.now(); if (tickets.size > 20000) for (const [k, v] of tickets) if (v.exp < now) tickets.delete(k);
   const t = crypto.randomBytes(24).toString('base64url'); tickets.set(t, { uid: userId, exp: now + 30000 }); return t;
 }
+// bilet gościa (bez konta): serwer.mjs wpuszcza z nim wyłącznie na otwarty serwer Test
+export const GOSC = -1;
 export function useTicket(t) { const x = t && tickets.get(t); if (!x) return 0; tickets.delete(t); return x.exp > Date.now() ? x.uid : 0; }
 
 // ---------------- zastrzeżone nicki ----------------

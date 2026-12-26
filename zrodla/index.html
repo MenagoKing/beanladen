@@ -270,6 +270,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DIM,ubierz} from './postac.js';   // postać gry: Ziarek
 import {wczytajZiarka} from './ziarek.js';
 import {createFpsArms} from './rece-ziarek.js';
+import {DANE as CHWYT} from './chwyt-dane.js';
+import {rackUklad} from './chwyt.js';
+import {SKINY,skinO,ustawSkin,twarzSkina} from './ziarek.js';
 import {createLobby} from './lobby.js';
 import {payout,t as i18n,getLang,mapName} from './lobby-ui.js';
 import {naprawNakladki,NAKLADKI} from './nakladki.js';
@@ -283,7 +286,7 @@ import {createView,DUEL_ROW,SEND_EVERY} from './interp.js';   // obraz zdalnego 
 import {createRange} from './range.js';
 import {createDM} from './dm.js';            // tryb Deathmatch (stałe lobby do 20 graczy): HUD, ekran śmierci, broń za zabójstwa
 import {createCombatFx} from './ragdoll.js';   // reakcja na trafienie, upadek po śmierci (fizyka z kolizją mapy), krople
-import {MUZZLE_LIGHT,WEAPON_IDS,WEAPON_STATS,PISTOL_ID,weaponAllowed,loadWeaponModels,createWeapon,applyParts,reloadPose,drawPose,magGrabPoint,pouchPoint,createShells,weaponSound,weaponSfx,weaponAudio,cyclePose,EJECT_AT} from './weaponry.js';
+import {RACK,MUZZLE_LIGHT,WEAPON_IDS,WEAPON_STATS,PISTOL_ID,weaponAllowed,loadWeaponModels,createWeapon,applyParts,reloadPose,drawPose,magGrabPoint,pouchPoint,createShells,weaponSound,weaponSfx,weaponAudio,cyclePose,EJECT_AT} from './weaponry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {applyWeaponSkin,mySkin as myWSkin,mySkins,skinFor,WSKINS} from './weapon-skins.js';
 import {gunEnvironment} from './weapons/_env.js';   // odbicia dla broni w widoku z pierwszej osoby
@@ -357,6 +360,7 @@ function makeLeg(def){
   const g=new THREE.Group();g.position.copy(def.hip);g.add(hip);g.userData={hip,knee};return g;
 }
 // Bieg w stylu Fortnite: długi wykrok, wysokie kolano w fazie przenoszenia, pięta zarzucona do tyłu, prosta noga w podporze.
+const WZR=1.62/1.5;                                    // wzrost postaci (1,62 m) względem dawnego 1,5 m: przez to mnożone są wysokości oczu i stref trafień (serwer: K w mecz.mjs)
 const CROUCH_DROP=.234;                               // o tyle opada postać w przysiadzie (tak liczy też serwer: strefy trafień, wysokość oczu)
 const CROUCH_T=Math.acos(1-CROUCH_DROP/legDefs[0].len);   // kąt uda w przysiadzie (kolano = 2x, stopa zostaje pod biodrem)
 const HIP_Y=legDefs[0].hip.y,_pv=V3(),_pe=new THREE.Euler();
@@ -488,14 +492,14 @@ function makeBean(opts={}){
   const legs=legDefs.map(d=>{const g=makeLeg(d);pelvis.add(g);return g});
   const arms=[armR,armL].map(d=>{const a=makeArm(d);torso.add(a);return a});
   root.userData={upper,torso,pelvis,legs,arms,air:0,shoulderR:armR.shoulder.clone(),shoulderL:armL.shoulder.clone()};
-  if(!opts.szkielet)ubierz(root,opts.fade!==false);
+  if(!opts.szkielet)ubierz(root,opts.fade!==false,opts.skin);
   return root;
 }
 
 // ================= broń: instancje =================
 await weaponsLoading;await ziarekLoading;loader.set(.35);
 // chwyt w 3. osobie (układ torsu): gdzie leży dłoń na chwycie, skręt i skala broni
-const TP_HOLD={rifle:{grip:V3(.2,.97,-.3),yaw:.32,pitch:0,scale:.8},pistol:{grip:V3(.04,1.0,-.44),yaw:0,pitch:0,scale:1.1}};
+const TP_HOLD={rifle:{grip:V3(.2,.97,-.3),yaw:.32,pitch:0,scale:.8},pistol:{grip:V3(.04,1.0,-.44),yaw:0,pitch:0,scale:.935}};
 const HOLDER_PIVOT=V3(0,1.0,-.08);              // obrót trzymacza (np. bot celuje w górę/dół) wokół klatki piersiowej
 function placeTP(inst,dy=0,dz=0,rx=0,rz=0,dx=0){
   const h=TP_HOLD[inst.pistol?'pistol':'rifle'];
@@ -518,7 +522,7 @@ let curW=0,prevW=1,rifle=inv[0].inst;          // rifle = broń w rękach gracza
 const shells=createShells(scene);
 
 // ================= gracz =================
-const player={slide:0,slideT:0,slideSpd:0,slideDir:V3(0,0,-1),slideK:0,fatigue:0,coyote:0,jumpBuf:0,jumpT:0,stepOff:0,pCrouch:false,pJump:false,pos:V3(0,0,-14),vel:V3(),yaw:Math.PI,pitch:0,onGround:true,view:'fps',speed01:0,walkPhase:0,ads:0,recoilP:0,recoilY:0,bobT:0,crouch:0,air:0,run:0,legYaw:0,legDir:1,moveAng:0,land:0,lean:V3()};
+const player={slide:0,slideK:0,fatigue:0,coyote:0,jumpBuf:0,jumpT:0,stepOff:0,pCrouch:false,pJump:false,pos:V3(0,0,-14),vel:V3(),yaw:Math.PI,pitch:0,onGround:true,view:'fps',speed01:0,walkPhase:0,ads:0,recoilP:0,recoilY:0,bobT:0,crouch:0,air:0,run:0,legYaw:0,legDir:1,moveAng:0,land:0,lean:V3()};
 const me=makeBean({szkielet:true});scene.add(me);   // sam szkielet: w meczach gracz widzi tylko ręce, a na mapie Test steruje pełnym Ziarkiem (ja)
 const meHolder=new THREE.Group();me.userData.torso.add(meHolder);                    // trzymacz karabinu w 3. osobie (obraca się o pitch)
 meHolder.position.copy(HOLDER_PIVOT);
@@ -531,19 +535,21 @@ viewModel.add(fpsArmR,fpsArmL);
 // pR/pL = staw barkowy (szczyt odcinka barkowego) poza kadrem, cR/cL = kierunek odcinka barkowego (od ciała do stawu):
 // staw jest stały, więc ręka zgina się w łokciu jak prawdziwa, zamiast prostować się odcinkiem barkowym
 const VM={rifle:{hip:V3(.135,-.165,-.29),yaw:.05,pitch:.015,scale:.72,pR:V3(.2,-.28,-.06),pL:V3(-.03,-.29,-.36),cR:V3(.4,.8,-.45).normalize(),cL:V3(-.4,.8,-.45).normalize(),poleR:V3(.8,-1,.25),poleL:V3(-1,-.9,0)},
-          pistol:{hip:V3(.11,-.15,-.36),yaw:.03,pitch:.02,scale:1,pR:V3(.19,-.28,-.12),pL:V3(-.08,-.3,-.14),cR:V3(.4,.8,-.45).normalize(),cL:V3(-.4,.8,-.45).normalize(),poleR:V3(.8,-1,.2),poleL:V3(-.9,-1,.1)}};
+          pistol:{hip:V3(.11,-.15,-.36),yaw:.03,pitch:.02,scale:.85,pR:V3(.19,-.28,-.12),pL:V3(-.08,-.3,-.14),cR:V3(.4,.8,-.45).normalize(),cL:V3(-.4,.8,-.45).normalize(),poleR:V3(.8,-1,.2),poleL:V3(-.9,-1,.1)}};
 for(const k in VM){const L=VM[k];L.shR=L.pR.clone().addScaledVector(L.cR,-fpsR.l0*.85);L.shL=L.pL.clone().addScaledVector(L.cL,-fpsL.l0*.85)}   // zgodność: bark przy ciele
 const _gr=V3(),_gl=V3(),_s=V3();
 const VIEW_LABEL={fps:'',tps:'g.viewTps',front:'g.viewFront'};   // klucze słownika lobby
 function setLayer(o,l){o.traverse(c=>{if(c.isLight){c.layers.enable(0);c.layers.enable(1)}else c.layers.set(l)})}
 setLayer(fpsArmR,1);setLayer(fpsArmL,1);
 let ja=null;                                             // mapa Test: Ziarek, którym steruje gracz (gracz-ziarek.js); w innych trybach null
+let mojSkin='';                                           // skin wybrany w lobby (ziarek.js, SKINY)
+const skinBota=()=>{const s=SKINY.filter(k=>k.id!==skinO(mojSkin).id);return s[Math.random()*s.length|0].id};   // bot ma inny skin niż gracz
 const receZ=await createFpsArms();                       // ręce Ziarka w widoku z oczu, we wszystkich trybach (rece-ziarek.js)
 setLayer(receZ.root,1);viewModel.add(receZ.root);
-let zOczu=false;                                         // mapa Test: widok z oczu Ziarka zamiast zza pleców (klawisz V)
+let zOczu=true;                                          // gra jest z oczu; na mapie Test klawisz V przełącza na widok zza pleców i z powrotem
 const pustaBron={group:new THREE.Group(),gripR:V3(),pistol:false};   // w widoku z oczu broń jest przy kamerze, a ukryty Ziarek trzyma pusty uchwyt
 function attachRifle(view){
-  view=ja&&!zOczu?'tps':'fps';                          // gra z 1. osoby; zza pleców tylko na mapie Test
+  view=ja&&!zOczu?'tps':'fps';                          // gra z 1. osoby; zza pleców tylko na mapie Test po naciśnięciu V
   for(const w of inv)if(w.inst!==rifle){w.inst.group.visible=false;if(w.inst.group.parent)w.inst.group.parent.remove(w.inst.group)}
   rifle.group.visible=true;for(const m of rifle.rear)m.visible=true;
   if(view==='fps'){viewModel.add(rifle.group);setLayer(rifle.group,1);me.visible=false}
@@ -568,16 +574,15 @@ function refillAll(){
 // ---- drużyny w 1v1, losowane po cichu na początku meczu: niebieska (Spawn_A) ma M4A1 i Desert Eagle, czerwona (Spawn_B) AKM i Glocka-17;
 //      w Strzelnicy bez drużyn – wszystkie bronie ----
 const TEAM={me:null,guns:null};                            // 0 = niebieska, 1 = czerwona, null = bez drużyn; guns = Arsenał (1v1 online)
-const TEAM_GUNS=[['m4a1','deagle'],['akm','glock17']];
-const ARS_ORDER=['akmgold','m4a1','akm','p90','deagle','glock17'];        // Arsenał w 1v1: pistolet + bronie odblokowane tokenem (lista od serwera), karabin w ręku na start
+const TEAM_GUNS=[['m4a1s','usps'],['ak47','glock']];
+const ARS_ORDER=['m4a1s','ak47','usps','glock'];        // Arsenał w 1v1: pistolet + bronie odblokowane tokenem (lista od serwera), karabin w ręku na start
 let DMX=null;                                              // tryb Deathmatch (createDM niżej); bronie w slotach = Glock + broń z drabinki (za zabójstwa)
-const DM_ORDER=['glock17','deagle','spas12','mp5k','p90','akm','akmgold','m4a1'];
+const DM_ORDER=['glock','usps','ak47','m4a1s'];
 function slotList(){
   if(DMX&&DMX.active&&MODE==='dm')return DM_ORDER.filter(id=>DMX.owned.includes(id)).map(id=>inv.findIndex(w=>w.id===id)).filter(i=>i>=0);
   if(TEAM.me!=null&&TEAM.guns)return ARS_ORDER.filter(id=>TEAM.guns.includes(id)).map(id=>inv.findIndex(w=>w.id===id)).filter(i=>i>=0);
   return TEAM.me==null?inv.map((_,i)=>i).filter(i=>weaponAllowed(inv[i].id)):teamGuns(TEAM.me).map(id=>inv.findIndex(w=>w.id===id)).filter(i=>i>=0)}   // Strzelnica: bronie z ograniczonym dostępem tylko dla uprawnionych
-// 1v1: posiadacz złotego AKM (limitowany) ma go zamiast karabinu swojej drużyny; posiadacz P90 (za grę w Deathmatch) ma go jako trzecią broń
-function teamGuns(t){const g=TEAM_GUNS[t].map(id=>(id==='akm'||id==='m4a1')&&weaponAllowed('akmgold')?'akmgold':id);if(weaponAllowed('p90'))g.splice(1,0,'p90');return g}
+const teamGuns=t=>TEAM_GUNS[t];
 addEventListener('fasolka:weapon-access',()=>{try{const sl=slotList();if(!sl.includes(curW)&&gun.switchTo<0&&sl.length)equipNow(sl[0]);setHud()}catch(e){}});   // konto zmieniło dostęp (lobby może to zgłosić, zanim gra wystartuje)
 function equipNow(i){                                       // broń od razu w rękach (start meczu), bez animacji wyjmowania
   cancelInspect(true);gun.switching=0;gun.switchTo=-1;gun.swapped=false;gun.reloading=0;gun.reloadClick=false;gun.autoReload=0;
@@ -617,6 +622,20 @@ function renderWeaponIcons(){
 }
 // Arsenał w lobby: kolorowe zdjęcia broni z boku (lufa w prawo), światło jak w sklepie; robione raz, przy pierwszym otwarciu Arsenału
 let WEAPON_ART=null;
+// zdjęcia skinów do panelu w lobby: postać w swobodnej pozie na przezroczystym tle
+function renderSkinArt(){
+  const out={},W=336,H=504;let r=null;
+  try{
+    r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0x000000,0);r.outputColorSpace=THREE.SRGBColorSpace;
+    const sc=new THREE.Scene(),h=1.66,cam=new THREE.OrthographicCamera(-h/2*W/H,h/2*W/H,h/2,-h/2,.1,40);
+    // kamera daleko: kontur liczy się wtedy na tyle gruby, że widać go na małym zdjęciu
+    cam.position.set(0,.77,-12);cam.lookAt(0,.77,0);
+    sc.add(new THREE.HemisphereLight(0xffffff,0x8a8078,1.9));const l=new THREE.DirectionalLight(0xffffff,2);l.position.set(2,4,-5);sc.add(l);
+    for(const s of SKINY){const b=makeBean({fade:false,skin:s.id});b.userData.luz=true;b.userData.czas=2;b.rotation.y=-.3;b.scale.setScalar(1.5/1.62);sc.add(b);r.clear();r.render(sc,cam);out[s.id]=r.domElement.toDataURL('image/png');sc.remove(b)}
+  }catch(e){console.warn('Zdjęcia skinów:',e)}
+  if(r){r.dispose();r.forceContextLoss()}
+  return out;
+}
 function renderWeaponArt(){
   if(WEAPON_ART)return WEAPON_ART;const out={};let r=null,env=null;
   try{
@@ -661,7 +680,7 @@ function setHud(){
 function selectWeapon(n){
   if(n<0||n>=inv.length||!slotList().includes(n))return;
   const target=gun.switchTo>=0?gun.switchTo:curW;if(n===target)return;
-  if(gun.reloading>0){gun.reloading=0;gun.reloadClick=false;rifle.slideLocked=inv[curW].mag===0&&rifle.pistol;applyParts(rifle,null,true)}   // przerwane przeładowanie
+  if(gun.reloading>0){gun.reloading=0;gun.reloadClick=false;rifle.rackBack=0;rifle.slideLocked=inv[curW].mag===0&&rifle.pistol;applyParts(rifle,null,true)}   // przerwane przeładowanie
   if(rifle.flash){rifle.flash.visible=false;rifle.flashLight.intensity=0}
   let d=1;if(gun.switching>0){const half=gun.switchDur/2;d=gun.swapped?1-gun.switching/half:(gun.switching-half)/half}   // aktualna wysokość broni (1 = w rękach)
   cancelInspect();gun.switchTo=n;gun.switchDur=.18+WEAPON_STATS[inv[n].id].draw*.75;gun.switching=gun.switchDur/2*(1+clamp(d,0,1));gun.swapped=false;gun.autoReload=0;
@@ -716,10 +735,10 @@ window.__cfx=CFX;
 // dir: kierunek lotu kuli (reakcja na trafienie i kierunek upadku), head: strzał w głowę (mocniejsze szarpnięcie, inny upadek)
 function damageEnemy(e,dmg,point,dir,head){
   if(e.dead)return false;
-  if(e.bones){e.hp-=dmg;e.hit(dir,head);if(e.hp>0)return false;e.die(dir,2.8);kills++;$('kills').textContent=kills;return true}   // bohater ze szkieletem
+  if(e.bones){e.hp-=dmg;e.hit(dir,head);if(e.hp>0)return false;e.die(dir,3.6,CFX.cialo,{head,punkt:point,force:dmg>=90?1.4:1});kills++;$('kills').textContent=kills;return true}   // bohater ze szkieletem
   e.hp-=dmg;e.flash=.12;
-  if(e.hp<=0){e.dead=range.active?1.3:MODE==='1v1'?4.2:2.8;e.fall=0;kills++;$('kills').textContent=kills;
-    CFX.die(e.root,{dir,head,gun:e.rifle&&e.rifle.group,life:e.dead,force:dmg>=90?1.4:1});return true}
+  if(e.hp<=0){e.dead=range.active?1.3:MODE==='1v1'?4.2:3.2;e.fall=0;kills++;$('kills').textContent=kills;
+    CFX.die(e.root,{dir,head,point,gun:e.rifle&&e.rifle.group,life:e.dead,force:dmg>=90?1.4:1});return true}
   CFX.react(e.root,dir,head,point);return false;
 }
 
@@ -768,8 +787,34 @@ function gameFullscreen(){
   try{const r=document.documentElement.requestFullscreen({navigationUI:'hide'});if(r&&r.then)r.then(keys,()=>{})}catch(e){}
 }
 function lockGame(){gameFullscreen();return renderer.domElement.requestPointerLock()}
+// Podgląd w aplikacji i część przeglądarek odmawia blokady kursora (Pointer Lock). Wtedy gra przechodzi w tryb zastępczy:
+// kursor zostaje wolny (nad grą jest niewidoczny), mysz rozgląda się zwykłym ruchem, a przy krawędzi okna widok obraca się dalej.
+let softLock=false,softFail=0,softFailT=0,softUnlockT=-1e9,softX=-1,softY=-1,softSkip=false,softT=0;
+const locked=()=>!!document.pointerLockElement||softLock;
+function softOn(){
+  if(softLock)return;softLock=true;softX=-1;softT=performance.now();requestAnimationFrame(softStep);
+  const h=$('lockHint');h.textContent=i18n('pm.soft');h.hidden=false;setTimeout(()=>{if(softLock)h.hidden=true},5000);
+}
+// nieudana blokada: środowisko, które jej nie obsługuje (WrongDocumentError), od razu dostaje tryb zastępczy; inne błędy dopiero za drugim razem
+// (Chrome odmawia też przez chwilę po wyjściu klawiszem Esc – to nie jest powód do zmiany trybu)
+function lockFail(e){
+  if(!playing||document.pointerLockElement||softLock)return;
+  const t=performance.now(),dup=t-softFailT<100;softFailT=t;
+  if(e&&e.name==='WrongDocumentError'){softOn();return}
+  if(!dup&&t-softUnlockT>1500&&++softFail>=2){softOn();return}
+  pmI18n();$('lockHint').hidden=false;
+}
+function softStep(t){
+  if(!softLock)return;requestAnimationFrame(softStep);const dt=Math.min(.05,(t-softT)/1000);softT=t;
+  if(!playing||player.dead||softX<0)return;
+  const w=innerWidth,h=innerHeight,m=Math.max(40,w*.08),n=Math.max(30,h*.08),k=player.ads>.5?.55:1;
+  const ex=softX<m?(softX-m)/m:softX>w-m?(softX-(w-m))/m:0,ey=softY<n?(softY-n)/n:softY>h-n?(softY-(h-n))/n:0;
+  player.yaw-=ex*2.6*k*dt;player.pitch=clamp(player.pitch-ey*1.4*k*dt,-1.45,1.45);
+}
+addEventListener('mousemove',e=>{softSkip=softX<0;softX=e.clientX;softY=e.clientY},true);
+document.addEventListener('mouseleave',()=>{softX=-1});addEventListener('blur',()=>{softX=-1});
 // w trakcie gry skróty przeglądarki z Ctrl/Cmd/Alt i F1–F12 nic nie robią (bez pełnego ekranu przeglądarka i tak przepuści Ctrl+W/T/N)
-addEventListener('keydown',e=>{if(!playing||!document.pointerLockElement)return;
+addEventListener('keydown',e=>{if(!playing||!locked())return;
   if(((e.ctrlKey||e.metaKey||e.altKey)&&!/^(Control|Meta|Alt|Shift)/.test(e.code))||/^F([1-9]|1[0-2])$/.test(e.code)||e.code==='Tab')e.preventDefault()},true);
 // pauza (Esc, ekran śmierci, powrót do lobby): klawiatura znowu normalna – formularze i skróty w lobby działają jak zwykle
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){try{navigator.keyboard&&navigator.keyboard.unlock&&navigator.keyboard.unlock()}catch(e){}}});
@@ -777,7 +822,7 @@ function startPlay(){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   if(DMX&&DMX.overlay){$('overlay').style.display='none';return}   // Deathmatch: ekran śmierci – kursor zostaje wolny (Spacja / Esc)
   playing=true;$('overlay').style.display='none';
-  try{const r=lockGame();if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  try{const r=lockGame();if(r&&r.catch)r.catch(lockFail)}catch(e){}
   renderer.domElement.focus({preventScroll:true});
 }
 $('overlay').addEventListener('click',()=>{if(duel.mapBanner){const d={ok:true};dispatchEvent(new CustomEvent('fasolka:rematch',{detail:d}));if(!d.ok){duel.mapBanner=false;leaveToLobby();return}}startPlay()});
@@ -834,8 +879,8 @@ new MutationObserver(()=>{if($('overlay').style.display!=='none'){pmOpenT=perfor
 
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&!playing)setMuted(!muted)});
 setMuted(muted);
-document.addEventListener('pointerlockerror',()=>{if(playing)(pmI18n(),$('lockHint').hidden=false)});
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)$('lockHint').hidden=true;if(!document.pointerLockElement&&playing){/* Esc: pauza */playing=false;gun.firing=false;$('overlay').style.display='flex'}
+document.addEventListener('pointerlockerror',()=>lockFail());
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){$('lockHint').hidden=true;softLock=false;softFail=0}else softUnlockT=performance.now();if(!document.pointerLockElement&&playing){/* Esc: pauza */playing=false;gun.firing=false;$('overlay').style.display='flex'}
   if(!document.pointerLockElement&&window.__match&&window.__match.cancelable)window.__match.cancel()});   // Esc podczas szukania meczu = anuluj
 addEventListener('keydown',e=>{
   if(DMX&&DMX.key(e,true))return;                          // Deathmatch: ekran śmierci (Spacja / Esc), tabela (Tab)
@@ -848,7 +893,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ')selectWeapon(prevW);
   if(e.code==='KeyM')setMuted(!muted);
   if(e.code==='KeyV'&&ja&&!e.repeat&&!player.dead){zOczu=!zOczu;camInit=false;attachRifle()}   // mapa Test: widok z oczu / zza pleców
-  if(e.code==='KeyB'&&MODE==='test'&&!e.repeat){const on=!TEST_MAP.hero.helper.visible;for(const h of [...TEST_MAP.heroes,TEST_MAP.me])h.showBones(on&&!(h===ja&&zOczu))}   // podgląd szkieletu
+  if(e.code==='KeyB'&&MODE==='test'&&!e.repeat){const sam=!(DMX&&DMX.active),on=!(sam?TEST_MAP.hero:TEST_MAP.me).helper.visible;for(const h of [...(sam?TEST_MAP.heroes:[]),TEST_MAP.me])h.showBones(on&&!(h===ja&&zOczu))}   // podgląd szkieletu
   if(e.code==='Escape'&&!document.pointerLockElement){playing=false;gun.firing=false;$('overlay').style.display='flex'}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(DMX)DMX.key(e,false)});
@@ -858,14 +903,14 @@ renderer.domElement.addEventListener('mousedown',e=>{
   // mecz 1v1 trwa, a gracz nie kliknął na planszy intro (online plansze lecą dalej bez niego): klik w grę wznawia sterowanie,
   // inaczej do końca meczu nie mógł strzelać ani się rozglądać
   if(!playing&&match.on&&match.phase!=='final'&&$('overlay').style.display==='none'&&!document.body.classList.contains('in-lobby')&&!(DMX&&DMX.active)){startPlay();e.preventDefault();return}
-  if(!playing)return;if(!document.pointerLockElement){try{const r=lockGame();if(r&&r.catch)r.catch(()=>{})}catch(er){}e.preventDefault();return}if(range.active&&e.button===0&&range.press()){e.preventDefault();return}   // strzelnica: celownik na tablicy ustawień = klik w przycisk, nie strzał
+  if(!playing)return;if(!locked()){try{const r=lockGame();if(r&&r.catch)r.catch(lockFail)}catch(er){}e.preventDefault();return}if(range.active&&e.button===0&&range.press()){e.preventDefault();return}   // strzelnica: celownik na tablicy ustawień = klik w przycisk, nie strzał
   if(e.button===0){gun.firing=true;gun.trigger=true}if(e.button===2)adsHeld=true;e.preventDefault()});
 addEventListener('mouseup',e=>{if(e.button===0)gun.firing=false;if(e.button===2)adsHeld=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{if(!playing||Math.abs(e.deltaY)<4)return;const sl=slotList(),t=gun.switchTo>=0?gun.switchTo:curW,j=Math.max(0,sl.indexOf(t));selectWeapon(sl[(j+(e.deltaY>0?1:-1)+sl.length)%sl.length])},{passive:true});
 const SENS=.0022;let mdx=0,mdy=0;
 addEventListener('mousemove',e=>{
-  if(!playing||player.dead)return;const k=player.ads>.5?.55*SENS_ADS:1;
+  if(!playing||player.dead||(softLock&&softSkip))return;const k=player.ads>.5?.55*SENS_ADS:1;
   player.yaw-=e.movementX*SENS*SENS_K*k;player.pitch=clamp(player.pitch-e.movementY*SENS*SENS_K*k,-1.45,1.45);
   mdx+=e.movementX;mdy+=e.movementY;
 });
@@ -879,7 +924,7 @@ const _o=V3(),_dir=V3(),_mz=V3(),_n=V3(),_e=new THREE.Euler(),_aim=V3(),_cd=V3()
 function jitterDir(d,rad,out){if(rad<=0)return out.copy(d);const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*rad,k=Math.tan(r);
   _u.set(0,1,0);if(Math.abs(d.y)>.99)_u.set(1,0,0);_u.crossVectors(d,_u).normalize();_v.crossVectors(_u,d);
   return out.copy(d).addScaledVector(_u,Math.cos(a)*k).addScaledVector(_v,Math.sin(a)*k).normalize()}
-const eyeY=()=>player.pos.y+1.3-player.crouch*(CROUCH_DROP+.12)-.1*player.slideK;
+const eyeY=()=>player.pos.y+WZR*(1.3-player.crouch*(CROUCH_DROP+.12));
 function startReload(){
   const w=inv[curW],st=WEAPON_STATS[w.id];
   if(gun.reloading>0||gun.switching>0||w.mag>=st.mag||w.reserve<=0)return;
@@ -947,7 +992,7 @@ function fireShot(){
       const en=h.object.userData.enemy;
       if(h.object.userData.dmId)CFX.hitFx(h.point,n,_dir,false);   // Deathmatch: trafienie i obrażenia liczy serwer ('hc')
       else if(en){
-        const head=h.object.userData.head!=null?h.object.userData.head:(h.point.y-en.root.position.y)>1.12;
+        const head=h.object.userData.head!=null?h.object.userData.head:(h.point.y-en.root.position.y)>1.12*WZR;
         let killed=false;
         if(ON.active&&en===duel.bot)CFX.hitFx(h.point,n,_dir,head);   // 1v1 online: czy trafiło i ile zabrało, liczy SERWER (potwierdzenie: 'hc')
         else{
@@ -967,6 +1012,7 @@ function fireShot(){
   if(DMX&&DMX.active)DMX.shot(_o,_aim);
   if(st.pump||st.bolt){inst.cycleT=0;inst.cycleDur=Math.max(.3,60/st.rpm*.7)}   // pompka / zamek po strzale
   // efekty broni: płomień, zamek, łuska, odrzut
+  inst.strzal=performance.now();   // palec na spuście (chwyt.js)
   if(inst.flash){inst.flash.visible=true;inst.flash.rotation.z=rnd()*6.28;inst.flash.scale.setScalar(.75+rnd()*.5);inst.group.updateWorldMatrix(true,false);inst.flashLight.position.copy(inst.flashLightPos);inst.group.localToWorld(inst.flashLight.position);inst.flashLight.intensity=inst.suppressed?.4:3.4*inst.flashScale;gun.flashT=.042}
   gun.slideT=.075;if(w.mag===0&&inst.pistol)inst.slideLocked=true;
   if(!(st.pump||st.bolt))shells.spawn(inst,rnd,0);   // pompka / zamek: łuska wylatuje dopiero w tylnym położeniu (stepGun)
@@ -994,39 +1040,24 @@ function stepPlayer(dt){
   // --- przyciski: reagujemy na wciśnięcie (nie na przytrzymanie) ---
   const crouchKey=keyDown('KeyC')||keyDown('ControlLeft'),jumpKey=keyDown('Space');
   const crouchPress=crouchKey&&!player.pCrouch,jumpPress=jumpKey&&!player.pJump;player.pCrouch=crouchKey;player.pJump=jumpKey;
-  // --- zmęczenie po slidzie: spada z czasem ---
+  // --- zmęczenie: dawniej rosło po wślizgu (usuniętym 26.12.2026); teraz nic go nie podnosi, zostaje 0 ---
   player.fatigue=Math.max(0,player.fatigue-dt*.32);const fat=player.fatigue;
   const hs0=Math.hypot(player.vel.x,player.vel.z);
-  // --- slide: w biegu na ziemi + kucanie; siła zależy od zmęczenia ---
-  // Mapa Test (Ziarek): sprint jest tam wolniejszy (5,8 m/s), więc próg wślizgu jest niżej - dalej powyżej zwykłego biegu (4,3 m/s)
-  if(crouchPress&&player.onGround&&!player.slide&&hs0>(ja?4.6:5)&&fat<.7){
-    player.slide=1;player.slideT=0;player.slideSpd=Math.max(hs0,6.4)+3.6*(1-fat);
-    player.slideDir.set(player.vel.x/hs0,0,player.vel.z/hs0);sndClick(320,.4,.16);
-  }
-  const endSlide=()=>{player.slide=0;player.fatigue=Math.min(1,player.fatigue+.55)};
-  if(player.slide){
-    player.slideT+=dt;
-    if(moving){const want=Math.atan2(_wish.x,_wish.z),cur=Math.atan2(player.slideDir.x,player.slideDir.z),na=cur+clamp(angDiff(want,cur),-1.2*dt,1.2*dt);player.slideDir.set(Math.sin(na),0,Math.cos(na))}
-    player.slideSpd=Math.max(0,player.slideSpd-(player.onGround?6.5:1.2)*dt);
-    player.vel.x=player.slideDir.x*player.slideSpd;player.vel.z=player.slideDir.z*player.slideSpd;
-    if(player.slideT>1.05||player.slideSpd<2.6||(!crouchKey&&player.slideT>.2))endSlide();
-  }
-  player.slideK=damp(player.slideK,player.slide?1:0,10,dt);
-  const crouching=(crouchKey&&player.onGround)||!!player.slide;
+  const crouching=crouchKey&&player.onGround;
   player.crouch=damp(player.crouch,crouching?1:0,12,dt);
   player.air=damp(player.air,player.onGround?0:1,14,dt);
   // --- prędkość docelowa: zmęczony = wolniejszy i bez sprintu ---
   // Mapa Test (Ziarek): prędkości w tych samych proporcjach co w Fortnite, przeliczone na długość nóg Ziarka (sprint = 1,35 x bieg), a sprint tylko do przodu i po skosie w przód
   const zj=!!ja,canSprint=sprint&&!adsNow&&gun.reloading<=0&&fat<.5&&(!zj||_wish.dot(_fwd)>.3);
-  const max=(crouching?(zj?3.1:2.1):(canSprint?(zj?5.8:6.8):(zj?4.3:3.9)))*(adsNow?.55:1)*(1-.38*fat);player.tvx=_wish.x*max;player.tvz=_wish.z*max;player.tvr=player.slide?0:player.onGround?(moving?11:12.5):(moving?2.4:0);
-  if(!player.slide){
+  const max=(crouching?(zj?KUC_V:1.33):(canSprint?(zj?5.8:6.8):(zj?4.3:3.9)))*(adsNow?.55:1)*(1-.38*fat);player.tvx=_wish.x*max;player.tvz=_wish.z*max;player.tvr=player.onGround?(moving?11:12.5):(moving?2.4:0);
+  {
     if(player.onGround){const r=moving?11:12.5;player.vel.x=damp(player.vel.x,_wish.x*max,r,dt);player.vel.z=damp(player.vel.z,_wish.z*max,r,dt)}
     else if(moving){const sp=Math.max(max,hs0);player.vel.x=damp(player.vel.x,_wish.x*sp,2.4,dt);player.vel.z=damp(player.vel.z,_wish.z*sp,2.4,dt)}   // w powietrzu pęd zostaje
   }
-  // --- skok: "coyote time" i bufor wciśnięcia; ze slidu skok zachowuje pęd ---
+  // --- skok: "coyote time" i bufor wciśnięcia ---
   player.coyote=player.onGround?.1:Math.max(0,player.coyote-dt);
   player.jumpBuf=jumpPress?.13:Math.max(0,player.jumpBuf-dt);player.jumpT=Math.max(0,player.jumpT-dt);
-  if(player.jumpBuf>0&&player.coyote>0&&player.vel.y<=.01){player.vel.y=6.6;player.onGround=false;player.coyote=0;player.jumpBuf=0;player.jumpT=.2;if(player.slide)endSlide()}
+  if(player.jumpBuf>0&&player.coyote>0&&player.vel.y<=.01){player.vel.y=6.6;player.onGround=false;player.coyote=0;player.jumpBuf=0;player.jumpT=.2}
   player.vel.y-=20*dt;
   player.onLadder=false;
   for(const l of oaza.ladders){
@@ -1096,9 +1127,9 @@ function stepGun(dt){
     if(mags&&t0<outAt&&t>=outAt&&!wSfx(sid,'magOut'))sndClick(520,.08,.2);
     if(!gun.reloadClick&&reloadPose(rifle,t,gun.reloadEmpty).click){gun.reloadClick=true;const take=Math.min(st.mag-w.mag,w.reserve);w.mag+=take;w.reserve-=take;
       if(mags){if(wSfx(sid,'magIn'))wSfx(sid,'magHit',{at:.12});else sndClick(1500,.06,.28)}setHud()}
-    if(mags&&gun.reloadEmpty){                                                            // pusty: pistolet – zwolnienie zamka, karabin – rączka zamka
-      if(rifle.pistol){if(t0<.86&&t>=.86&&!wSfx(sid,'boltFwd'))sndClick(1100,.05,.22)}
-      else{if(t0<.8&&t>=.8)wSfx(sid,'bolt');if(t0<.88&&t>=.88)wSfx(sid,'boltFwd')}}
+    if(mags&&!rifle.bolt){                                                                // rączka zamka (karabin) / zamek (pistolet) po każdym włożeniu magazynka, jak w CS
+      if(rifle.pistol){if(t0<.81&&t>=.81&&!gun.reloadEmpty&&!wSfx(sid,'bolt'))sndClick(820,.04,.16);if(t0<.87&&t>=.87&&!wSfx(sid,'boltFwd'))sndClick(1100,.05,.22)}
+      else{if(t0<.805&&t>=.805&&!wSfx(sid,'bolt'))sndClick(760,.05,.2);if(t0<.872&&t>=.872&&!wSfx(sid,'boltFwd'))sndClick(1150,.05,.24)}}
     if(rifle.reloadKind==='shells'){const a=reloadPose(rifle,t0,gun.reloadEmpty).shell,b=reloadPose(rifle,t,gun.reloadEmpty).shell;if(b>a&&!wSfx(sid,'shell'))sndClick(1350,.045,.2)}   // strzelba: każdy wciśnięty nabój
     if((rifle.pump||rifle.bolt)&&gun.reloadEmpty){const a=rifle.pump?.86:.82;if(t0<a&&t>=a&&!wSfx(sid,'pump'))sndClick(760,.07,.24)}             // pusta: przeładowanie pompką / zamkiem
     if(gun.reloading<=0){gun.reloading=0;rifle.slideLocked=false;setHud()}
@@ -1121,7 +1152,8 @@ function stepGun(dt){
   gun.slideT=Math.max(0,gun.slideT-dt);
   const back=gun.slideT>0?st.recoilTravel*Math.min(1,gun.slideT/.04):0;
   rifle.slideBack=rifle.slideLocked?st.recoilTravel:back;
-  if(gun.reloading>0&&rifle.pistol&&gun.reloadEmpty){const rp=reloadPose(rifle,1-gun.reloading/gun.reloadDur,true);if(rp.slideBack!==null)rifle.slideBack=st.recoilTravel*rp.slideBack}
+  if(gun.reloading>0){const rp=reloadPose(rifle,1-gun.reloading/gun.reloadDur,gun.reloadEmpty);rifle.rackBack=rp.rackBack*rifle.rackTravel;
+    if(rifle.pistol&&gun.reloadEmpty)rifle.slideBack=st.recoilTravel*(rp.slideBack!==null?rp.slideBack:rp.rackBack)}else rifle.rackBack=0;
   // sprężyny odrzutu
   const k=18*dt;gun.kick.multiplyScalar(Math.max(0,1-k));gun.kickRot*=Math.max(0,1-k);
 }
@@ -1131,7 +1163,7 @@ function applyRecoil(){ // przenosi odrzut do pitch/yaw
 }
 const bump=t=>Math.min(1,Math.sin(Math.PI*t)*1.7);
 // ================= oglądanie broni (F) – choreografie w inspect.js =================
-const INSP={on:false,t:0,w:0,cancel:false,ev:0,tl:null,id:null,snapW:0};
+const INSP={on:false,t:0,w:0,cancel:false,ev:0,tl:null,id:null,snapW:0,reka:0};   // reka = ile przedramiona idą za dłońmi (0..1)
 const insOut=newInspectState(),insMix=newInspectState(),insSnap=newInspectState(),insSnapL=V3(),_idef={rp:[0,0,0],lp:[0,0,0]};
 const WRIST={};                                   // naturalne kierunki przedramion (układ broni), mierzone w pozie z biodra
 const DBG={TR:V3(),TL:V3(),wR:V3(),wL:V3(),SR:V3(),SL:V3(),hasW:false};   // ostatnie cele rąk w FPS (testy jakości)
@@ -1150,12 +1182,13 @@ function startInspect(){
 // przerwanie: krótkie wygaszenie (strzał – natychmiast), bez przeskoku
 function cancelInspect(now){if(!INSP.on)return;INSP.cancel=true;if(now)INSP.fast=true}      // strzał: szybkie, ale ciągłe wygaszenie (bez skoku pozy)
 function stepInspect(dt){
-  if(!INSP.on)return;
+  if(!INSP.on){INSP.reka=0;return}
   if(INSP.id!==rifle.id){INSP.on=false;return}
   if(adsHeld||gun.reloading>0||gun.switching>0)INSP.cancel=true;
   if(INSP.snapW>0)INSP.snapW=Math.max(0,INSP.snapW-dt/.28);
   if(INSP.cancel){INSP.w=Math.max(0,INSP.w-dt/(INSP.fast?.06:.14));if(INSP.w<=0)INSP.on=false;return}
-  const fz=window.__inspectFreeze;
+  const fz=window.__inspectFreeze,rk=(fz!=null?fz:INSP.t)<INSP.tl.dur-.3?1:0;
+  INSP.reka=fz!=null?clamp(Math.min(fz,INSP.tl.dur-fz)/.3,0,1):clamp(INSP.reka+(rk?dt:-dt)/.3,0,1);
   if(fz!=null){INSP.t=fz;return}
   INSP.t+=dt;
   const ev=INSP.tl.events;while(INSP.ev<ev.length&&ev[INSP.ev].t<=INSP.t){inspSound(ev[INSP.ev].s);INSP.ev++}
@@ -1211,6 +1244,8 @@ function inspLeft(inst,parent,view,armScale,outPt,outDir){
     return o;
   };
   const info=evalLeft(INSP.tl,INSP.t,res,_lp,_lw);
+  // ułożenie dłoni między tymi kotwicami (chwyt.js)
+  const dl=inst.dlonL||(inst.dlonL={w:0,rot:0,mag:false});dl.wo=INSP.w;dl.a=info.la;dl.b=info.lb;dl.t=smooth01(info.u);dl.pa=_lpool[info.i&3];dl.pb=_lpool[(info.i+1)&3];
   outPt.set(_lp[0],_lp[1],_lp[2]);inst.inner.localToWorld(outPt);parent.worldToLocal(outPt);
   outDir.set(_lw[0],_lw[1],_lw[2]).normalize().transformDirection(inst.inner.matrixWorld).transformDirection(_im.copy(parent.matrixWorld).invert());
   return info;
@@ -1260,12 +1295,20 @@ function weaponPose(){
 }
 const _lt2=V3(),_lt3=V3();
 // cel lewej dłoni (w układzie inner broni): chwyt przedni / magazynek / ładownica, zmieszane wagą z pozy przeładowania
-function leftHandTarget(inst,rp,parent,out,pouchTorso){
+function leftHandTarget(inst,rp,parent,out,pouchTorso,oczy){
   _lt2.copy(inst.gripL);inst.group.localToWorld(_lt2);parent.worldToLocal(_lt2);
+  const dl=inst.dlonL||(inst.dlonL={w:0,rot:0,wo:0,mag:false});dl.w=rp?rp.handBlend:0;dl.mag=!!rp&&rp.hand==='mag';dl.rot=dl.mag?rp.magRot:0;dl.wo=0;
+  // rączka zamka: dłoń idzie po kluczach w układzie broni (chwyt.js rackUklad): od magazynka bokiem na rączkę, z nią do tyłu i bokiem na łoże
+  const K=rp&&!inst.bolt&&RACK[inst.id],dj=K&&K.dojscie,kl=K?(rp.rackHand>0?K.droga:dj&&rp.rackT>dj[0].t&&rp.rackT<dj[dj.length-1].t?dj:null):null;
+  dl.rack=kl?rackUklad(inst,kl,rp.rackT,inst.rackTravel,rp.rackMin,oczy):null;
+  if(dl.rack){dl.mag=false;out.copy(dl.rack.o);inst.group.localToWorld(out);return parent.worldToLocal(out)}
   if(!rp||rp.handBlend<=0)return out.copy(_lt2);
   if(rp.hand==='pouch'&&pouchTorso)_lt3.copy(pouchTorso);
   else{if(rp.hand==='pouch')pouchPoint(inst,_lt3);else magGrabPoint(inst,rp.magOff,_lt3);inst.group.localToWorld(_lt3);parent.worldToLocal(_lt3)}
-  return out.copy(_lt2).lerp(_lt3,rp.handBlend);
+  out.copy(_lt2).lerp(_lt3,rp.handBlend);
+  // z oczu: dłoń idąca do ładownicy omija łukiem (w lewo i do przodu) magazynek, który właśnie wypada z rękojeści
+  if(oczy&&rp.hand==='pouch'&&K&&K.lad){const a=Math.sin(Math.PI*rp.handBlend);out.x+=K.lad[0]*a;out.z+=K.lad[1]*a}
+  return out;
 }
 function vmLayout(){
   const k=rifle.pistol?'pistol':'rifle',o=window.__vmOverride&&window.__vmOverride[k];if(!o)return VM[k];
@@ -1282,7 +1325,7 @@ function poseViewmodel(dt){
   const base=V3t2.copy(L.hip).lerp(_s,ads);
   const bobA=(1-ads*.9)*player.run;
   base.x+=Math.sin(player.walkPhase)*.011*bobA;base.y-=.03*player.land;base.y+=Math.abs(Math.cos(player.walkPhase))*-.011*bobA;
-  base.y-=dp.drop;if(rp){base.y+=rp.lift;base.x+=rp.side}
+  base.y-=dp.drop;if(rp){base.y+=rp.lift;base.x+=rp.side;base.z+=rp.back}
   // bezwładność myszy
   gun.sway.x=damp(gun.sway.x,clamp(-mdx*.0006,-.035,.035),10,dt);gun.sway.y=damp(gun.sway.y,clamp(mdy*.0006,-.03,.03),10,dt);mdx*=.4;mdy*=.4;
   // pompka / zamek: ruch całej broni; przy celowaniu przyrządy trzymają środek ekranu (odrzut obrotowy przejmuje kamera)
@@ -1299,7 +1342,7 @@ function poseViewmodel(dt){
   // ręce: barki poza kadrem, prawa dłoń na chwycie, lewa na łożu / magazynku / częściach broni (oglądanie)
   rifle.group.updateWorldMatrix(true,false);viewModel.updateWorldMatrix(true,false);
   _gr.copy(rifle.gripR);rifle.group.localToWorld(_gr);viewModel.worldToLocal(_gr);
-  leftHandTarget(rifle,rp,viewModel,_gl,null);
+  leftHandTarget(rifle,rp,viewModel,_gl,null,true);
   const shR=_shR.copy(L.shR),shL=_shL.copy(L.shL);
   if(!ip){
     ikArm(fpsArmR,shR,_gr,L.poleR,null,null,L.cR);ikArm(fpsArmL,shL,_gl,L.poleL,null,null,L.cL);
@@ -1322,13 +1365,13 @@ function poseViewmodel(dt){
     DBG.wR.copy(_wR);DBG.wL.copy(_wL);DBG.hasW=true;
   }
   DBG.TR.copy(_gr);DBG.TL.copy(_gl);DBG.SR.copy(shR);DBG.SL.copy(shL);
-  receZ.pose(rifle,_gr,_gl);
+  receZ.pose(rifle,_gr,_gl,ip?smooth01(INSP.reka)*ip.w:rp?rp.rackNat:0);
 }
 const _shR=V3(),_shL=V3(),_wR=V3(),_wR0=V3(),_wL=V3(),_glI=V3(),_gm=V3(),_gm0=V3(),_poR=V3(),_poL=V3();
 function poseHero(dt){                                      // mapa Test: Ziarek gracza z bronią
   const {rp,dp}=weaponPose();
   applyParts(rifle,rp?rp.magOff:null,rp?rp.magVisible:true,rp?rp.magRot:0);
-  ja.pose(player,{inst:rifle,celuje:player.ads>.25||gun.firing||gun.cd>0||gun.reloading>0||gun.switching>0,x:rp?rp.side:0,y:gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),z:gun.kick.z*.6,rx:gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),rz:(rp?rp.roll:0)+dp.roll*.7},(uk,out)=>leftHandTarget(rifle,rp,uk,out,null),dt);
+  ja.pose(player,{inst:rifle,celuje:player.ads>.25||gun.firing||gun.cd>0||gun.reloading>0||gun.switching>0,x:rp?rp.side:0,y:gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),z:gun.kick.z*.6+(rp?rp.back:0),rx:gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),rz:(rp?rp.roll:0)+dp.roll*.7},(uk,out)=>leftHandTarget(rifle,rp,uk,out,null),dt);
 }
 // widok z oczu na mapie Test: ukryty Ziarek dalej chodzi, więc po powrocie kamery za plecy nogi i biodra są w dobrym miejscu, bez szarpnięcia
 function poseHidden(dt){if(pustaBron.group.parent!==ja.holder)ja.holder.add(pustaBron.group);
@@ -1338,8 +1381,7 @@ function poseThirdPerson(dt){
   me.position.copy(p.pos);me.rotation.y=p.yaw;
   const ph=p.walkPhase,run=p.run;
   ud.pelvis.rotation.y=-p.legYaw;
-  poseLegs(ud,ph,run*(1-p.slideK),p.air,p.crouch*(1-p.slideK));
-  if(p.slideK>.01)for(let i=0;i<2;i++){const {hip,knee}=ud.legs[i].userData;hip.rotation.x=lerp(hip.rotation.x,i?1.05:1.45,p.slideK);knee.rotation.x=lerp(knee.rotation.x,i?-1.1:-.15,p.slideK)}
+  poseLegs(ud,ph,run,p.air,p.crouch);
   // korpus: odbicia, pochylenie w stronę ruchu, kołysanie bioder, przysiad po lądowaniu
   const bounce=Math.abs(Math.sin(ph))*.06*run*(1-p.air);
   ud.upper.position.y=-CROUCH_DROP*p.crouch+bounce-.09*p.land;
@@ -1348,7 +1390,7 @@ function poseThirdPerson(dt){
 
   meHolder.rotation.set(0,0,0);                            // broń nie podąża za patrzeniem w górę/dół (na razie wyłączone)
   const {rp,dp}=weaponPose();
-  placeTP(rifle,gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),gun.kick.z*.6,gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),(rp?rp.roll:0)+dp.roll*.7,rp?rp.side:0);
+  placeTP(rifle,gun.kick.y*.4-dp.drop*.7+(rp?rp.lift:0),gun.kick.z*.6+(rp?rp.back:0),gun.kickRot*.6+dp.pitch*.7+(rp?rp.pitch:0),(rp?rp.roll:0)+dp.roll*.7,rp?rp.side:0);
   const ip=inspNow();if(ip)applyInspect(rifle.group,ip,.8);
   keepRifleOut(ud,rifle.group);
   if(ip&&ip.sl>0&&!rifle.slideLocked)rifle.slideBack=Math.max(rifle.slideBack,ip.sl*WEAPON_STATS[rifle.id].recoilTravel);
@@ -1362,11 +1404,69 @@ function poseThirdPerson(dt){
 // poza celu na strzelnicy: stoi (chodzi=0) albo idzie bokiem (chodzi=1), karabin wycelowany w gracza
 function poseTarget(e,chodzi,dt){
   const r=e.root,sh=r.userData,dist=Math.hypot(player.pos.x-r.position.x,player.pos.z-r.position.z)||1;
-  sh.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(player.pos.y+1.1-(r.position.y+1.2),dist)},dt);CFX.pose(r,dt);
+  sh.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(player.pos.y+1.1*WZR-(r.position.y+1.2*WZR),dist)},dt);CFX.pose(r,dt);
+}
+// mapa Test: ludzik, który sam chodzi w losowe strony (enemies[1], więc trafienia i śmierć działają jak u bota)
+const CHODZIK={cel:V3(),v:V3(),tempo:2,szyb:1.8,obrot:0,skret:0,czeka:0,kuca:false,kuc:0,zmiana:0,poziom:0};
+// te same prędkości co u gracza na mapie Test (bieg 4,3, sprint 5,8 m/s): chodzik ma ten sam wzrost
+// KUC_V: ruch w kucaniu jak w CS (0,34 prędkości biegu: 4,3 x 0,34 = 1,46 m/s); wcześniej 3,1 m/s
+const KUC_V=1.46,CH_BIEG=4.3,CH_SPRINT=5.8,spacer=()=>1.95+rnd()*.75;
+// Chodzik zostaje na poziomie, na którym stanął (na Bagnie: ląd, 0,5 m nad dnem), więc nie wchodzi do wody ani na pomosty.
+// gruntPod: wysokość podłoża w punkcie (najwyższa bryła nie wyżej niż ten poziom); naPoziomie: punkt i jego okolica (30 cm) leżą na tym poziomie
+function gruntPod(x,z){let g=0;const L=CHODZIK.poziom+.05;for(const b of boxes)if(b.top<=L&&b.top>g&&x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)g=b.top;return g}
+function naPoziomie(x,z){const L=CHODZIK.poziom;if(L<.05)return true;for(const [a,b] of [[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]])if(Math.abs(gruntPod(x+a,z+b)-L)>.05)return false;return true}
+// czy odcinek drogi omija skrzynie, stojące postacie i gracza (co 25 cm, z zapasem na szerokość ciała)
+function wolnaDroga(x0,z0,x1,z1){
+  const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/.25)||1,L=CHODZIK.poziom,przySkrzyni=(x,z,m)=>boxes.some(b=>x>b.minX-m&&x<b.maxX+m&&z>b.minZ-m&&z<b.maxZ+m&&b.top>L+.3&&b.bottom<L+1.7);
+  // kto już stoi za blisko przeszkody, może się od niej odsunąć
+  const m=przySkrzyni(x0,z0,.6)?.35:.6,ludzie=[...TEST_MAP.heroes.map(h=>[h.root.position,.9]),[player.pos,1.1]].map(([q,o])=>[q,Math.min(o,Math.hypot(q.x-x0,q.z-z0)||o)]);
+  for(let i=1;i<=n;i++){
+    const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*i/n;
+    if(!naPoziomie(x,z)||przySkrzyni(x,z,m)||ludzie.some(([q,o])=>Math.hypot(q.x-x,q.z-z)<o))return false;
+  }
+  return true;
+}
+function losowyPunkt(out){const s=TEST_MAP.chodzik;return out.set(s[0]+rnd()*(s[2]-s[0]),CHODZIK.poziom,s[1]+rnd()*(s[3]-s[1]))}
+function nowyCel(r){
+  const C=CHODZIK,p=r.position;
+  for(let i=0;i<40;i++){losowyPunkt(C.cel);const d=Math.hypot(C.cel.x-p.x,C.cel.z-p.z);if(d>2.5&&d<15&&wolnaDroga(p.x,p.z,C.cel.x,C.cel.z)){
+    // kierunek ciała względem drogi (w ósmych obrotu): 0 = przodem, 1 = skos w przód, 2 = bokiem, 3 = skos w tył, 4 = tyłem; strona losowa
+    const k=rnd(),osme=k<.4?0:k<.68?1:k<.8?2:k<.92?3:4;C.obrot=osme*(rnd()<.5?1:-1)*Math.PI/4;
+    // co czwarty odcinek w kuckach; przodem i skosem w przód może się rozpędzić po drodze (rozpedz), a czasem biegnie od razu
+    C.kuca=rnd()<.25;C.zmiana=osme<2&&!C.kuca?.5+rnd()*1.2:1e9;C.tempo=C.kuca?KUC_V:osme<2&&rnd()<.25?CH_BIEG:spacer();return true}}
+  return false;
+}
+// w trakcie drogi: spacer -> bieg -> sprint, czasem z powrotem do spaceru
+function rozpedz(){const C=CHODZIK;C.tempo=C.tempo<3?(rnd()<.7?CH_BIEG:CH_SPRINT):C.tempo<5?(rnd()<.6?CH_SPRINT:spacer()):spacer();C.zmiana=.9+rnd()*1.5}
+function wstawChodzika(e){
+  const r=e.root;CFX.clear(r,true);Object.assign(e,{hp:100,dead:0,fall:0,flash:0,off:false});r.visible=true;CHODZIK.poziom=TEST_MAP.spawns[1].y||0;
+  for(let i=0;i<60;i++){losowyPunkt(r.position);if(wolnaDroga(r.position.x,r.position.z,r.position.x,r.position.z))break}
+  r.rotation.y=rnd()*6.28;CHODZIK.v.set(0,0,0);Object.assign(CHODZIK,{skret:0,czeka:.6,szyb:1.8,kuca:false,kuc:0});
+}
+function stepChodzik(e,dt){
+  const C=CHODZIK,r=e.root,p=r.position;
+  if(e.flash>0)e.flash-=dt;CFX.flash(e.mats,Math.max(0,e.flash/.12));
+  if(e.dead>0){e.dead-=dt;CFX.stepDeath(r,dt);if(e.dead<=0)wstawChodzika(e);return}
+  let dx=C.cel.x-p.x,dz=C.cel.z-p.z,d=Math.hypot(dx,dz);
+  if(C.czeka>0){C.czeka-=dt;if(C.czeka<=0&&!nowyCel(r))C.czeka=.4}
+  else{
+    // u celu od razu rusza dalej albo na chwilę staje; gdy ktoś wejdzie mu w drogę, wybiera inny kierunek
+    C.zmiana-=dt;if(C.zmiana<=0)rozpedz();
+    const krok=Math.min(d,1.1),stop=d<.35,zajete=!stop&&!wolnaDroga(p.x,p.z,p.x+dx/d*krok,p.z+dz/d*krok);
+    if(stop?rnd()<.35:zajete&&!nowyCel(r)){C.czeka=.7+rnd()*1.6;C.kuca=rnd()<.3}else if(stop&&!nowyCel(r))C.czeka=.5;
+  }
+  dx=C.cel.x-p.x;dz=C.cel.z-p.z;d=Math.hypot(dx,dz)||1;
+  // obrót z rozpędem (najwyżej ok. 260 stopni na sekundę), a na ostrym zakręcie krótszy krok
+  const kat=Math.atan2(-dx,-dz)+C.obrot-r.rotation.y,a=C.czeka>0?0:Math.atan2(Math.sin(kat),Math.cos(kat)),v=C.czeka>0?0:Math.min(C.szyb,1.4+2.4*d)*(.3+.7*Math.max(0,Math.cos(a)));   // przed celem zwalnia, żeby nie wpaść na skrzynię
+  C.szyb=damp(C.szyb,C.czeka>0?1.8:C.tempo,C.tempo>C.szyb?3.2:6,dt);C.kuc=damp(C.kuc,C.kuca?1:0,8,dt);
+  C.skret=damp(C.skret,clamp(a*5,-4.5,4.5),12,dt);r.rotation.y+=C.skret*dt;
+  C.v.x=damp(C.v.x,dx/d*v,7,dt);C.v.z=damp(C.v.z,dz/d*v,7,dt);{const s=TEST_MAP.chodzik;p.x=clamp(p.x+C.v.x*dt,s[0]-1.4,s[2]+1.4);p.z=clamp(p.z+C.v.z*dt,s[1]-1.4,s[3]+1.4);p.y=C.poziom}
+  r.userData.ruch({gun:e.rifle,crouch:C.kuc},dt);CFX.pose(r,dt);
 }
 function stepEnemies(dt){
-  if(MODE==='test'){for(const h of TEST_MAP.heroes)h.update(dt);return}      // mapa Test: tylko nieruchomi bohaterowie
-  if(MODE==='dm'){if(DMX)DMX.update(dt);return}          // Deathmatch: przeciwnicy z serwera (dm.js)
+  if(DMX&&DMX.active){DMX.update(dt);stepTrup(dt);return}      // Deathmatch i otwarty serwer Test: przeciwnicy z serwera (dm.js)
+  if(MODE==='test'){for(const h of TEST_MAP.heroes)h.update(dt);stepChodzik(enemies[1],dt);return}      // mapa Test: jedna postać stoi, jedna chodzi
+  if(MODE==='dm')return;
   if(range.active){range.update(dt,playing);return}      // Strzelnica (mapa treningowa): cele pojawiają się w punktach mapy
   for(const e of enemies){
     const r=e.root;
@@ -1374,7 +1474,7 @@ function stepEnemies(dt){
     if(e.dead>0){
       e.dead-=dt;CFX.stepDeath(r,dt);
       if(e.flash>0){e.flash-=dt;CFX.flash(e.mats,e.flash/.12)}else CFX.flash(e.mats,0);
-      if(e.dead<=0){e.hp=100;e.dead=0;e.fall=0;CFX.clear(r);r.visible=true;r.position.copy(spawnPos())}
+      if(e.dead<=0){e.hp=100;e.dead=0;e.fall=0;CFX.clear(r,true);r.visible=true;r.position.copy(spawnPos())}
       continue;
     }
     e.t+=dt;e.turn-=dt;
@@ -1416,11 +1516,11 @@ function updateCamera(dt){
   const scoped=!!(DMX&&DMX.scoped);                    // AWP z lunetą: widok z oczu postaci i duże przybliżenie (też w 3. osobie)
   const tpsDead=player.dead&&player.view!=='fps';      // śmierć w 3. osobie: kamera zostaje za postacią, patrzy jak pada
   deathK=damp(deathK,player.dead&&!tpsDead?1:0,player.dead?4:30,dt);viewModel.visible=deathK<.05&&!scoped;
-  const eye=V3(player.pos.x,player.pos.y+player.stepOff+1.3-player.crouch*(CROUCH_DROP+.12)-.1*player.slideK-.07*player.land-deathK*.95,player.pos.z);
+  const eye=V3(player.pos.x,player.pos.y+player.stepOff+WZR*(1.3-player.crouch*(CROUCH_DROP+.12))-.07*player.land-deathK*.95,player.pos.z);
   const bob=player.run*.018*(1-player.ads*.8);eye.y+=Math.abs(Math.cos(player.walkPhase))*bob;
   if(player.view==='fps'||scoped){
-    camera.position.copy(eye);camera.rotation.set(player.pitch+deathK*.3,player.yaw,-.07*player.slideK+deathK*.42,'YXZ');camInit=false;
-    const fov=scoped?20:lerp(FOV_BASE+player.run*3+player.slideK*9,WEAPON_STATS[inv[curW].id].fov,player.ads);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
+    camera.position.copy(eye);camera.rotation.set(player.pitch+deathK*.3,player.yaw,deathK*.42,'YXZ');camInit=false;
+    const fov=scoped?20:lerp(FOV_BASE+player.run*3,WEAPON_STATS[inv[curW].id].fov,player.ads);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
   }else{
     _back.set(Math.sin(player.yaw)*Math.cos(player.pitch),-Math.sin(player.pitch),Math.cos(player.yaw)*Math.cos(player.pitch));
     _right.set(Math.cos(player.yaw),0,-Math.sin(player.yaw));
@@ -1473,16 +1573,16 @@ window.__quality=QUAL;
 function frame(){
   const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);time+=dt;adaptQuality(rawDt*1000);
   if(thumbQ.length)snapMap(thumbQ.shift());           // miniatura mapy do losowania (renderuje się przed właściwą klatką)
-  if(lobby.active||match.lobbyPhase){if(dmgNums.length)clearDamage();lobby.update(dt);match.update(dt,false);requestAnimationFrame(frame);return}
+  if(lobby.active||match.lobbyPhase){if(dmgNums.length)clearDamage();if(CFX.lezace.length)CFX.sprzataj();lobby.update(dt);match.update(dt,false);requestAnimationFrame(frame);return}
   // menu pod Esc nie zatrzymuje gry (multiplayer): spadanie, przeładowanie, bot i odliczanie lecą dalej, tylko sterowanie jest wyłączone
   if(playing){if(match.frozen||(DMX&&DMX.frozen)){gun.firing=false;gun.trigger=false}}else{gun.firing=false;gun.trigger=false;adsHeld=false}
   stepPlayer(dt);stepGun(dt);applyRecoil();
   if(ON.active&&match.on){const tn=performance.now();ON.aim.push([tn,player.yaw,player.pitch]);if(ON.aim.length>32)ON.aim.shift();   // kamera z każdej klatki (serwer sprawdza celowanie)
     ON.sendT-=dt;if(ON.sendT<=0){ON.sendT=Math.max(0,ON.sendT+SEND_EVERY);const p=player,w=inv[curW],f2=v=>+(+v||0).toFixed(2),f3=v=>+(+v||0).toFixed(3),f4=v=>+(+v||0).toFixed(4);
-    NET.send({t:'st',s:[f3(p.pos.x),f3(p.pos.y),f3(p.pos.z),f3(p.yaw),f3(p.pitch),f2(p.crouch),f2(p.run),f2(p.air),f2(p.slideK),f2(p.legYaw),WEAPON_IDS.indexOf(w.id),p.ads>.5?1:0],
+    NET.send({t:'st',s:[f3(p.pos.x),f3(p.pos.y),f3(p.pos.z),f3(p.yaw),f3(p.pitch),f2(p.crouch),f2(p.run),f2(p.air),0,f2(p.legYaw),WEAPON_IDS.indexOf(w.id),p.ads>.5?1:0],
       c:Math.round(tn),f:ON.fixN,d:Math.round(ON.view.delay*1000),   // zegar przeglądarki (serwer liczy z niego chwilę stanu), numer ostatniej korekty, opóźnienie obrazu (ms)
       a:ON.aim.slice(-24).map(a=>a.length>3?[Math.round(tn-a[0]),f4(a[1]),f4(a[2]),a[3]]:[Math.round(tn-a[0]),f4(a[1]),f4(a[2])])});ON.aim.length=0}}
-  if(MODE==='dm'&&DMX)DMX.send(dt);                     // Deathmatch: paczka ruchu 20/s (strzały idą od razu z fireShot)
+  if(DMX&&DMX.active)DMX.send(dt);                      // Deathmatch i serwer Test: paczka ruchu 20/s (strzały idą od razu z fireShot)
   stepEnemies(dt);
   if(player.view==='fps'){poseViewmodel(dt);me.visible=false;if(ja)poseHidden(dt)}else if(ja)poseHero(dt);else poseThirdPerson(dt)
   if(DMX&&DMX.scoped)me.visible=false;
@@ -1527,17 +1627,20 @@ function setMode(m,mi,quiet){
   const rm=MODE==='range'&&RANGE_MAP.ready?RANGE_MAP:null,test=MODE==='test';      // Strzelnica gra na własnej mapie, gdy się już wczytała (w tle); inaczej stara arena
   $('score').innerHTML=MODE==='1v1'?i18n('g.you')+' <b id="kills">0</b> : <b id="botScore">0</b> '+i18n('g.bot')+' <small>'+i18n('g.to5')+'</small>':i18n('hud.hits')+' <b id="kills">0</b>'+(rm?' <small id="rgAcc"></small>':test?' <small>'+i18n('hud.bones')+'</small>':'');
   for(const e of enemies){const on=MODE==='range'||e===duel.bot;e.off=!on;e.root.visible=on;e.hp=100;e.dead=0;e.fall=0;CFX.clear(e.root);e.root.position.y=0;if(on&&MODE==='range')e.root.position.copy(spawnPos())}
+  CFX.sprzataj();                                        // leżące ciała z poprzedniego trybu
   duel.mapBanner=false;
   if(MODE==='1v1'){if(mi!=null&&mi>=0&&MAPS[mi]&&MAPS[mi].ready)mapIdx=mi;else nextMap()}
   useOaza(MODE==='1v1'||!!rm||test,test?TEST_MAP:rm);
-  if(test){duel.bot.off=true;duel.bot.root.visible=false}                    // na mapie Test zamiast bota stoi bohater (bohater.js)
-  if(TEST_MAP.heroes)for(const h of TEST_MAP.heroes)h.off=!test;
+  enemies[1].root.userData.skin('');
+  duel.bot.root.userData.skin(MODE!=='1v1'?'':BOT.on?skinBota():ON.opp&&ON.opp.skin);   // skin przeciwnika; na Strzelnicy zawsze Ziarek
+  if(test){duel.bot.off=true;duel.bot.root.visible=false}                    // na mapie Test zamiast bota stoi Ziarek (ziarek.js)
+  if(TEST_MAP.heroes)for(const h of TEST_MAP.heroes){h.off=!test;h.root.visible=true}
   if(oaza.active&&!quiet)setTimeout(()=>banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a'),600);
   setTeam(MODE==='1v1'?(Math.random()<.5?0:1):null);       // losowanie strony: bez komunikatu dla graczy
   if(MODE==='1v1'){duelSpawn(duel.bot);resetPlayer()}
   if(rm){range.enter(rm);resetPlayer()}
   ja=test&&TEST_MAP.me||null;camInit=false;attachRifle();if(ja)ja.showBones(false);
-  if(test){TEST_MAP.heroes.forEach((h,i)=>{placeTestBot(h);h.root.position.x-=i*1.3;h.showBones(false)});resetPlayer()}   // Ziarek stoi obok
+  if(test){TEST_MAP.heroes.forEach((h,i)=>{placeTestBot(h);h.root.position.x-=(i+1)*1.3;h.showBones(false)});resetPlayer();enemies[1].root.userData.skin(skinO(mojSkin).id==='mietek'?'malinek':'mietek');wstawChodzika(enemies[1])}   // Ziarek stoi, a druga postać chodzi po placu
   setPauseText();
 }
 function sndFar(){
@@ -1572,7 +1675,7 @@ function stepDuelBot(e,dt){
     return;
   }
   const dx=player.pos.x-r.position.x,dz=player.pos.z-r.position.z,dist=Math.hypot(dx,dz)||1;
-  _be.set(r.position.x,r.position.y+1.25,r.position.z);_bp.set(player.pos.x,player.pos.y+1.1-player.crouch*.4,player.pos.z);
+  _be.set(r.position.x,r.position.y+1.25*WZR,r.position.z);_bp.set(player.pos.x,player.pos.y+(1.1-player.crouch*.4)*WZR,player.pos.z);
   const see=!player.dead&&(oaza.active?!segHitsBoxes(_be,_bp,oaza.boxes):true);
   let moving=0;
   if(playing&&!match.frozen){
@@ -1593,12 +1696,12 @@ function stepDuelBot(e,dt){
       const pHit=clamp(.62-dist*.011-player.speed01*.25-player.crouch*.1-(player.onGround?0:.15),.1,.6),hit=rnd()<pHit;
       e.rifle.muzzle.getWorldPosition(_bm);_bt.copy(_bp);if(!hit)_bt.add(V3((rnd()-.5)*2.2,(rnd()-.3)*1.4,(rnd()-.5)*2.2));
       spawnTracer(_bm,_bt);sndFar();
-      if(hit){const ws=WEAPON_STATS[e.rifle.id]||WEAPON_STATS.akm,hd=rnd()<.18,np=ws.pellets>1?Math.max(1,Math.round(ws.pellets*clamp(1-dist/30,.2,1))):1;   // obrażenia z broni bota (te same co gracza)
+      if(hit){const ws=WEAPON_STATS[e.rifle.id]||WEAPON_STATS[WEAPON_IDS[0]],hd=rnd()<.18,np=ws.pellets>1?Math.max(1,Math.round(ws.pellets*clamp(1-dist/30,.2,1))):1;   // obrażenia z broni bota (te same co gracza)
         playerHit(Math.round(ws.dmg*(hd?ws.head:1)*np))}
     }
   }
   r.rotation.y+=angDiff(Math.atan2(dx,dz)+Math.PI,r.rotation.y)*Math.min(1,dt*8);
-  ud.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(_bp.y-(r.position.y+1.2),dist)},dt);CFX.pose(r,dt);
+  ud.ruch({gun:e.rifle,celuje:true,pitch:Math.atan2(_bp.y-(r.position.y+1.2*WZR),dist)},dt);CFX.pose(r,dt);
 }
 function stepRemote(e,dt){
   const r=e.root,ud=r.userData,s=ON.st;
@@ -1610,7 +1713,7 @@ function stepRemote(e,dt){
   const [x,y,z,yaw,pitch,cr,run,air,slide,legYaw,wid]=v;
   r.position.set(x,y,z);r.rotation.y=yaw;r.rotation.z=0;
   if(wid>=0&&WEAPON_IDS[wid]&&(!e.rifle||e.rifle.id!==WEAPON_IDS[wid]))setBotGun(e,WEAPON_IDS[wid]);
-  ud.ruch({gun:e.rifle,pitch,crouch:cr*(1-slide),air,slide},dt);CFX.pose(r,dt);
+  ud.ruch({gun:e.rifle,pitch,crouch:cr,air},dt);CFX.pose(r,dt);
 }
 // ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars) =================
 const arenaBoxes=boxes.slice(),arenaMeshes=boxMeshes.slice(),arenaGround=window.__ground;
@@ -1618,9 +1721,14 @@ const MAPS=[{name:'OazaBL',src:'./oazabl-data.js'},{name:'MagazynBL',src:'./maga
   {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars
 // Strzelnica: mapa treningowa trybu solo (nie wchodzi do rotacji 1v1). Cele, tablica ustawień i statystyki: range.js
 const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // strzelnica BEANLADEN: plac o zachodzie słońca (GLB)
-const TEST_MAP={name:'Test',src:'./test-data.js',test:true};   // tryb Test: mały plac z jednym nieruchomym botem (bez rotacji 1v1)
+// tryb Test gra na mapie Bagno (przystań z hydroplanami): ta sama wczytana mapa co w rotacji 1v1 (zOazy), własne miejsca startu i strefa chodzika (ląd po stronie A, między płotem a brzegiem, czyli przed graczem).
+// Z dopiskiem ?plac w adresie zostaje dawny płaski plac z test-data.js (do pomiarów ruchu).
+const PLAC=/[?&]plac\b/.test(location.search);
+// Test gra na otwartym serwerze (każdy może dołączyć); z dopiskiem ?solo albo ?plac, albo gdy serwer nie odpowiada, tylko w tej karcie
+const SOLO=PLAC||/[?&]solo\b/.test(location.search);
+const TEST_MAP={name:'Test',src:'./test-data.js',test:true,zOazy:!PLAC,chodzik:PLAC?[-10,-14,10,14]:[-14.2,-18.4,14.2,-7.2]};
 const ALLMAPS=[...MAPS,RANGE_MAP,TEST_MAP];
-const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)=>CFX.stepDeath(e.root,dt),unfall:e=>CFX.clear(e.root),flash:(e,k)=>CFX.flash(e.mats,k),click:()=>sndClick(2400,.03,.12),
+const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)=>CFX.stepDeath(e.root,dt),unfall:e=>CFX.clear(e.root,true),flash:(e,k)=>CFX.flash(e.mats,k),click:()=>sndClick(2400,.03,.12),
   isSound:()=>!muted,setSound:on=>{initAudio();setMuted(!on)},resetKills:()=>{kills=0;$('kills').textContent=0},
   addHit:(m,e)=>{m.userData.enemy=e;m.userData.paper=true;enemyMeshes.push(m)}});
 window.__range=range;
@@ -1646,12 +1754,12 @@ function useOaza(on,forced){                         // forced: konkretna mapa (
   let m=forced||(on&&mapIdx>=0&&MAPS[mapIdx].ready?MAPS[mapIdx]:null);
   if(on&&!m)m=nextMap();
   on=!!m;oaza.active=on;oaza.map=m;
-  for(const M of ALLMAPS)if(M.group)M.group.visible=M.group.matrixWorldAutoUpdate=M===m;   // ukryte mapy nie są przeliczane w każdej klatce (updateMatrixWorld)
+  for(const M of ALLMAPS)if(M.group)M.group.visible=M.group.matrixWorldAutoUpdate=!!m&&M.group===m.group;   // ukryte mapy nie są przeliczane w każdej klatce (updateMatrixWorld)
   boxes.length=0;boxes.push(...(on?m.boxes:arenaBoxes));
   boxMeshes.length=0;boxMeshes.push(...(on?m.meshes:arenaMeshes));
   for(const a of arenaMeshes)a.visible=!on;arenaGround.visible=!on;
   window.__ground=on?m.ground:arenaGround;
-  climates.use(on?m.name:null);
+  climates.use(on?m.klimat||m.name:null);
   if(on)Object.assign(oaza,{boxes:m.boxes,meshes:m.meshes,spawns:m.spawns,ladders:m.ladders,bx:m.bx,bz:m.bz});else oaza.ladders=[];
 }
 // ---- podesty startowe w mapach 1v1: zostaje sam pierścień z kafelków i tarcza; flagi z literą, litera na podeście i strzałka znikają ----
@@ -1688,11 +1796,21 @@ function stripSpawnDecor(scene,spawns){
 }
 const stripPadColliders=(D,list)=>{const sp=(D.spawns||[]).filter(s=>/^Spawn_[AB]$/.test(s.name));       // niewidoczne kolizje masztów flag też znikają
   return(list||[]).filter(c=>!sp.some(p=>{const cx=(c[0]+c[3])/2,cz=(c[2]+c[5])/2;return Math.abs(Math.abs(cx-p.x)-2.35)<.4&&Math.abs(cz-p.z)<.3&&c[4]>=2.5&&c[4]<=4.2&&c[1]<=.1}))};
+// postacie mapy Test: stojący Ziarek i Ziarek gracza; widać je tylko w trybie Test
+async function testPostacie(M){M.heroes=[await(await import('./ziarek.js')).createZiarek()];M.hero=M.heroes[0];const w=new THREE.Group();Object.defineProperty(w,'visible',{get:()=>MODE==='test'&&M.group.visible,set(){}});scene.add(w);M.me=await(await import('./gracz-ziarek.js')).createPlayerHero(mojSkin);ustawSkin(M.me,mojSkin);w.add(M.me.root);for(const H of M.heroes){w.add(H.root,H.helper);for(const h of H.hits){h.userData.enemy=H;enemyMeshes.push(h)}}}
+// mapa Test na Bagnie: ta sama scena, kolizje i klimat co mapa Oaza (nic nie wczytuje się drugi raz), tylko miejsca startu są własne: gracz patrzy na postacie, za nimi stoi hydroplan
+async function testZOazy(O){
+  const T=TEST_MAP,y=O.spawns[0].y||0;
+  Object.assign(T,{meshes:O.meshes,roof:O.roof,ground:O.ground,group:O.group,boxes:O.boxes,targets:[],panel:null,view:null,ladders:O.ladders,bx:O.bx,bz:O.bz,klimat:O.name,
+    spawns:[{name:'Gracz',x:3,y,z:-17,yaw:Math.PI*.75},{name:'Bot',x:-2.5,y,z:-11.5,yaw:-Math.PI/4}]});
+  mapSteps+=3;await testPostacie(T);T.ready=true;if(onMapReady)onMapReady(T);
+}
 let onMapReady=null,mapSteps=0;                     // mapSteps: ukończone etapy wczytywania map (pasek postępu ekranu wczytywania)
 const loadMaps=(async()=>{                         // mapy wczytują się od startu; ekran wczytywania czeka na nie (rozgrzewka na końcu pliku)
   const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
   const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
   await Promise.all(ALLMAPS.map(async M=>{
+    if(M.zOazy)return;
     try{
       const mod=await import(M.src),D=mod.MAP||mod.OAZA,B=mod.GLB||mod.OAZA_GLB;mapSteps++;
       const buf=mod.build?null:B.length<4096?await(await fetch(B)).arrayBuffer():Uint8Array.from(atob(B),c=>c.charCodeAt(0)).buffer;   // GLB: adres pliku (zwykły build) albo base64 (źródła, offline)
@@ -1716,9 +1834,10 @@ const loadMaps=(async()=>{                         // mapy wczytują się od sta
       M.ladders=(D.ladders||[]).map(([x0,y0,z0,x1,y1,z1,nx,nz])=>({x0,y0,z0,x1,y1,z1,nx,nz}));
       M.bx=Math.max(...D.colliders.map(c=>Math.max(-c[0],c[3])))-.6;M.bz=Math.max(...D.colliders.map(c=>Math.max(-c[2],c[5])))-.6;   // granice areny z pełnej listy kolizji
       for(const o of M.meshes)przyspieszPromien(o);   // trafienia w mapę bez sprawdzania każdego trójkąta (geometria już ostateczna)
-      if(M.test){M.heroes=[await(await import('./bohater.js')).createHero(),await(await import('./ziarek.js')).createZiarek()];M.hero=M.heroes[0];const w=new THREE.Group();Object.defineProperty(w,'visible',{get:()=>MODE==='test'&&M.group.visible,set(){}});scene.add(w);M.me=await(await import('./gracz-ziarek.js')).createPlayerHero();w.add(M.me.root);for(const H of M.heroes){w.add(H.root,H.helper);for(const h of H.hits){h.userData.enemy=H;enemyMeshes.push(h)}}}
+      if(M.test)await testPostacie(M);
       M.ready=true;if(!M.range&&!M.test)thumbQ.push(M);          // miniatury tylko dla map z rotacji 1v1
       if(onMapReady)onMapReady(M);                       // rozgrzewka: shadery tej mapy od razu, w trakcie wczytywania pozostałych
+      if(M.name==='Oaza'&&TEST_MAP.zOazy)await testZOazy(M);
       if(M.range&&MODE==='range'&&!oaza.active&&!lobby.active&&!match.on&&!match.lobbyPhase)setMode('range',null,true);   // Strzelnica wczytała się już po wejściu w tryb: przenieś grę na jej mapę
       if(MODE==='1v1'&&!oaza.active&&!match.on&&!match.lobbyPhase){if(mapIdx<0)nextMap();useOaza(true);duelSpawn(duel.bot);resetPlayer();banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a')}
     }catch(e){console.warn('Mapa '+M.name+':',e)}
@@ -1731,17 +1850,20 @@ const lobbyBean=makeBean({fade:false});
 lobbyBean.userData.luz=true;                             // swobodne stanie: postac.js, stoi()
 function lobbyAnimate(b,t){b.userData.czas=t}
 loader.set(.45);
-const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:renderWeaponArt,
+const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:renderWeaponArt,skinArt:renderSkinArt,nowyBot:skin=>{const b=makeBean({fade:false,skin});b.userData.luz=true;return b},
+  onSkin:id=>{mojSkin=id;lobbyBean.userData.skin(id);receZ.skin(id);if(TEST_MAP.me)ustawSkin(TEST_MAP.me,id)},   // ten sam skin w lobby, na mapie Test i na rękach
   onPlay:(m,o)=>{o=o||{};if(m==='dm'){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(o.tier,o.info);return}   // Deathmatch: wejście do stałego lobby na serwerze
     TEAM.guns=null;                                             // Arsenał: lista broni przychodzi od serwera w 'matched' (tylko 1v1 online)
     if(m==='bot'){BOT.on=true;matchLock();lobby.hide();ON.active=false;ON.opp=null;ON.seat=Math.random()<.5?0:1;match.start({stake:0});match.found(i18n('g.bot'));return}   // z botem: od razu „przeciwnik znaleziony”, mapę losuje mecz
     if(m==='1v1'){BOT.on=false;matchLock();lobby.hide();ON.active=false;match.start({stake:o.stake});    // 1v1: kolejka na serwerze, mapę losuje serwer
-      NET.queue({matchId:o.matchId,skin:'',wsk:mySkins()}).catch(e=>netFail(e.message));return}
-    setMode(m,null);lobby.hide();document.body.classList.remove('in-lobby');startPlay()}});
+      NET.queue({matchId:o.matchId,skin:mojSkin,wsk:mySkins()}).catch(e=>netFail(e.message));return}
+    if(m==='test'&&TEST_MAP.ready&&!SOLO){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(null,null,true);return}   // Test: otwarty serwer, każdy może dołączyć
+    solo(m)}});
+function solo(m){setMode(m,null);lobby.hide();document.body.classList.remove('in-lobby');startPlay()}
 $('overlay').addEventListener('click',()=>setTimeout(()=>{setPauseText();if(duel.mapBanner&&oaza.active){duel.mapBanner=false;banner(i18n('mt.map')+': '+mapName(oaza.map.name).toUpperCase(),'#ffe14a')}},0));
 const numLoc=()=>({pl:'pl-PL',en:'en-US',ru:'ru-RU',es:'es-ES'})[getLang()]||'en-US';   // format kwot w języku gry
 const stakeTxt=v=>'$'+(Math.round(v*100)/100).toLocaleString(numLoc(),{minimumFractionDigits:2,maximumFractionDigits:2});   // kwota w USD (płatna w SOL)
-const midMatch=()=>(match.on&&match.phase!=='final')||!!(DMX&&DMX.inMatch&&DMX.phase!=='end');     // trwa mecz (po zakończeniu wyjście nic nie kosztuje)
+const midMatch=()=>(match.on&&match.phase!=='final')||!!(DMX&&DMX.inMatch&&!DMX.test&&DMX.phase!=='end');     // trwa mecz (po zakończeniu wyjście nic nie kosztuje)
 $('toLobby').addEventListener('click',e=>{
   e.stopPropagation();
   if(midMatch()&&!$('pmQuit')._ok){                     // najpierw pytanie „Na pewno?”
@@ -1787,7 +1909,7 @@ const match=createMatch({
   mapsSettled:()=>mapsSettled,
   nick:()=>{const p=lobby.ui.querySelector('#lb-plate-name');return(p&&p.textContent.trim())||'Gracz'},
   enterGame:mi=>{setMode('1v1',mi,true);setTeam(ON.seat);resetPlayer();duelSpawn(duel.bot);lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='none';
-    playing=!!document.pointerLockElement;renderer.domElement.focus({preventScroll:true})},
+    playing=locked();renderer.domElement.focus({preventScroll:true})},
   resetRound:()=>{                                      // początek rundy: obaj na spawnach, pełne HP i amunicja, czysta mapa
     player.dead=false;document.body.classList.remove('mt-dead');deathK=0;
     resetPlayer();duel.inv=0;Object.assign(player,{slide:0,fatigue:0,ads:0});adsHeld=false;gun.firing=false;gun.trigger=false;cancelInspect(true);
@@ -1832,7 +1954,31 @@ NET.on('close',()=>{if(match.phase==='search'||match.lobbyPhase)netFail(i18n('ne
 window.__net={NET,ON};
 // ================= DEATHMATCH (do 20 graczy): osobne połączenie z serwerem, logika w dm.js, tu tylko podpięcie silnika gry =================
 let dmPrevView='fps';
-function enterDM(name){                                   // start meczu: tryb 'dm', mapa wybrana przez serwer, widok z 3. osoby, pistolet w rękach
+// otwarty serwer Test: ta sama mapa, sterowanie i widok pod V co w Test solo, tylko obie postacie i pozostali gracze przychodzą z serwera
+function enterTest(){
+  setMode('test',null,true);
+  for(const e of enemies){e.off=true;e.root.visible=false}
+  for(const h of TEST_MAP.heroes){h.off=true;h.root.visible=false}
+  Object.assign(player,{dead:false,slide:0,fatigue:0,ads:0});adsHeld=false;gun.firing=false;gun.trigger=false;
+  lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='none';
+  for(const h of holes){scene.remove(h);holePool.push(h)}holes.length=0;
+  return{boxes:oaza.boxes,bx:oaza.bx,bz:oaza.bz};
+}
+// śmierć na serwerze Test w widoku zza pleców: zamiast sterowanej postaci pada jej kopia (tak samo jak inni gracze)
+let trup=null,trupBron={},trupT=0;
+function padaTrup(from,head){
+  if(!ja||player.view==='fps')return;
+  if(!trup){trup=makeBean({skin:mojSkin});scene.add(trup)}
+  const id=inv[curW].id,g=trupBron[id]||(trupBron[id]=createWeapon(id,{fx:false}));placeTP(g);
+  for(const k in trupBron)trupBron[k].group.visible=k===id;
+  CFX.clear(trup);trup.userData.skin(mojSkin);trup.visible=true;trup.position.copy(player.pos);trup.rotation.set(0,player.yaw,0);
+  trup.userData.ruch({gun:g,crouch:player.crouch,pitch:player.pitch},1/60);trup.updateMatrixWorld(true);
+  CFX.die(trup,{from,head,gun:g.group,life:2.6});trupT=2.6;ja.root.visible=false;
+}
+function stepTrup(dt){if(trupT>0){trupT-=dt;CFX.stepDeath(trup,dt);if(trupT<=0)chowajTrupa()}}
+function chowajTrupa(){if(!trup)return;trupT=0;CFX.clear(trup,true);trup.visible=false}
+function enterDM(name,test){
+  if(test)return enterTest();                                   // start meczu: tryb 'dm', mapa wybrana przez serwer, widok z 3. osoby, pistolet w rękach
   range.leave();MODE='dm';document.body.classList.remove('duel');kills=0;
   for(const e of enemies){e.off=true;e.root.visible=false}
   const M=ALLMAPS.find(x=>x.name===name);
@@ -1846,21 +1992,24 @@ function enterDM(name){                                   // start meczu: tryb '
   return{boxes:oaza.boxes,bx:oaza.bx,bz:oaza.bz};
 }
 function dmRespawn(p,yaw,owned){
+  chowajTrupa();
   player.pos.set(+p[0],+p[1],+p[2]);player.vel.set(0,0,0);player.yaw=+yaw||0;player.pitch=0;
   Object.assign(player,{dead:false,slide:0,slideK:0,fatigue:0,ads:0,crouch:0,land:0});adsHeld=false;gun.firing=false;gun.trigger=false;cancelInspect(true);
   for(const w of inv){const s=WEAPON_STATS[w.id];w.mag=s.mag;w.reserve=s.reserve;w.inst.slideBack=0;w.inst.slideLocked=false;w.inst.cycle=0;w.inst.cycleT=null}
   // w ręce najlepsza broń z drabinki (po odrodzeniu: Glock), w drugim slocie pistolet
   const c=DMX.cfg,best=(owned||[PISTOL_ID]).slice().sort((a,b)=>((c&&c.weapons[b]?c.weapons[b].price:0)-(c&&c.weapons[a]?c.weapons[a].price:0)))[0]||PISTOL_ID;
-  equipNow(inv.findIndex(w=>w.id===best));prevW=inv.findIndex(w=>w.id===PISTOL_ID);
+  if(DMX.test)equipNow(curW);else{equipNow(inv.findIndex(w=>w.id===best));prevW=inv.findIndex(w=>w.id===PISTOL_ID)}   // serwer Test: zostaje broń, którą gracz miał w ręce
   gun.reloading=0;gun.autoReload=0;gun.switching=0;camInit=false;deathK=0;setHud();
 }
 const DMNET=createNet();
 DMX=createDM({THREE,scene,camera,renderer,player,me,net:DMNET,
-  makeBean,createWeapon,placeTP,HOLDER_PIVOT,poseLegs,leanTorso,keepRifleOut,poseArmsTo,solveArm,armR,armL,CROUCH_DROP,DIM,cfx:CFX,
+  skinId:()=>mojSkin,makeBean,createWeapon,placeTP,HOLDER_PIVOT,poseLegs,leanTorso,keepRifleOut,poseArmsTo,solveArm,armR,armL,CROUCH_DROP,DIM,cfx:CFX,
   WEAPON_IDS,WEAPON_STATS,PISTOL_ID,
   icons:()=>{if(!CSHUD.icons)CSHUD.icons=renderWeaponIcons();return CSHUD.icons},
   mapLabel:n=>i18n('mt.map')+': '+mapName(n).toUpperCase(),
   enter:enterDM,
+  solo:()=>{solo('test');setTimeout(()=>{if(MODE==='test'&&!lobby.active)banner(i18n('net.offline'),'#ff6a5c')},2600)},   // serwer nie odpowiada: Test tylko w tej karcie, z informacją
+  fallMe:padaTrup,
   respawn:dmRespawn,
   upgrade:id=>{const i=inv.findIndex(w=>w.id===id);if(i<0)return;const w=inv[i],s=WEAPON_STATS[id];   // zabójstwo: następna broń z drabinki, pełny magazynek, od razu w rękach
     w.mag=s.mag;w.reserve=s.reserve;w.inst.slideBack=0;w.inst.slideLocked=false;w.inst.cycle=0;w.inst.cycleT=null;
@@ -1879,14 +2028,15 @@ DMX=createDM({THREE,scene,camera,renderer,player,me,net:DMNET,
     wasted:()=>tone([[196,0,.5],[147,.35,.9]],'sawtooth',.07),spawn:()=>tone([[523,0,.1],[784,.08,.2]],'triangle',.1),go:()=>SFX.go(),end:()=>SFX.win(),podium:()=>SFX.win(),
     hurt:()=>sndClick(300,.08,.25),hurtHead:()=>sndClick(220,.12,.35)};if(F[n])try{F[n]()}catch(e){}},
   filter:f=>{renderer.domElement.style.transition='filter .8s ease';renderer.domElement.style.filter=f||''},
-  lock:()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();playing=true;$('overlay').style.display='none';try{const r=lockGame();if(r&&r.catch)r.catch(()=>{(pmI18n(),$('lockHint').hidden=false)})}catch(e){}renderer.domElement.focus({preventScroll:true})},
+  lock:()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();playing=true;$('overlay').style.display='none';try{const r=lockGame();if(r&&r.catch)r.catch(lockFail)}catch(e){}renderer.domElement.focus({preventScroll:true})},
   unlock:()=>{playing=false;gun.firing=false;adsHeld=false;$('lockHint').hidden=true;if(document.pointerLockElement)document.exitPointerLock()},
   pause:()=>{$('overlay').style.display='flex'},
   onAccount:a=>dispatchEvent(new CustomEvent('fasolka:account',{detail:a})),
   exit:msg=>{                                          // koniec Deathmatch (mecz, anulowana kolejka, błąd): z powrotem do lobby
     playing=false;gun.firing=false;player.dead=false;setHp(100);
     if(document.pointerLockElement)document.exitPointerLock();
-    if(MODE==='dm'){attachRifle(dmPrevView||'fps');setMode('range',null,true)}
+    chowajTrupa();
+    if(MODE==='dm'||MODE==='test'){attachRifle(dmPrevView||'fps');setMode('range',null,true)}
     toLobbyBg();lobby.show();
     dispatchEvent(new CustomEvent('fasolka:cancelled',{detail:msg?{message:msg}:{}}));
   },
@@ -1899,7 +2049,7 @@ function snapMap(M,ow=480,oh=300){
   const prevClimate=climates.save();climates.use(M.name);   // miniatura w klimacie tej mapy
   const sc=sun.shadow.camera,keep={near:scene.fog.near,far:scene.fog.far,sun:sun.position.clone(),tgt:sun.target.position.clone(),me:me.visible,ground:arenaGround.visible,
     sh:[sc.left,sc.right,sc.top,sc.bottom,sc.far],maps:ALLMAPS.map(X=>X.group?X.group.visible:false),arena:arenaMeshes.map(a=>a.visible),en:enemies.map(e=>e.root.visible),roof:M.roof?M.roof.visible:true};
-  for(const X of ALLMAPS)if(X.group)X.group.visible=X===M;
+  for(const X of ALLMAPS)if(X.group)X.group.visible=X.group===M.group;
   const mwa=M.group.matrixWorldAutoUpdate;M.group.matrixWorldAutoUpdate=true;
   for(const a of arenaMeshes)a.visible=false;arenaGround.visible=false;for(const e of enemies)e.root.visible=false;me.visible=false;if(M.roof)M.roof.visible=false;
   const v=M.view||{pos:[M.bx*1.15,Math.max(M.bx,M.bz)*1.05,M.bz*1.05],look:[0,0,0]};
@@ -1968,7 +2118,7 @@ function inspectProbe(){
   out.shoulderVisible=shVis;out.sl=+rifle.slideBack.toFixed(4);
   return out;
 }
-window.__game={get rece(){return receZ},setBot:v=>{BOT.on=!!v},THREE,renderer,climates,TEAM,slotList,match,MAPS,snapMap,playerHit,armJoints,bodyHit,inv,selectWeapon,get curW(){return curW},get rifle(){return rifle},solveArm,armR,armL,TP_HOLD,VM,me,poseArmsTo,makeBean,scene,keepRifleOut,placeTP,createWeapon,lobby,duel,setMode,player,gun,enemies,camera,setView:attachRifle,startPlay,start:()=>{playing=true;$('overlay').style.display='none'},fire:()=>{if(gun.mag>0&&gun.cd<=0&&gun.reloading<=0)fireShot()},reload:startReload,inspect:startInspect,inspectProbe,INSP,fpsArms:[fpsArmR,fpsArmL],viewModel,vmCam,WRIST,setAds:v=>adsHeld=v,keys};
+window.__game={get rece(){return receZ},CHWYT,RACK,setBot:v=>{BOT.on=!!v},THREE,renderer,climates,TEAM,slotList,match,MAPS,snapMap,playerHit,armJoints,bodyHit,inv,selectWeapon,get curW(){return curW},get rifle(){return rifle},solveArm,armR,armL,TP_HOLD,VM,me,poseArmsTo,makeBean,scene,keepRifleOut,placeTP,createWeapon,lobby,duel,setMode,player,gun,enemies,camera,setView:attachRifle,startPlay,start:()=>{playing=true;$('overlay').style.display='none'},fire:()=>{if(gun.mag>0&&gun.cd<=0&&gun.reloading<=0)fireShot()},reload:startReload,inspect:startInspect,inspectProbe,INSP,fpsArms:[fpsArmR,fpsArmL],viewModel,vmCam,WRIST,setAds:v=>adsHeld=v,keys};
 // ================= rozgrzewka: ekran wczytywania znika dopiero, gdy gra jest gotowa i nie przytnie =================
 // Pierwsze narysowanie materiału kompiluje jego shader na karcie graficznej – na słabszym komputerze setki ms na raz. Dawniej działo się to
 // już po zniknięciu ekranu wczytywania: w lobby (miniatury map, 10 map wczytywanych w tle), na wejściu do meczu (fasolka, broń z 1. osoby)
@@ -1986,7 +2136,7 @@ async function warmUp(){
   // zestaw rzeczy, których jeszcze nie ma w scenie: bronie w 3. osobie (bot, gracze Deathmatch), fasolka ze skinem, efekty strzału
   const kit=new THREE.Group(),WS_WARM=(WSKINS.find(s=>s.pat)||{}).id||'';
   for(const id of WEAPON_IDS)for(const ws of['',WS_WARM]){const w=createWeapon(id,{fx:false});placeTP(w);if(ws)applyWeaponSkin(w,ws);kit.add(w.group)}   // bronie przeciwników: bez skina i ze skinem (jeden program dla wszystkich skinów)
-  kit.add(makeBean());
+  kit.add(makeBean());for(const s of SKINY)renderer.initTexture(twarzSkina(s.id));   // twarze skinów od razu w pamięci karty, bez przycięcia przy wejściu gracza
   kit.add(new THREE.Mesh(tracerGeo,tracerMat),new THREE.Mesh(holeGeo,holeMat));for(const c of[0,0xff8a7a])kit.add(new THREE.Mesh(sparkGeo,sparkMatFor(c)));
   const compile=(root,cam,target)=>{try{return renderer.compileAsync(root,cam,target).catch(e=>console.warn('Shadery:',e))}catch(e){console.warn('Shadery:',e);return Promise.resolve()}};
   const isMap=o=>ALLMAPS.some(X=>X.group===o);
@@ -1994,7 +2144,7 @@ async function warmUp(){
   // kompilacja trwa dalej w tle na wątkach sterownika, a w tym czasie wczytują się kolejne mapy.
   function submitWorld(M){                                      // świat z jedną mapą (albo bez mapy: arena / Strzelnica) w jej klimacie
     const kids=scene.children,ck=camera.children,saved=climates.save();
-    scene.children=kids.filter(o=>!isMap(o)||(M&&o===M.group)).concat(kit);camera.children=ck.filter(o=>o!==viewModel);climates.use(M?M.name:null);
+    scene.children=kids.filter(o=>!isMap(o)||(M&&o===M.group)).concat(kit);camera.children=ck.filter(o=>o!==viewModel);climates.use(M?M.klimat||M.name:null);
     try{return compile(scene,camera)}finally{scene.children=kids;camera.children=ck;climates.restore(saved)}
   }
   function submitGun(){                                         // broń i ręce z 1. osoby: drugi przebieg (vmCam, warstwa 1) z „studiem” odbić; po jednej broni (jedno światło płomienia)

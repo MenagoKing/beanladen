@@ -5,25 +5,12 @@
 // Moduł nie zna WebSocketu ani bazy: serwer.mjs woła createBot / botMessage / botStep.
 import * as MECZ from './mecz.mjs';
 import * as DM from './dm.mjs';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const NICKS = ['Fasol', 'Bobik', 'Groszek', 'Bean', 'Kidney', 'Pinto', 'Edamame', 'Soja', 'Ciecierka', 'Jasiek', 'Bobo', 'Strączek', 'Fasolka', 'Mung', 'Lima',
   'Tito', 'Marco', 'Benny', 'Zero', 'Kowal', 'Szczur', 'Bandzior', 'Mrozik', 'Kaktus', 'Rambo', 'Szeryf', 'Lis', 'Wilk', 'Grizzly', 'Joker', 'Cobra', 'Viper',
   'Ghost', 'Bullet', 'Razor', 'Tank', 'Sniper', 'Hitman', 'Bandit', 'Outlaw', 'Maverick', 'Ace', 'Dex', 'Nitro', 'Turbo', 'Blaze', 'Rocky', 'Shadow'];
-// skiny botów: wybrane skiny BEANLADEN z kreatora skinów (skins.json obok gry, ten sam plik, który czyta lobby),
-// Nowy skin dla botów (BEANLADEN) dopisuje się do GTA_SKINS (id z kreatora). Plik czytany najwyżej raz na minutę.
-const SKINS_FILE = path.join(process.env.GAME_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), 'skins.json');
-const GTA_SKINS = ['moj-skin', 'nowy-skin', 'nowy-skin-2', 'nowy-skin-3', 'nowy-skin-4', 'nowy-skin-5', 'nowy-skin-6', 'nowy-skin-7', 'nowy-skin-8', 'ghost', 'trollface', 'chad', 'gigachad', 'wojak'];   // BEANLADEN: Pepe, Bean Jong Un, Putin, BeanLaden, Trump, Xi, SIUUUU, Spiderman, CJ, Ghost, trollface, chad, gigachad, wojak
-const GTA = new Set(GTA_SKINS), FALLBACK = GTA_SKINS;
-let gta = null, gtaT = 0;
-function gtaSkins() {
-  const now = Date.now(); if (gta && now - gtaT < 60000) return gta; gtaT = now;
-  try { const ids = JSON.parse(fs.readFileSync(SKINS_FILE, 'utf8')).filter((s) => s && s.id && s.tex && GTA.has(s.id)).map((s) => s.id); gta = ids.length ? ids : FALLBACK; }
-  catch { gta = gta || FALLBACK; }
-  return gta;
-}
+// skiny botów: te same, które gracz wybiera w lobby (zrodla/ziarek.js, SKINY)
+export const SKINY = ['ziarek', 'mietek', 'malinek'];
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -38,9 +25,9 @@ export function botNick(taken) {
   }
   return 'Gracz' + ((Math.random() * 9000 + 1000) | 0);
 }
-// skin dla nowego bota: najrzadziej używana w pokoju postać GTA (różne postacie zamiast kilku takich samych)
+// skin dla nowego bota: najrzadziej używany w pokoju (różne postacie zamiast kilku takich samych)
 export function botSkin(used = []) {
-  const list = gtaSkins(), n = new Map(list.map((id) => [id, 0])); for (const u of used) if (n.has(u)) n.set(u, n.get(u) + 1);
+  const list = SKINY, n = new Map(list.map((id) => [id, 0])); for (const u of used) if (n.has(u)) n.set(u, n.get(u) + 1);
   const min = Math.min(...n.values()), pool = list.filter((id) => n.get(id) === min);
   return pool[(Math.random() * pool.length) | 0];
 }
@@ -114,7 +101,7 @@ export function botStep(game, b, now, dt, send) {
   // ---- ruch ----
   let want, sp;
   if (tgt) {
-    const toT = angTo(tgt.x - p.x, tgt.z - p.z), pref = gun === 'spas12' ? 5 : gun === 'glock17' || gun === 'deagle' ? 14 : 18;
+    const toT = angTo(tgt.x - p.x, tgt.z - p.z), pref = gun === 'glock' || gun === 'usps' ? 14 : 18;
     b.strafeT -= dt; if (b.strafeT <= 0) { b.strafeT = rnd(0.5, 1.6); b.strafe = Math.random() < 0.5 ? -1 : 1; }
     const approach = clamp((dist - pref) / 8, -1, 1);                // >0: bliżej, <0: dalej
     want = toT + b.strafe * (Math.PI / 2) * (1 - Math.abs(approach) * 0.6) + (approach < 0 ? Math.PI * -approach * 0.5 * b.strafe : 0);
@@ -146,7 +133,7 @@ export function botStep(game, b, now, dt, send) {
   let aimYaw = b.dir, aimPitch = 0, aimDist = 0;
   if (tgt) {
     const st = MECZ.stateAt(tgt, now - 0.1);                        // tam, gdzie serwer cofnie przeciwnika przy sprawdzaniu trafienia
-    const hy = st.y + (b.aimHead ? 1.45 : 1.0) - MECZ.CROUCH_DROP * (st.cr || 0);
+    const hy = st.y + (b.aimHead ? 1.45 : 1.0) * MECZ.K - MECZ.CROUCH_DROP * (st.cr || 0);
     const dx = st.x - p.x, dz = st.z - p.z; aimDist = Math.hypot(dx, dz);
     aimYaw = angTo(dx, dz); aimPitch = Math.atan2(hy - eye, aimDist);
     const k = Math.exp(-dt * (1.2 + b.skill * 2.5)); b.err[0] *= k; b.err[1] *= k;   // błąd maleje, im dłużej celuje
@@ -176,7 +163,7 @@ export function botStep(game, b, now, dt, send) {
   if (!a || !CW) return;
   if (a.mag <= 0 && p.reloadW < 0) { if (a.res > 0) send({ t: 'rl' }); return; }
   if (!tgt && a.mag < CW.mag * 0.4 && a.res > 0 && p.reloadW < 0) { send({ t: 'rl' }); return; }
-  const range = curId === 'spas12' ? 24 : curId === 'glock17' || curId === 'deagle' ? 50 : 75;
+  const range = curId === 'glock' || curId === 'usps' ? 50 : 75;
   if (!tgt || now - b.seenAt < b.react || aimDist > range || now < b.nextShot || p.reloadW >= 0) return;
   if (Math.abs(wrap(aimYaw - b.yaw)) > 0.12 + 0.6 / Math.max(2, aimDist)) return;   // jeszcze się obraca
   const j = () => rnd(-b.jit, b.jit), yaw = b.yaw + j(), pitch = b.pitch + j();

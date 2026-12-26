@@ -7,6 +7,8 @@ import { buildBattlefield } from './battlefield.js';
 import { buildHangar } from './hangar.js';
 import { initLobbyUI, t as tr } from './lobby-ui.js';
 import CUSTOM_SKINS from './skins-data.js';
+import { SKINY, skinO } from './ziarek.js';
+import { zaplanujSpacer } from './spacer.js';
 
 const CSS = `
 #lb-ui{--bg:rgba(10,14,24,.72);--bg2:rgba(14,19,32,.97);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--tx:#eef1f7;--mut:#8e9ab0;
@@ -82,12 +84,37 @@ const CSS = `
 #lb-ui .lb-menu .danger{color:#ff8a8a}
 #lb-ui .lb-menu .danger svg{color:#ff8a8a}
 /* ---- tabliczka nad postacią ---- */
+/* wybór skina: panel po lewej, otwierany kliknięciem w postać */
+#lb-ui .lb-skins{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(max(14px,env(safe-area-inset-top)) + 60px);max-height:calc(100% - 100px);width:min(340px,calc(100vw - 32px));
+  pointer-events:auto;display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--bg);border:1px solid var(--line2);border-radius:16px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:lb-in .18s ease;z-index:2}
+#lb-ui .lb-skins[hidden]{display:none}
+#lb-ui .lb-skins h2{margin:0;font:700 24px/1 Rajdhani,Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#lb-ui .lb-skins .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow-y:auto;padding:3px}
+#lb-ui .lb-skin{cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:11px;padding:10px 4px 11px;background:rgba(255,255,255,.04);
+  display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .12s,border-color .12s,background .12s}
+#lb-ui .lb-skin:hover{transform:translateY(-2px);background:rgba(255,255,255,.09);border-color:var(--line2)}
+#lb-ui .lb-skin[aria-pressed="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:rgba(255,198,41,.1)}
+#lb-ui .lb-skin:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#lb-ui .lb-skin img{width:84px;height:126px;display:block;object-fit:contain}
+#lb-ui .lb-skin span{font:600 13px/1.1 Inter,sans-serif;text-align:center}
+#lb-ui .lb-skins .lb-btn{align-self:flex-start;width:auto;min-width:180px;padding:0 28px}
+#lb-ui .lb-plate em{position:absolute;top:calc(100% + 5px);left:50%;font:700 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.14em;color:#1a1200;background:var(--acc);
+  border-radius:4px;padding:4px 7px;opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s}
+#lb-ui .lb-plate.hov em{opacity:1;transform:translate(-50%,0)}
 #lb-ui .lb-plate{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:4px}
 #lb-ui .lb-plate>span{font:700 22px/1 Rajdhani,Oswald,sans-serif;letter-spacing:.05em;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #lb-ui .lb-plate small{font:700 9.5px/1 Inter,sans-serif;letter-spacing:.16em;color:#04220f;background:var(--ok);border-radius:4px;padding:3px 7px}
 /* READY: tyle samo zieleni nad i pod napisem – ramka liczona od wysokości wielkich liter, niezależnie od czcionki (gdzie przeglądarka to obsługuje) */
 @supports (text-box:trim-both cap alphabetic){#lb-ui .lb-plate small{text-box:trim-both cap alphabetic;padding:4px 7px 5px 7.5px}}
 #lb-ui.bean-hover{cursor:pointer}
+/* miejsca obok postaci (plus dodaje bota, klik w bota go usuwa): niewidoczny przycisk leży na kręgu z plusem narysowanym w scenie, napis pokazuje się po najechaniu (ten sam styl co podpowiedź o skinie) */
+#lb-ui .lb-add{position:absolute;left:0;top:0;padding:0;background:none;border:0;border-radius:14px;pointer-events:auto;cursor:pointer}
+#lb-ui .lb-add span{position:absolute;left:50%;bottom:calc(100% + 6px);font:700 9.5px/1 Inter,sans-serif;letter-spacing:.14em;color:#1a1200;background:var(--acc);white-space:nowrap;
+  border-radius:4px;padding:4px 7px;opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s;pointer-events:none}
+#lb-ui .lb-add:hover span,#lb-ui .lb-add:focus-visible span{opacity:1;transform:translate(-50%,0)}
+#lb-ui .lb-add:not(.zajete) span+span,#lb-ui .lb-add.zajete span:first-child{display:none}
+#lb-ui .lb-add:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* ---- panel gry (prawy dół) ---- */
 #lb-ui .lb-dock{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 32px))}
@@ -525,6 +552,7 @@ const CSS = `
   #lb-ui .lb-wchip{padding-right:12px}
   #lb-ui .lb-wbal small{display:none}
   #lb-ui .lb-top{gap:6px}
+  #lb-ui .lb-logo{font-size:clamp(15px,4.2vw,27px)}
   #lb-ui .lb-plate>span{font-size:18px}
   #lb-ui .lb-tiles{grid-template-columns:minmax(0,1fr);max-width:340px;padding:0 6px}
   #lb-ui .lb-picker{justify-content:flex-start;overflow-y:auto;padding-top:max(20px,env(safe-area-inset-top))}
@@ -596,7 +624,11 @@ const HTML = `
   <hr>
   <button type="button" role="menuitem" data-act="logout" class="danger">${IC.logout}<span data-i18n="menu.logout"></span></button>
 </nav>
-<div class="lb-plate" id="lb-plate"><span id="lb-plate-name"></span><small data-i18n="plate.ready"></small></div>
+<div class="lb-plate" id="lb-plate"><span id="lb-plate-name"></span><small data-i18n="plate.ready"></small><em data-i18n="plate.skin"></em></div>
+<button type="button" class="lb-add" hidden><span data-i18n="slot.add"></span><span data-i18n="slot.remove"></span></button>
+<button type="button" class="lb-add" hidden><span data-i18n="slot.add"></span><span data-i18n="slot.remove"></span></button>
+<button type="button" class="lb-add" hidden><span data-i18n="slot.add"></span><span data-i18n="slot.remove"></span></button>
+<button type="button" class="lb-add" hidden><span data-i18n="slot.add"></span><span data-i18n="slot.remove"></span></button>
 <div class="lb-dock">
   <div class="lb-card">
     <button class="lb-mode" id="lb-mode" type="button" aria-haspopup="dialog"><div class="lb-thumb" id="lb-mode-ic"></div>
@@ -619,6 +651,11 @@ const HTML = `
   <h2 data-i18n="picker.title"></h2>
   <div class="lb-tiles" id="lb-tiles"></div>
   <button class="lb-btn pri" id="lb-close" type="button" data-i18n="done"></button>
+</div>
+<div class="lb-skins" id="lb-skins" role="dialog" data-i18n-aria="skins.title" hidden>
+  <h2 data-i18n="skins.title"></h2>
+  <div class="grid" id="lb-skin-grid"></div>
+  <button class="lb-btn pri" id="lb-skin-close" type="button" data-i18n="done"></button>
 </div>
 <div class="lb-modal" id="lb-set" hidden><div class="lb-dlg lb-wide" role="dialog" aria-modal="true">
   <div class="lb-dh"><h3 data-i18n="set.title"></h3>${X_BTN}</div>
@@ -861,7 +898,7 @@ const DEFAULT_MODES = [
   { id: 'range', name: 'Strzelnica', desc: 'Solo · zestrzel czerwone fasolki', icon: 'range', tag: 'SOLO' },
   { id: '1v1', name: '1v1', desc: 'Mapa Oaza · bot · do 5 trafień', icon: 'duel', tag: '1 NA 1' },
   { id: 'dm', name: 'Deathmatch', desc: 'Za darmo · do 20 graczy · wchodzisz kiedy chcesz', icon: 'dm', tag: 'FFA' },
-  { id: 'test', name: 'Test', desc: 'Solo · bohater, który się nie rusza', icon: 'test', tag: 'SOLO' },
+  { id: 'test', name: 'Test', desc: 'Otwarty serwer · do 20 graczy · bez logowania', icon: 'test', tag: 'ONLINE' },
   // tryb „Z botem” schowany (kod trybu zostaje w grze); żeby go przywrócić, dopisz kafelek:
   // { id: 'bot', name: 'Z botem', desc: 'Trening 1 na 1 · bez stawki i serwera · do 3 wygranych rund', icon: 'bot', tag: 'BOT' },
 ];
@@ -869,7 +906,7 @@ const DEFAULT_MODES = [
 // deterministyczny generator losowy, żeby las wyglądał zawsze tak samo
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
-export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, modes = DEFAULT_MODES, weaponArt = null }) {
+export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, onSkin = () => {}, modes = DEFAULT_MODES, weaponArt = null, skinArt = null, nowyBot = null }) {
   const rnd = rng(7);
   const R = (a, b) => a + (b - a) * rnd();
 
@@ -929,10 +966,30 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   addEventListener('keydown', e => { if (e.key === 'Escape' && !picker.hidden) { closePicker(); e.stopPropagation(); } }, true);
   renderMode();
   const plateName = $('lb-plate-name'), plate = $('lb-plate');
+  // ---------- skiny: klik w postać otwiera panel ----------
+  const skinPanel = $('lb-skins'), skinGrid = $('lb-skin-grid');
+  let wybrany = SKINY[0].id;
+  const wybierzSkin = id => { const s = skinO(id); wybrany = s.id; for (const b of skinGrid.children) b.setAttribute('aria-pressed', String(b.dataset.skin === s.id)); onSkin(s.id); return s.id; };
+  for (const s of SKINY) {
+    const b = document.createElement('button'), i = document.createElement('img'), n = document.createElement('span');
+    b.type = 'button'; b.className = 'lb-skin'; b.dataset.skin = s.id; i.alt = ''; n.textContent = s.nazwa;
+    b.append(i, n); b.addEventListener('click', () => { store.set('bl-skin', wybierzSkin(s.id)); hopT = 0; }); skinGrid.append(b);
+  }
+  // zdjęcia postaci robi gra (raz, przy pierwszym otwarciu panelu)
+  let zdjecia = false;
+  const openSkins = () => {
+    skinPanel.hidden = false; closePicker(); if (zdjecia || !skinArt) return; zdjecia = true;
+    setTimeout(() => { const art = skinArt(); for (const b of skinGrid.children) if (art[b.dataset.skin]) b.querySelector('img').src = art[b.dataset.skin]; }, 30);
+  };
+  const closeSkins = () => { skinPanel.hidden = true; };
+  $('lb-skin-close').addEventListener('click', closeSkins);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !skinPanel.hidden) { closeSkins(); e.stopPropagation(); } }, true);
+  wybierzSkin(store.get('bl-skin'));
 
   // ---------- scena ----------
   const scene = new THREE.Scene();
   // ---------- mapa lobby: las (dzień), pole bitwy (zachód, okopy, czołgi), hangar albo zatoka (zatoka.js) ----------
+  const zielen = [];   // [instancje, wysokość]: trawa i kwiatki, przycinane przed plusem (przytnijTrawe)
   function buildForest(SUNSET) {
   const HORIZON = new THREE.Color(SUNSET ? 0xf4a46e : 0xcfe9ff);   // zachód słońca albo dzień
   scene.fog = new THREE.FogExp2(HORIZON, 0.0105);   // lekka mgła: przy postaci niewidoczna, gęstnieje z odległością
@@ -1214,7 +1271,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
       flowers.setMatrixAt(i, m.compose(p, q, sc)); flowers.setColorAt(i, col.set(petals[i % petals.length]));
     }
   }
-  blades.receiveShadow = true; scene.add(blades, flowers);
+  blades.receiveShadow = true; scene.add(blades, flowers); zielen.push([blades, .3], [flowers, .04]);
 
   // pyłki unoszące się w powietrzu
   const POLLEN = 140;
@@ -1273,20 +1330,41 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     x.lineWidth = 3; x.strokeStyle = 'rgba(120,240,255,.7)'; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.stroke();
     x.lineWidth = 8; for (let i = 0; i < 8; i++) { x.beginPath(); x.arc(128, 128, 107, i * Math.PI / 4, i * Math.PI / 4 + .45); x.stroke(); }
     const g = x.createRadialGradient(128, 128, 0, 128, 128, 96); g.addColorStop(0, 'rgba(90,220,255,.28)'); g.addColorStop(1, 'rgba(90,220,255,.05)'); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.fill();
+    // linie skanowania tylko wewnątrz okręgu: na całym obrazku wystawały za kółko jako obracający się kwadrat
+    x.beginPath(); x.arc(128, 128, 118, 0, 7); x.clip();
     x.fillStyle = 'rgba(160,250,255,.18)'; for (let y = 0; y < 256; y += 6) x.fillRect(0, y, 256, 2);                        // linie skanowania
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const ringM = new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .9, toneMapped: false });
   const ROZMIAR = 1.3;                      // postać w lobby jest większa niż w meczu (kamera zostaje w miejscu)
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; scene.add(ring);
+  // kółka leżą na wysokości podeszew: przy tak niskiej kamerze 4 cm wyżej wygląda jak ponad 20 cm głębiej i stopy wychodziły za brzeg.
+  // SRODEK_STOP: środek obu stóp względem środka postaci (zmierzony na siatce), o tyle postać jest cofnięta, żeby kółko było równo pod stopami
+  const ZIEMIA = .016, SRODEK_STOP = [.045, .095];
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = ZIEMIA; scene.add(ring);
   const beamTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(110,235,255,.45)'); g.addColorStop(1, 'rgba(110,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
     const t = new THREE.CanvasTexture(c); return t; })();
   const discM = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: .35, toneMapped: false });
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.52, .57, .5, 32, 1, true), discM); disc.position.y = .27; scene.add(disc);
 
+  // miejsca obok postaci: wolne ma plus, zajęte stojącego bota (na razie sam wygląd lobby, boty nie wchodzą do meczu). Wygląd miejsca: ciemniejszy krąg jak pod postacią, obracające się kreski i plus w środku, wszystko w jednym kolorze
+  const plamka = (rysuj) => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); rysuj(x);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; return m; };
+  const kragTlo = (x) => { x.fillStyle = 'rgba(120,235,255,.2)'; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(140,240,255,.8)'; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.stroke(); };
+  const kragKreski = (x) => { x.strokeStyle = 'rgba(150,242,255,.95)'; x.lineWidth = 8; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(128, 128, 120, i * Math.PI / 6, i * Math.PI / 6 + .32); x.stroke(); } };
+  // plus w środku kółka, w kolorze jego linii, z lekką poświatą. Rysunek wypełnia cały kwadrat, a kwadrat jest co klatkę dopasowywany do kamery (niżej, PLUS_D): kamera patrzy nisko i spłaszcza podłogę 1:6, więc zwykły leżący plus wychodził jako rozmyta kreska
+  const kragPlus = (x) => { x.shadowColor = 'rgba(110,235,255,.9)'; x.shadowBlur = 12; x.fillStyle = 'rgba(150,242,250,.94)'; for (let n = 0; n < 2; n++) { x.beginPath(); x.roundRect(103, 30, 50, 196, 16); x.roundRect(30, 103, 196, 50, 16); x.fill(); } };
+  const PLUS_D = .78, PLUS_SZER = 1.3;   // długość plusa w głąb (razem z poświatą) i ile razy jest na ekranie szerszy niż wyższy: trochę szerszy wygląda, jakby leżał w kółku
+  const miejsca = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([strona, rzad], i) => {   // rzad 0: tuż przy postaci, 1: następny w łuku; razem z graczem pięć miejsc jak w CryptoStrike
+     const g = new THREE.Group(), tlo = plamka(kragTlo), kreski = plamka(kragKreski), plus = plamka(kragPlus);
+    kreski.position.y = .004; plus.position.y = .006; g.add(tlo, kreski, plus); g.visible = false; g.position.y = ZIEMIA; scene.add(g);
+    return { strona, rzad, g, tlo, kreski, plus, k: 0, widac: 0, pelne: 0, bot: null, ok: false, el: ui.querySelectorAll('.lb-add')[i] }; });
+
   // fasolka
-  const holder = new THREE.Group(); holder.add(bean); scene.add(holder);
-  const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87 * ROZMIAR; hitProxy.scale.setScalar(ROZMIAR); holder.add(hitProxy); bean.scale.setScalar(ROZMIAR);
+  const holder = new THREE.Group(); bean.position.set(-SRODEK_STOP[0], 0, -SRODEK_STOP[1]); holder.add(bean); scene.add(holder);
+  const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87 * ROZMIAR; hitProxy.scale.setScalar(ROZMIAR); holder.add(hitProxy); bean.scale.setScalar(ROZMIAR * 1.5 / 1.62);   // postać ma w grze 1,62 m, a lobby było ustawiane pod 1,5 m: tu zostaje ta sama wielkość co dotąd
   let hopT = -1;
   // panel admina (wybór mapy lobby, statystyki) jest teraz osobny: admin.js, link z #admin – patrz lobby-ui.js
   bean.rotation.y = Math.PI;                 // model patrzy w -Z, kamera stoi na +Z
@@ -1294,15 +1372,79 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // ---------- kamera i sterowanie ----------
   const lookAt = new THREE.Vector3();
   let camZ = 5.4;
+  // poziom: ile dodatkowych miejsc musi zmieścić kadr. Każde kolejne płynnie poszerza widok; gdy jesteś sam, widok jest taki jak zawsze
+  const FOV_NA_OSOBE = 2.5; let poziom = 0, fovBaza = 30, oddal = 0, odjazd = 0;
+  // im więcej osób, tym szerszy kadr, kamera trochę dalej i patrzy niżej (nogi nad panelem gry). Przy samej postaci (o = 0) kadr jest taki jak zawsze
+  const NIZEJ = .3, wejscie = (o) => 1 - Math.exp(-1.8 * o);
+  function ustawKadr(k, o, x = 0, y = 1.2) { const g = wejscie(o); k.fov = fovBaza + o * FOV_NA_OSOBE; k.position.set(x, y, camZ + odjazd * g); k.lookAt(lookAt.x, lookAt.y - NIZEJ * g, lookAt.z); }
   function frameCamera() {
     camera.aspect = innerWidth / innerHeight;
     const portrait = camera.aspect < 0.8;
-    camera.fov = LOBBY_MAP === 'hangar' ? (portrait ? 44 : 36) : (portrait ? 42 : 30);
+    fovBaza = LOBBY_MAP === 'hangar' ? (portrait ? 44 : 36) : (portrait ? 42 : 30); camera.fov = fovBaza + oddal * FOV_NA_OSOBE;
     camZ = LOBBY_MAP === 'hangar' ? (portrait ? 6.9 : 6.1) : (portrait ? 7.1 : 6.9);
     lookAt.set(0, portrait ? 1.2 : 1.0, 0);
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', frameCamera); frameCamera();
+  // układ miejsc: taki, w którym mieści się ich najwięcej (nie pod panelem gry, nie za brzegiem ekranu, nie na kamieniach i krzakach), a z takich najluźniejszy i z najmniejszym odjazdem kamery.
+  // Wszyscy stoją w równych odstępach w lekkim łuku (LUK: o ile głębiej stoi sąsiad gracza, skrajni 4 razy tyle), gracz nie jest wysunięty przed resztę.
+  // Zależy tylko od okna, więc dodanie albo usunięcie bota nie przesuwa pozostałych
+  const LUK = .22, MR = .5, rog = new THREE.Vector3(), dok = ui.querySelector('.lb-dock'), kamery = [0, 1, 2, 3, 4].map(() => new THREE.PerspectiveCamera());
+  const przeszkody = [[-2.8, -2.2, .42], [3.4, -2.8, .6], [2.3, 1, .25], [-3.4, -3, .8], [4.2, -1.6, .8], [-2, -5.5, .8], [2.8, -6, .8]];   // [x, z, promień] z listy kamieni i krzaków wyżej
+  // źdźbła i kwiatki, które z kamery zasłaniałyby plus leżący w kółku, znikają (tylko te), reszta trawy zostaje
+  const trawa = zielen.map(([m, h]) => ({ m, h, wzor: m.instanceMatrix.array.slice() }));
+  function przytnijTrawe() {
+    const kz = camZ + odjazd;
+    for (const { m, h, wzor } of trawa) { const a = m.instanceMatrix.array; a.set(wzor);
+      for (let i = 0; i < m.count; i++) { const o = i * 16, x = wzor[o + 12], y = wzor[o + 13], z = wzor[o + 14];
+        const zaslania = miejsca.some((n) => { const p = n.g.position, k = przodem(p.x, p.z), c = Math.cos(k), s = Math.sin(k);
+          for (let j = 0; j <= 6; j++) { const u = 1.2 / (1.2 - y - h * j / 6), dx = x * u - p.x, dz = kz + (z - kz) * u - p.z; if (Math.abs(c * dx - s * dz) < .2 && Math.abs(s * dx + c * dz) < .42) return true; }
+          return false; });
+        if (zaslania) for (let j = 0; j < 12; j++) a[o + j] = 0; }
+      m.instanceMatrix.needsUpdate = true; }
+  }
+  function ulozMiejsca() {
+    const d = dok.getBoundingClientRect(), W = innerWidth, H = innerHeight, M = 10;
+    const px = (kam, x, z) => { rog.set(x, .05, z).project(kam); return [(rog.x * .5 + .5) * W, (-rog.y * .5 + .5) * H]; };
+    const wKadrze = (kam, x, z) => { const a = px(kam, x - MR, z), b = px(kam, x + MR, z), n = px(kam, x, z + MR);
+      return a[0] > M && b[0] < W - M && (b[0] < d.left - M || a[0] > d.right + M || n[1] < d.top - M); };
+    // miejsce nr i pokazuje się przy poziomie co najmniej i, więc musi być dobre od tego kadru aż do najszerszego
+    const wolne = ([x, z], i) => !przeszkody.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + MR) && wKadrze(kamery[i], x, z) && wKadrze(kamery[4], x, z);
+    let naj = null;
+    for (let od = 0; od <= 2.4; od += .1) { odjazd = od; kamery.forEach((k, i) => { k.aspect = camera.aspect; ustawKadr(k, i); k.updateProjectionMatrix(); k.updateMatrixWorld(); });
+      for (let x = 1.2; x >= .95; x -= .05) { const uklad = miejsca.map((m) => { const n = m.rzad + 1; return [m.strona * x * n, -LUK * n * n]; }), ok = uklad.map(wolne);
+        const ocena = ok.filter(Boolean).length * 100 + x * 4 - od * 2; if (!naj || ocena > naj.ocena) naj = { ocena, uklad, ok, od }; } }
+    odjazd = naj.od; miejsca.forEach((m, i) => { m.ok = naj.ok[i]; m.g.position.x = naj.uklad[i][0]; m.g.position.z = naj.uklad[i][1]; });
+    przytnijTrawe(); odswiezMiejsca();
+  }
+  // widać boty i jeden plus: na pierwszym wolnym miejscu
+  function odswiezMiejsca() {
+    const plusTu = miejsca.findIndex((m) => m.ok && !m.bot), ile = miejsca.filter((m) => m.bot).length, ostatni = miejsca.reduce((a, m, i) => m.bot ? i : a, 0);
+    poziom = Math.max(ile, ostatni, plusTu);
+    miejsca.forEach((m, i) => { const jest = m.ok && (m.bot || i === plusTu); if (jest && !m.g.visible) m.widac = m.k = 0; m.g.visible = jest; m.el.hidden = !jest; m.el.classList.toggle('zajete', !!m.bot); });
+  }
+  // plus: wchodzi bot w skinie, którego jest w lobby najmniej. Klik w bota: znika, a gdy za nim po tej samej stronie ktoś stoi, przechodzi na jego miejsce, żeby w środku nie zostawała luka
+  const przodem = (x, z) => Math.atan2(-x, camZ - z);
+  function idzDo(b, m) { const p = b.g.position, c = m.g.position; b.spacer = zaplanujSpacer({ x: p.x, z: p.z, yaw: b.g.rotation.y }, { x: c.x, z: c.z, yaw: przodem(c.x, c.z) }, b.bean.userData.stopy, b.bean.scale.x * .9, [b.bean.position.x, b.bean.position.z]); b.ts = -.1; }
+  const boty = [];   // {g, bean, skin, jest, rosnie, m: miejsce, skad: z którego miejsca idzie, spacer: plan przejścia, ts: jego czas, faza}
+  function przelaczBota(m) {
+    if (!nowyBot || m.bot && m.bot.rosnie < 1) return;
+    if (m.bot) {
+      m.bot.jest = false; m.bot = null;
+      const dalej = miejsca.find((n) => n.strona === m.strona && n.rzad > m.rzad && n.bot);
+      if (dalej) { const b = m.bot = dalej.bot; dalej.bot = null; b.m = m; b.skad = dalej; idzDo(b, m); }
+    } else {
+      const ile = (id) => (id === wybrany ? 1 : 0) + boty.filter((b) => b.jest && b.skin === id).length, skin = SKINY.map((s) => s.id).reduce((a, b) => ile(b) < ile(a) ? b : a);
+      let b = boty.find((b) => !b.jest && !b.rosnie);
+      if (b) b.bean.userData.skin(skin);
+      else { b = { g: new THREE.Group(), bean: nowyBot(skin), faza: 5 + boty.length * 7.3 }; b.bean.scale.setScalar(bean.scale.x); b.bean.rotation.y = Math.PI; b.bean.position.copy(bean.position); b.g.add(b.bean, blob.clone()); scene.add(b.g); boty.push(b); }
+      const wychodzi = boty.find((n) => n.spacer && n.jest && n.skad === m);                                  // ktoś dopiero schodzi z tego miejsca: nowy pojawia się, gdy jest już wolne
+      Object.assign(b, { skin, jest: true, rosnie: wychodzi ? -4 * Math.max(0, 1.5 - wychodzi.ts) : 0, m, spacer: null }); b.bean.userData.krok = null; m.bot = b;
+    }
+    odswiezMiejsca();
+  }
+  for (const m of miejsca) m.el.addEventListener('click', () => { if (active) przelaczBota(m); });
+  addEventListener('resize', ulozMiejsca); new ResizeObserver(ulozMiejsca).observe(dok); ulozMiejsca();
 
   const canvas = renderer.domElement;
   let active = true, dragging = false, lastX = 0, rotY = 0, rotVel = 0, mx = 0, my = 0, cmx = 0, cmy = 0;
@@ -1319,7 +1461,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     moved = Math.max(moved, Math.hypot(e.clientX - downX, e.clientY - downY));
     const dx = e.clientX - lastX; lastX = e.clientX; rotVel = dx * .012; rotY += rotVel;
   });
-  addEventListener('pointerup', e => { if (dragging && active && moved < 6 && e.target === canvas && overBean(e)) hopT = 0; dragging = false; });
+  addEventListener('pointerup', e => { if (dragging && active && moved < 6 && e.target === canvas && overBean(e)) { if (!(window.__fasolkaGate && window.__fasolkaGate())) openSkins(); hopT = 0; } dragging = false; });
   canvas.style.cursor = '';
   const syncCursor = () => { canvas.style.cursor = active && beanHover ? 'pointer' : ''; };
 
@@ -1337,6 +1479,9 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
 
   // ---------- pętla ----------
   const head = new THREE.Vector3();
+  // bryła głowy: jej środek wyznacza miejsce napisu z nickiem
+  const glowa = (bean.userData.hits || []).find((h) => h.userData.head), srodekGlowy = new THREE.Vector3();
+  if (glowa) { glowa.geometry.computeBoundingBox(); glowa.geometry.boundingBox.getCenter(srodekGlowy); }
   let t = 0;
   const state = { wave: 0, dragging: false };
   function update(dt) {
@@ -1345,27 +1490,52 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     holder.rotation.y = rotY;
     state.dragging = dragging;                    // state.wave zostaje 0: postać nie macha
     animate(bean, t, dt, state);
-    hoverK = THREE.MathUtils.damp(hoverK, beanHover ? 1 : 0, 10, dt); syncCursor();
+    hoverK = THREE.MathUtils.damp(hoverK, beanHover ? 1 : !skinPanel.hidden ? .35 : 0, 10, dt); syncCursor();
     bean.userData.mats.skin.userData.U.uRim.value = hoverK * (.75 + .25 * Math.sin(t * 6));   // poświata, gdy kursor jest na postaci
     ring.rotation.z = t * .6; ring.scale.setScalar(1 + hoverK * (.08 + .03 * Math.sin(t * 6)));
     ringM.opacity = (.55 + .45 * hoverK) * (.9 + .1 * Math.sin(t * 23) * Math.sin(t * 3.1)); discM.opacity = .25 + .3 * hoverK; disc.scale.set(1, 1 + hoverK * .6, 1); disc.position.y = .27 * (1 + hoverK * .6);
     if (hopT >= 0) { hopT += dt * 2.8; const k = Math.min(hopT, 1); holder.position.y = Math.sin(k * Math.PI) * .35; if (hopT >= 1) { hopT = -1; holder.position.y = 0; } }
 
     cmx = THREE.MathUtils.damp(cmx, mx, 2.5, dt); cmy = THREE.MathUtils.damp(cmy, my, 2.5, dt);
-    camera.position.set(cmx * .35, 1.2 - cmy * .1, camZ);
-    camera.lookAt(lookAt);
+    if (Math.abs(oddal - (poziom)) > .0005) { oddal = THREE.MathUtils.damp(oddal, poziom, 2.4, dt); camera.fov = fovBaza + oddal * FOV_NA_OSOBE; camera.updateProjectionMatrix(); }
+    ustawKadr(camera, oddal, cmx * .35, 1.2 - cmy * .1);
 
     envUpdate(t, dt);
 
     renderer.render(scene, camera);
 
+    // miejsca z plusem i boty; przycisk leży dokładnie na kręgu z plusem albo na całej postaci bota
+    for (const b of boty) { const { x, z } = b.m.g.position;
+      b.rosnie = b.jest ? Math.min(1, b.rosnie + dt * 4) : Math.max(0, b.rosnie - dt * 7); b.g.visible = b.m.ok && b.rosnie > 0; if (!b.g.visible) { if (!b.jest) b.spacer = b.bean.userData.krok = null; continue; }
+      b.g.scale.setScalar(Math.max(1 - Math.pow(1 - b.rosnie, 3), .001));
+      if (b.spacer) { b.ts += Math.min(dt, .05); const s = b.spacer.wChwili(Math.max(0, b.ts)); b.g.position.set(s.x, 0, s.z); b.g.rotation.y = s.yaw; b.bean.userData.krok = s.krok; if (b.ts >= b.spacer.T) b.spacer = b.bean.userData.krok = null; }
+      if (!b.spacer) { b.g.position.set(x, 0, z); b.g.rotation.y = przodem(x, z); }
+      animate(b.bean, t + b.faza, dt, state); b.bean.userData.mats.skin.userData.U.uRim.value = b.jest ? b.m.k * .75 : 0; }
+    for (const m of miejsca) { const { x, z } = m.g.position, i = miejsca.indexOf(m);
+      m.pelne = Math.max(0, Math.min(1, m.pelne + dt * (m.bot ? 4 : -7)));
+      if (!m.g.visible) continue;
+      m.widac = THREE.MathUtils.damp(m.widac, 1, 3, dt); m.k = THREE.MathUtils.damp(m.k, m.el.matches(':hover,:focus-visible') ? 1 : 0, 10, dt);
+      m.kreski.rotation.z = m.strona * t * .35; m.g.scale.setScalar(MR * 2 * (1 + m.k * .08));
+      m.plus.visible = m.pelne < 1;
+      m.tlo.material.opacity = m.kreski.material.opacity = (.7 + .3 * m.k) * m.widac; m.plus.material.opacity = (.86 + .08 * Math.sin(t * 2.2 + i) + .06 * m.k) * m.widac * (1 - m.pelne);
+      // plus: na ekranie równe ramiona (szerokość skrócona tak, jak kamera skraca głębię), kreska w głąb celuje w kamerę, żeby stał prosto także na skrajnych miejscach; do tego lekko pulsuje, rośnie pod myszką i wyrasta przy pojawieniu
+      { const dx = m.g.position.x - camera.position.x, dz = camera.position.z - m.g.position.z, wys = camera.position.y - ZIEMIA, skrot = wys / Math.hypot(dx, dz, wys);
+        const dl = PLUS_D * (1 + .05 * Math.sin(t * 2.2 + i) + .14 * m.k) * m.widac * (1.5 - .5 * m.widac) * (1 - m.pelne), pp = m.plus.geometry.attributes.position;
+        for (let j = 0; j < 4; j++) { const y = (j < 2 ? .5 : -.5) * dl; pp.setXY(j, (j % 2 ? .5 : -.5) * dl * skrot * PLUS_SZER + y * dx / dz, y); } pp.needsUpdate = true; }
+      const ekran = (a, b, y = ZIEMIA) => { head.set(a, y, b).project(camera); return [(head.x * .5 + .5) * innerWidth, (-head.y * .5 + .5) * innerHeight]; };
+      const R = m.bot ? .36 : MR, l = ekran(x - R, z), p = ekran(x + R, z), g = ekran(x, z, m.bot ? 1.5 * ROZMIAR + .04 : .2), n = ekran(x, z + MR);
+      m.el.style.width = p[0] - l[0] + 'px'; m.el.style.height = n[1] - g[1] + 'px'; m.el.style.transform = `translate(${l[0]}px,${g[1]}px)`; }
+
     // tabliczka z nickiem nad głową
-    head.set(0, 1.5 * ROZMIAR + .24, 0); holder.localToWorld(head); head.project(camera);
+    // w poziomie dokładnie nad głową (postać przenosi ciężar z nogi na nogę i się obraca), w pionie na stałej wysokości, żeby napis nie podskakiwał
+    head.set(0, 1.5 * ROZMIAR + .17, 0); holder.localToWorld(head);
+    if (glowa) { const y = head.y; glowa.updateWorldMatrix(true, false); glowa.localToWorld(head.copy(srodekGlowy)); head.y = y; }
+    head.project(camera);
     plate.style.transform = `translate(${(head.x * .5 + .5) * innerWidth}px,${(-head.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;
   }
 
   function show() { active = true; ui.classList.remove('lb-hidden'); uiApi.onShow(); }
-  function hide() { active = false; dragging = false; beanHover = false; picker.hidden = true; uiApi.closeAll(); canvas.style.cursor = ''; ui.classList.add('lb-hidden'); }
+  function hide() { active = false; dragging = false; beanHover = false; picker.hidden = true; skinPanel.hidden = true; uiApi.closeAll(); canvas.style.cursor = ''; ui.classList.add('lb-hidden'); }
 
-  return { scene, camera, update, show, hide, get active() { return active; }, get mode() { return mode.id; }, ui };
+  return { scene, camera, boty, update, show, hide, get active() { return active; }, get mode() { return mode.id; }, ui };
 }

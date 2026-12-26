@@ -23,131 +23,139 @@
 // Kotwice lewej dłoni w układzie broni: p = punkt na powierzchni, n = normalna na zewnątrz (dłoń leży o promień
 // rurki dalej), w = naturalny kierunek przedramienia (od dłoni do łokcia).
 export const ANCHORS = {
-  akm: {},                                                                      // choreografia AKM ma własne kotwice (magazynek, łoże)
-  m4a1: {                                                                       // spód szyn łoża przed chwytem przednim
-    guard:   { p: [0, .052, -.33],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardF:  { p: [0, .052, -.38],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardFF: { p: [0, .052, -.42],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
+  ak47: {
+    guard:   { p: [0, .041, -.38],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardR:  { p: [0, .0232, -.275],  n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardL:  { p: [-.021, .055, -.34], n: [-1, -.25, 0], w: [-.8, -.45, .35] },
+    magL:    { p: [-.014, -.045, -.152], n: [-1, 0, 0], w: [-.75, -.5, .45] },
+    magBase: { p: [0, -.165, -.205],  n: [0, -.8, -.6], w: [-.35, -.9, .25] },
+    magF:    { p: [0, -.115, -.222],  n: [0, -.3, -1],  w: [-.4, -.7, .6] },       // przód dolnego łuku magazynka
+    guardS:  { p: [-.012, .03, -.33], n: [-.6, -.8, 0], w: [-.6, -.7, .4] },        // spód łoża od lewej
+    chandle: { p: [.048, .092, -.075], n: [1, .2, 0],  w: [-.2, -.35, .9] },
   },
-  glock17: {},
-  deagle: {},
-  mp5k: {                                                                       // pionowy chwyt przedni i spód łoża
-    guard:   { p: [0, .03, -.215],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardF:  { p: [0, .03, -.222],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardFF: { p: [0, .066, -.25],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
+  m4a1s: {
+    guard:   { p: [0, .054, -.31],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardF:  { p: [0, .054, -.36],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardFF: { p: [0, .054, -.395],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardR:  { p: [0, .054, -.2],     n: [0, -1, 0],   w: [-.45, -.75, .5] },
+    guardL:  { p: [-.023, .08, -.3],  n: [-1, 0, 0],   w: [-.8, -.45, .35] },
+    supp:    { p: [0, .0565, -.6],    n: [0, -1, 0],   w: [-.35, -.85, .4] },
+    suppTop: { p: [0, .099, -.6],     n: [0, 1, 0],    w: [-.6, .35, .7] },
+    suppL:   { p: [-.021, .0775, -.6], n: [-1, 0, 0],  w: [-.85, -.35, .4] },
+    magL:    { p: [-.014, -.055, -.115], n: [-1, 0, 0], w: [-.75, -.5, .45] },
+    magBase: { p: [0, -.158, -.122],  n: [0, -1, -.15], w: [-.35, -.9, .25] },
+    chandle: { p: [0, .102, .118],    n: [0, 1, .3],   w: [-.4, .1, .9] },
   },
-  p90: {                                                                        // spód przodu korpusu przed osłoną spustu
-    guard:   { p: [0, .02, -.12],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardF:  { p: [0, .02, -.13],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardFF: { p: [0, .03, -.15],    n: [0, -1, 0],   w: [-.45, -.75, .5] },
+  glock: {
+    slideTop: { p: [0, .057, -.075],  n: [0, 1, 0],    w: [-.75, .25, .6] },
+    slideF:   { p: [0, .057, -.102],  n: [0, 1, 0],    w: [-.75, .25, .6] },
+    slideL:   { p: [-.013, .042, -.08], n: [-1, 0, 0], w: [-.85, -.1, .5] },
+    frameL:   { p: [-.012, .0, -.045], n: [-1, 0, 0],  w: [-.85, -.35, .4] },
+    magBase:  { p: [0, -.087, .03],   n: [0, -1, .2],  w: [-.4, -.85, .3] },
   },
-  spas12: {                                                                     // spód czółenka
-    guard:   { p: [0, .045, -.47],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardF:  { p: [0, .045, -.51],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
-    guardFF: { p: [0, .045, -.54],   n: [0, -1, 0],   w: [-.45, -.75, .5] },
+  usps: {
+    slideTop: { p: [0, .0597, -.07],  n: [0, 1, 0],    w: [-.75, .25, .6] },
+    slideF:   { p: [0, .0597, -.1],   n: [0, 1, 0],    w: [-.75, .25, .6] },
+    slideL:   { p: [-.0138, .044, -.08], n: [-1, 0, 0], w: [-.85, -.1, .5] },
+    frameL:   { p: [-.012, .0, -.045], n: [-1, 0, 0],  w: [-.85, -.35, .4] },
+    supp:     { p: [0, .026, -.24],   n: [0, -1, 0],   w: [-.4, -.85, .35] },
+    suppL:    { p: [-.0158, .0415, -.24], n: [-1, 0, 0], w: [-.85, -.35, .4] },
+    suppTop:  { p: [0, .057, -.24],   n: [0, 1, 0],    w: [-.6, .35, .7] },
+    magBase:  { p: [0, -.087, .03],   n: [0, -1, .2],  w: [-.4, -.85, .3] },
   },
 };
 
 // ---------------- choreografie ----------------
-// Rytm jak w CS: wyprzedzenie → pokazanie jednego boku (ruchome przytrzymanie, nigdy martwa pauza) → jeden szybki
-// obrót na drugi bok → przytrzymanie → powrót z lekkim przeregulowaniem. Prawa dłoń nigdy nie puszcza chwytu,
-// obrót idzie z nadgarstka (punkt obrotu blisko chwytu). Konwencja r: rx + = lufa w górę, ry + = lufa w lewo,
-// rz + = przechył przeciwnie do wskazówek zegara (góra broni w lewo).
+// Układ i tempo jak w CS:GO: pozy zmierzone na nagraniu z gry (gdzie na ekranie leży wylot, celownik, magazynek i kolba
+// w danej chwili) i przeliczone na p i r narzędziem ziarek-qa/ogladanie.js. Czas klatek jest o 0,055 s wcześniejszy
+// niż na nagraniu, bo tyle opóźnia sprężyna. Przedramiona same idą za dłońmi (rece-ziarek.js, nat).
+// Konwencja r: rx + = lufa w górę, ry + = lufa w lewo, rz + = góra broni w lewo.
 export const TIMELINES = {
-  // AKM: lewy bok położony płasko do kamery, lewa dłoń trzyma zakrzywiony magazynek; przewrót na prawy bok
-  // (okno wyrzutowe, rączka zamka), lewa dłoń wraca pod łoże; powrót z ciężkim osiadaniem.
-  akm: {
-    dur: 5.3,
-    spring: { w: 16, z: 0.8 },
-    anchors: {
-      magHold: { p: [0.01, -0.12, -0.228], n: [0.35, -0.4, -1], w: [0.5, -0.77, 0.39] },
-      guardSup: { p: [-0.012, 0.045, -0.4], n: [-0.6, -0.8, 0], w: [-0.9, -0.4, 0.2] },
-    },
+  // AK-47: obie dłonie cały czas na broni. Lewy bok (lufa w lewo, kolba w prawy dół), przewrót przez górę,
+  // lufa od siebie i magazynek w prawo, powrót z lekkim przeregulowaniem.
+  ak47: {
+    dur: 4.25,
+    spring: { w: 26, z: 0.85 },
     keys: [
-      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.15, L: "grip" },
-      { t: 0.3, p: [0.004, -0.014, 0.02], r: [-0.05, -0.02, 0.08], L: "grip" },
-      { t: 1, p: [-0.035, 0.04, -0.03], r: [0.2, 0.3, -1.05], L: "magHold", sh: [-0.035, 0.02, -0.05], lp: [-1, -0.7, 0.6], lwk: 0.5 },
-      { t: 1.95, p: [-0.04, 0.046, -0.025], r: [0.22, 0.34, -1.12], L: "magHold", sh: [-0.035, 0.02, -0.05], lp: [-1, -1, 0.35], lwk: 0.5 },
-      { t: 2.15, p: [-0.06, 0.022, 0.03], r: [0.26, 0.29, 0.05], L: "magHold", lp: [-0.7, -1, 0.3], sh: [-0.008, 0.004, -0.008] },
-      { t: 2.5, p: [-0.085, 0.016, 0.03], r: [0.33, 0.27, 1.2], L: "guardSup", lp: [-0.6, -1, 0.1], sh: [0, 0, 0] },
-      { t: 3.5, p: [-0.085, 0.03, 0.03], r: [0.3, 0.28, 1.2], L: "guardSup" },
-      { t: 3.95, p: [-0.045, 0.012, 0.03], r: [0.24, 0.24, 0.25], L: "guardSup" },
-      { t: 4.4, p: [-0.008, 0.002, 0.008], r: [0.02, 0.03, 0.03], L: "grip", lp: [-1, -0.9, 0] },
-      { t: 4.75, p: [0.002, -0.008, -0.004], r: [-0.03, -0.01, -0.05], L: "grip" },
-      { t: 5.3, p: [0, 0, 0], r: [0, 0, 0], L: "grip" },
+      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.15, L: 'grip' },
+      { t: 0.295, p: [-0.041, -0.042, -0.062], r: [0.064, 1.176, 0.065] },
+      { t: 0.645, p: [-0.074, 0.028, -0.011], r: [0.143, 1.196, 0.109] },
+      { t: 2.145, p: [-0.062, 0.027, -0.015], r: [0.155, 1.194, 0.116] },
+      { t: 2.51, p: [-0.045, -0.012, 0.1], r: [0.03, 0.93, 0.62] },
+      { t: 2.945, p: [-0.058, 0.01, 0.176], r: [0.127, 0.527, 1.299] },
+      { t: 3.245, p: [-0.061, 0.015, 0.192], r: [0.134, 0.548, 1.269] },
+      { t: 3.64, p: [-0.012, 0.004, 0.02], r: [0.03, 0.12, 0.12] },
+      { t: 3.84, p: [0.002, 0.003, 0], r: [0.012, 0.015, -0.05] },
+      { t: 4.25, p: [0, 0, 0], r: [0, 0, 0] },
     ],
-    events: [{ t: 0.25, s: "cloth" }, { t: 0.95, s: "grab" }, { t: 2.05, s: "cloth" }, { t: 2.5, s: "grab" }, { t: 3.75, s: "cloth" }, { t: 4.35, s: "grab" }],
+    events: [{ t: 0.12, s: 'cloth' }, { t: 2.35, s: 'cloth' }, { t: 2.85, s: 'grab' }, { t: 3.5, s: 'cloth' }, { t: 3.9, s: 'grab' }],
   },
-  // M4A1: przechył w lewo (prawy bok z oknem wyrzutowym do góry, lufa w lewy górny róg), szybkie przerzucenie
-  // w poprzek ekranu (lewy profil, lufa w lewo), uniesienie wzdłuż góry i łoża; powrót.
-  m4a1: {
-    dur: 5.6,
-    spring: { w: 15, z: 0.8 },
+  // M4A1-S: lewa dłoń puszcza i wychodzi z kadru, lewy bok na jednej ręce; przewrót na prawy bok z lewą dłonią
+  // pod łożem, lewa puszcza, broń wraca przez uniesienie i lewa obejmuje łoże.
+  m4a1s: {
+    dur: 4.95,
+    spring: { w: 26, z: 0.85 },
     keys: [
-      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.15, L: "grip" },
-      { t: 0.3, p: [0.004, -0.012, 0.01], r: [-0.05, 0.08, 0.16], L: "grip" },
-      { t: 0.95, p: [-0.055, 0.04, -0.02], r: [0.33, 0.5, 1.42], L: "guard", sh: [-0.06, 0.035, -0.08] },
-      { t: 1.38, p: [-0.07, 0.04, -0.02], r: [0.36, 0.54, 1.62], L: "guardF", sh: [-0.06, 0.035, -0.08] },
-      { t: 2, p: [-0.07, 0, -0.13], r: [0.12, 1.05, 0.14], L: "guardF", piv: 0.3, lp: [-1, -1.1, 0.3], lwk: 0.2, wk: 0.15, rp: [1, -1, 0.5], sh: [-0.06, 0.035, -0.08] },
-      { t: 2.75, p: [-0.068, 0.012, -0.14], r: [0.07, 1.1, 0.34], L: "guardF", lp: [-1, -1.1, 0.3], lwk: 0.2, wk: 0.15, rp: [1, -1, 0.5], sh: [-0.06, 0.035, -0.08] },
-      { t: 3.45, p: [-0.078, 0.004, -0.15], r: [0.15, 1.06, 0.22], L: "guardF", lp: [-1, -1.1, 0.3], lwk: 0.2, wk: 0.15, rp: [1, -1, 0.5], sh: [-0.06, 0.035, -0.08] },
-      { t: 4.3, p: [-0.07, 0.03, -0.05], r: [0.45, 0.78, 0.6], L: "guardFF", lp: [-1, -0.8, 0.5], lwk: 0.1, wk: 0.15, rp: [1, -1, 0.5], sh: [-0.06, 0.035, -0.08] },
-      { t: 4.55, p: [-0.068, 0.032, -0.05], r: [0.47, 0.76, 0.62], L: "guardFF", lp: [-1, -0.8, 0.5], lwk: 0.1, wk: 0.15, rp: [1, -1, 0.5], sh: [-0.06, 0.035, -0.08] },
-      { t: 5.12, p: [0.003, -0.008, -0.003], r: [-0.04, -0.01, -0.03], L: "grip", piv: 0.15 },
-      { t: 5.6, p: [0, 0, 0], r: [0, 0, 0], L: "grip" },
+      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.15, L: 'grip' },
+      { t: 0.345, p: [-0.052, 0.056, -0.004], r: [0.181, 0.563, 0.125], L: 'rest' },
+      { t: 0.895, p: [-0.092, 0.049, -0.048], r: [0.048, 0.864, -0.126], L: 'rest' },
+      { t: 2.795, p: [-0.091, 0.052, -0.049], r: [0.06, 0.892, -0.152], L: 'rest' },
+      { t: 3.225, p: [-0.121, 0.035, 0.072], r: [0.147, 0.89, 1.002], L: 'guard' },
+      { t: 3.365, p: [-0.128, 0.031, 0.102], r: [0.168, 0.889, 1.283], L: 'guard' },
+      { t: 3.645, p: [-0.127, 0.052, 0.114], r: [0.236, 0.761, 1.283], L: 'guard' },
+      { t: 3.975, p: [-0.114, 0.116, 0.117], r: [0.417, 0.486, 0.358], L: 'rest' },
+      { t: 4.21, p: [-0.045, 0.035, 0.05], r: [0.17, 0.28, 0.1], L: 'rest', lo: [0.08, 0.09, -0.05] },   // dłoń już w drodze do łoża
+      { t: 4.49, p: [0.002, -0.004, 0], r: [-0.02, 0.01, -0.03], L: 'grip' },
+      { t: 4.95, p: [0, 0, 0], r: [0, 0, 0], L: 'grip' },
     ],
-    events: [{ t: 0.25, s: "cloth" }, { t: 0.95, s: "grab" }, { t: 1.5, s: "cloth" }, { t: 2, s: "grab" }, { t: 3.6, s: "cloth" }, { t: 5, s: "grab" }],
+    events: [{ t: 0.12, s: 'cloth' }, { t: 2.95, s: 'cloth' }, { t: 3.25, s: 'grab' }, { t: 3.8, s: 'cloth' }, { t: 4.5, s: 'grab' }],
   },
-  // Glock-17: lewa dłoń puszcza i wychodzi z kadru; zamach do środka przez celownik (lewy bok), przewrót
-  // przedramieniem dłonią w dół (prawy bok z oknem wyrzutowym do góry), powrót i ponowne objęcie chwytu.
-  glock17: {
-    dur: 4.5,
-    spring: { w: 20, z: 0.8 },
+  // Glock-18: lewa dłoń wychodzi z kadru; lewy bok, zamek w poziom, przewrót dłonią w dół i pistolet lufą w górę
+  // prawym bokiem do oczu; powrót i ponowne objęcie chwytu.
+  glock: {
+    dur: 6.45,
+    spring: { w: 26, z: 0.85 },
     keys: [
-      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.05, L: "grip", pvy: 0.3 },
-      { t: 0.32, p: [0.004, -0.022, 0], r: [-0.09, -0.03, 0.03], L: "rest", lo: [0.03, 0.08, 0], rp: [1.1, -1.3, 0.1] },
-      { t: 0.95, p: [-0.065, 0.005, 0.02], r: [0.17, 1.2, 0.3], L: "rest", rp: [1.1, -1.3, 0.1], wk: 0.2 },
-      { t: 1.75, p: [-0.07, 0.01, 0.022], r: [0.22, 1.27, 0.32], L: "rest", wk: 0.3 },
-      { t: 2.05, p: [-0.03, 0.005, 0.03], r: [0.4, 0.7, 1], L: "rest", rp: [1.2, -1.1, 0.4], wk: 0.3 },
-      { t: 2.35, p: [-0.05, 0, 0.04], r: [0.48, 0.38, 1.95], L: "rest", rp: [1.2, -1, 0.5], wk: 0.3 },
-      { t: 3.15, p: [-0.052, 0.004, 0.04], r: [0.6, 0.42, 2.12], L: "rest", lo: [0.02, 0.04, 0], rp: [1.2, -1, 0.5], wk: 0.3 },
-      { t: 3.5, p: [-0.03, 0.014, 0.03], r: [0.35, 0.3, 1.2], L: "rest", lo: [0.02, 0, 0], rp: [1.1, -1.1, 0.3], wk: 0.3 },
-      { t: 3.8, p: [0.002, -0.006, 0], r: [0.01, 0.02, 0.03], L: "grip", rp: [1, -1.3, 0.1], lwk: 0.6 },
-      { t: 4.08, p: [0.003, -0.012, -0.003], r: [-0.03, -0.01, -0.07], L: "grip" },
-      { t: 4.5, p: [0, 0, 0], r: [0, 0, 0], L: "grip" },
+      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.05, pvy: 0.3, L: 'grip' },
+      { t: 0.245, p: [0.046, 0.07, 0.039], r: [0.173, 0.796, -0.014], L: 'rest' },
+      { t: 0.445, p: [0.071, 0.108, 0.06], r: [0.267, 1.229, -0.022], L: 'rest' },
+      { t: 0.795, p: [0.092, 0.109, 0.05], r: [0.395, 1.319, -0.108], L: 'rest' },
+      { t: 1.395, p: [0.075, 0.071, 0.047], r: [0.345, 1.273, -0.009], L: 'rest' },
+      { t: 3.445, p: [0.078, 0.067, 0.041], r: [0.333, 1.253, 0.024], L: 'rest' },
+      { t: 4.045, p: [0.025, 0.105, 0.093], r: [0.075, 1.428, -0.034], L: 'rest' },
+      { t: 4.445, p: [-0.025, 0.11, 0.163], r: [0.002, 0.701, 1.117], L: 'rest' },
+      { t: 4.845, p: [0.018, 0.131, 0.142], r: [0.595, 0.532, 1.688], L: 'rest' },
+      { t: 5.245, p: [0.058, 0.136, 0.153], r: [0.865, 0.554, 1.797], L: 'rest' },
+      { t: 5.565, p: [0.068, 0.146, 0.149], r: [0.939, 0.608, 1.831], L: 'rest' },
+      { t: 5.79, p: [0.035, 0.07, 0.09], r: [0.55, 0.3, 0.9], L: 'rest' },
+      { t: 6.08, p: [0.002, -0.006, 0], r: [-0.02, 0.01, 0.02], L: 'grip' },
+      { t: 6.45, p: [0, 0, 0], r: [0, 0, 0], L: 'grip' },
     ],
-    events: [{ t: 0.2, s: "cloth" }, { t: 1.8, s: "cloth" }, { t: 3.78, s: "grab" }],
+    events: [{ t: 0.1, s: 'cloth' }, { t: 3.9, s: 'cloth' }, { t: 4.6, s: 'cloth' }, { t: 6.08, s: 'grab' }],
   },
-  // Desert Eagle: lewa dłoń wychodzi z kadru; lewy profil (pistolet poziomo w poprzek ekranu), przewrót
-  // dłonią w dół (prawy bok, lufa w lewy górny róg), powrót i ponowne objęcie chwytu.
-  deagle: {
-    dur: 5.3,
-    spring: { w: 20, z: 0.8 },
+  // USP-S: lewa dłoń wychodzi z kadru; lewy bok wysoko z prawej, tłumik w lewą górę; przewrót dłonią w dół
+  // (tłumik do góry, prawy bok), powrót przez widok od tyłu i ponowne objęcie chwytu.
+  usps: {
+    dur: 6.6,
+    spring: { w: 26, z: 0.85 },
     keys: [
-      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.05, L: "grip", pvy: 0.35 },
-      { t: 0.1, p: [0, -0.01, 0], r: [-0.035, 0, 0], L: "grip" },
-      { t: 0.45, p: [-0.02, 0.025, 0], r: [0.02, 0.26, -0.05], L: "rest", lo: [0.04, 0.1, 0] },
-      { t: 1.05, p: [0, 0, 0.025], r: [-0.09, 1.23, -0.26], L: "rest", rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 1.4, p: [0.004, 0.006, 0.02], r: [-0.12, 1.26, -0.2], L: "rest", rp: [1, -1, 0.5], wk: 0.25 },
-      { t: 1.75, p: [-0.002, 0, 0.025], r: [-0.07, 1.32, -0.24], L: "rest", rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 1.83, p: [-0.011, 0, 0.025], r: [-0.1, 1.31, -0.33], L: "rest", rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 2.5, p: [0.025, -0.01, -0.01], r: [0.44, 0.61, 2.09], L: "rest", rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 2.62, p: [0.025, -0.01, -0.01], r: [0.45, 0.6, 1.99], L: "rest", rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 3.5, p: [0.023, -0.01, -0.01], r: [0.52, 0.64, 2.17], L: "rest", lo: [0.03, 0.12, 0], rp: [1.3, -1, 0.6], wk: 0.15 },
-      { t: 3.95, p: [0.015, -0.015, -0.008], r: [0.25, 0.3, 1], L: "rest", lo: [0.03, 0.1, 0], rp: [1.2, -1, 0.4], wk: 0.2 },
-      { t: 4.4, p: [0.006, -0.012, -0.004], r: [-0.05, 0.01, 0.02], L: "grip", lp: [-1.1, -1, 0.1] },
-      { t: 4.65, p: [-0.002, 0.004, 0.002], r: [0.02, 0, -0.01], L: "grip" },
-      { t: 5.3, p: [0, 0, 0], r: [0, 0, 0], L: "grip" },
+      { t: 0, p: [0, 0, 0], r: [0, 0, 0], piv: 0.05, pvy: 0.35, L: 'grip' },
+      { t: 0.295, p: [0.083, 0.093, -0.032], r: [0.321, 0.828, -0.182], L: 'rest' },
+      { t: 0.695, p: [0.122, 0.141, 0.037], r: [0.468, 1.254, -0.434], L: 'rest' },
+      { t: 1.295, p: [0.151, 0.111, -0.005], r: [0.498, 1.167, -0.445], L: 'rest' },
+      { t: 3.045, p: [0.151, 0.11, -0.002], r: [0.496, 1.13, -0.477], L: 'rest' },
+      { t: 3.895, p: [0.184, 0.13, -0.033], r: [0.357, 1.162, -0.525], L: 'rest' },
+      { t: 4.295, p: [0.209, 0.14, -0.05], r: [0.287, 1.265, -0.632], L: 'rest' },
+      { t: 4.695, p: [0.099, 0.077, 0.025], r: [0.56, 0.346, 1.704], L: 'rest' },
+      { t: 5.095, p: [0.095, 0.066, 0.023], r: [0.896, 0.251, 1.592], L: 'rest' },
+      { t: 5.495, p: [0.063, 0.081, 0.095], r: [0.497, -0.163, 0.136], L: 'rest' },
+      { t: 5.84, p: [0.04, 0.07, 0.1], r: [0.38, 0.05, 0.05], L: 'rest' },
+      { t: 6.19, p: [0.002, -0.006, 0], r: [-0.02, 0.01, 0.02], L: 'grip' },
+      { t: 6.6, p: [0, 0, 0], r: [0, 0, 0], L: 'grip' },
     ],
-    events: [{ t: 0.25, s: "cloth" }, { t: 1.9, s: "cloth" }, { t: 4.32, s: "grab" }],
+    events: [{ t: 0.1, s: 'cloth' }, { t: 3.6, s: 'cloth' }, { t: 4.5, s: 'cloth' }, { t: 5.4, s: 'cloth' }, { t: 6.18, s: 'grab' }],
   },
 };
-// MP5K i SPAS-12: ten sam rytm co M4A1, lewa dłoń na kotwicach guard* danej broni (chwyt przedni / czółenko)
-TIMELINES.mp5k = { ...TIMELINES.m4a1 };
-TIMELINES.p90 = { ...TIMELINES.m4a1 };
-TIMELINES.akmgold = TIMELINES.akm;                                               // złoty AKM: ten sam model co AKM
-ANCHORS.akmgold = ANCHORS.akm;
-TIMELINES.spas12 = { ...TIMELINES.m4a1, spring: { w: 13, z: 0.82 } };          // cięższa: wolniejsza sprężyna
 
 // ---------------- interpolacja ----------------
 const CH_VEC = ['p', 'r', 'sh'], CH_NUM = ['piv', 'pvy', 'sl', 'mg', 'wk', 'lwk'], CH_OPT = ['rp', 'lp'];
@@ -253,7 +261,10 @@ export function evalLeft(tl, t, resolve, outP, outW) {
   const Am = resolve(K[ia], ia), Bp = resolve(K[ib], ib);
   // Hermite po pozycjach rozwiązanych kotwic (tangenty z sąsiednich klatek)
   const h = K[i + 1].t - K[i].t;
-  const tan = (P, N, tP, tN, cur) => (cur <= 0 || cur >= K.length - 1) ? 0 : (N - P) / Math.max(1e-6, tN - tP) * TENSION * h;
+  // dłoń, która przed klatką albo po niej leży na tej samej kotwicy, dochodzi do niej i rusza z niej z zerową prędkością –
+  // inaczej tangens z dalekiej sąsiedniej kotwicy przeciągał ją kilka centymetrów po broni i dopiero cofał (np. po złapaniu łoża na końcu)
+  const stoi = (x, y) => K[x].L === K[y].L && K[x].lo[0] === K[y].lo[0] && K[x].lo[1] === K[y].lo[1] && K[x].lo[2] === K[y].lo[2];
+  const tan = (P, N, tP, tN, cur) => (cur <= 0 || cur >= K.length - 1 || stoi(cur - 1, cur) || stoi(cur, cur + 1)) ? 0 : (N - P) / Math.max(1e-6, tN - tP) * TENSION * h;
   const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
   for (let j = 0; j < 3; j++) {
     const m0 = tan(Am.p[j], B.p[j], K[ia].t, K[i + 1].t, i), m1 = tan(A.p[j], Bp.p[j], K[i].t, K[ib].t, i + 1);

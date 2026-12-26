@@ -310,7 +310,7 @@ const DM_WCOLS = [['name', 'Nazwa'], ['price', 'Cena $'], ['dmg', 'Obr.'], ['hea
 const getP = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setP = (o, p, v) => { const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
 // Arsenał: mint tokenu, nazwa, sieć, co ile sprawdzać saldo, progi broni i skinów z kreatora (serwer: serwer/arsenal.mjs)
-const ARS_NAMES = { deagle: 'Desert Eagle', mp5k: 'MP5K', spas12: 'SPAS-12', akm: 'AKM', m4a1: 'M4A1' };
+const ARS_NAMES = { usps: 'USP-S', ak47: 'AK-47', m4a1s: 'M4A1-S' };
 function mountArsenal($) {
   const box = $('fa-ars'), msg = $('fa-ars-msg'); let cfg = null, info = null, skinList = [];   // skinList: skiny z kreatora (skins.json) – mają progi
   function render() {
@@ -323,7 +323,7 @@ function mountArsenal($) {
         <label class="fa-dmf"><span>Sieć tokenu</span><select class="fa-q" id="fa-ars-net">${['mainnet-beta', 'devnet', 'testnet'].map((n) => `<option ${cfg.network === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="fa-dmf"><span>Sprawdzanie salda co (s)</span><input class="fa-q" type="number" min="30" max="3600" step="10" id="fa-ars-ref" value="${cfg.refresh}"></label>
       </div>
-      <h4>Progi broni – ${tok ? 'ile tokenów' : 'ile SOL'} gracz musi mieć (nic się nie pobiera; Glock-17 zawsze za darmo, 0 = broń dla każdego)</h4>
+      <h4>Progi broni – ${tok ? 'ile tokenów' : 'ile SOL'} gracz musi mieć (nic się nie pobiera; Glock-18 zawsze za darmo, 0 = broń dla każdego)</h4>
       <div class="fa-dmg">${info.guns.map((g) => `<label class="fa-dmf"><span>${esc(ARS_NAMES[g] || g)}</span><input class="fa-q" type="number" min="0" step="any" data-need="${g}" value="${cfg.need[g]}"></label>`).join('')}</div>
       <h4>Skiny broni – ${tok ? 'ile tokenów' : 'ile SOL'} gracz musi mieć (zwykłe zawsze za darmo; serwer sprawdza próg przy wejściu do meczu)</h4>
       <div class="fa-dmg"><label class="fa-dmf"><span>Średnie (tygrys, karbon, neon, chrom…) od</span><input class="fa-q" type="number" min="0" step="any" id="fa-ars-wsm" value="${(cfg.wskin || {}).mid ?? 5000000}"></label>
@@ -450,7 +450,7 @@ function mountDeathmatch($) {
         <button class="fa-btn sm" type="button" id="fa-dm-addtier">+ Poziom</button></div>`
       + `<h4>Bronie (pistolet zawsze za darmo na start)</h4><div class="fa-tw"><table class="fa-dmw"><thead><tr><th>Broń</th>${DM_WCOLS.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>`
       + guns.map((g) => `<tr><td><b>${esc(g)}</b></td>${DM_WCOLS.map(([k]) => k === 'auto' ? `<td><input type="checkbox" data-w="${g}" data-k="auto" ${cfg.weapons[g].auto ? 'checked' : ''}></td>`
-        : `<td><input class="fa-q" ${k === 'name' ? '' : 'type="number" step="any"'} data-w="${g}" data-k="${k}" value="${esc(getP(cfg.weapons[g], k))}" ${k === 'price' && g === 'glock17' ? 'disabled' : ''}></td>`).join('')}</tr>`).join('')
+        : `<td><input class="fa-q" ${k === 'name' ? '' : 'type="number" step="any"'} data-w="${g}" data-k="${k}" value="${esc(getP(cfg.weapons[g], k))}" ${k === 'price' && g === 'glock' ? 'disabled' : ''}></td>`).join('')}</tr>`).join('')
       + `</tbody></table></div>`;
     box.querySelectorAll('[data-deltier]').forEach((b) => b.addEventListener('click', () => { collect(); cfg.tiers.splice(+b.dataset.deltier, 1); render(); }));
     $('fa-dm-addtier').addEventListener('click', () => { collect(); cfg.tiers.push({ id: 'tier' + (cfg.tiers.length + 1), name: 'Nowy', entry: 10 }); render(); });
@@ -647,7 +647,7 @@ function buildDashboard(db, close) {
       <div class="fa-row"><button class="fa-btn pri" type="button" id="fa-dm-save">Zapisz ustawienia</button><button class="fa-btn" type="button" id="fa-dm-reset">Przywróć domyślne</button><span class="fa-msg" id="fa-dm-msg"></span></div>
       <h4>Ostatnie mecze Deathmatch</h4><ul class="fa-list" id="fa-dm-recent"><li class="fa-empty">—</li></ul></section>
     <section class="fa-card" id="fa-ars-card"><div class="fa-ch"><h3>Ekwipunek – bronie za trzymanie SOL / tokenu</h3><small id="fa-ars-sum"></small></div>
-      <p class="fa-msg" style="margin:0 0 12px">Włączony: w 1v1 i Deathmatch gracz poniżej progu ma tylko pistolet (Glock-17). Każda broń ma próg – ile gracz musi mieć: saldo SOL w grze
+      <p class="fa-msg" style="margin:0 0 12px">Włączony: w 1v1 i Deathmatch gracz poniżej progu ma tylko pistolet (Glock-18). Każda broń ma próg – ile gracz musi mieć: saldo SOL w grze
         (stawka zamrożona na mecz też się liczy) albo token na adresie depozytu. Nic się nie pobiera. Bronie serwer ustala na starcie meczu. Z botem i Strzelnica – bez zmian.</p>
       <div id="fa-ars"><p class="fa-empty">Ładowanie…</p></div>
       <div class="fa-row"><button class="fa-btn pri" type="button" id="fa-ars-save">Zapisz Ekwipunek</button><button class="fa-btn" type="button" id="fa-ars-reset">Przywróć domyślne</button><span class="fa-msg" id="fa-ars-msg"></span></div></section>

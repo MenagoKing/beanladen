@@ -12,7 +12,7 @@ const ICON = {
   coin: `<svg ${SV}><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>`,
   fair: `<svg ${SV}><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>`,
 };
-const GUN = { deagle: 'Desert Eagle', mp5k: 'MP5K', spas12: 'SPAS-12', akm: 'AKM', m4a1: 'M4A1' };
+const GUN = { usps: 'USP-S', ak47: 'AK-47', m4a1s: 'M4A1-S' };
 
 const T = {
   pl: { skip: 'Pomiń', back: 'Wstecz', next: 'Dalej', go: 'Gramy!', menu: 'Jak grać', step: '{i} / {n}',

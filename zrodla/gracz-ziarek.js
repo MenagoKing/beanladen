@@ -1,40 +1,43 @@
 // Ziarek w rękach gracza (mapa Test): chód, bieg, kucanie i skok z klipów animacji, trzymanie broni liczone w kodzie.
 import * as THREE from 'three';
 import { createZiarek } from './ziarek.js';
+import { rozlozSkret } from './bohater.js';
 import { META, DANE } from './ziarek-anim.js';
+import { ulozDlon } from './chwyt.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { lerp, clamp } = THREE.MathUtils;
 // miejsce chwytu broni względem środka barków (metry gry) i skala broni
-const CHWYT = { rifle: { p: V(0.115, -0.085, -0.17), s: 0.75 }, pistol: { p: V(0.03, -0.06, -0.31), s: 1 } };
-const ZGIECIE = { index: [-0.75, -0.95, -0.6], middle: [-0.85, -1.0, -0.6], ring: [-0.9, -1.0, -0.6], pinky: [-0.95, -1.0, -0.6] };
+const CHWYT = { rifle: { p: V(0.115, -0.085, -0.17), s: 0.75 }, pistol: { p: V(0.03, -0.06, -0.33), s: 1 / 0.96 } };   // skala pistoletu: ta sama wielkość dłoni względem broni co w widoku z oczu
 
 const AN = new Int16Array(Uint8Array.from(atob(DANE), (ch) => ch.charCodeAt(0)).buffer);   // klatki klipów: wspólne dla wszystkich postaci
-export const createPlayerHero = async () => zbudujGracza(await createZiarek());
+export const createPlayerHero = async (skin) => zbudujGracza(await createZiarek({ skin }));
 // H = Ziarek z ziarek.js; dopisuje mu H.holder i H.pose
 export function zbudujGracza(H) {
   const B = H.bones, tilt = H.root.children[0], holder = new THREE.Group(), pel0 = B.pelvis.position.y, pelx = B.pelvis.position.x, pelz = B.pelvis.position.z; tilt.add(holder);
+  const ZASIEG = (B.lowerarm_r.position.length() + B.hand_r.position.length()) * 0.9 * 0.975;
   const L1 = B.calf_r.position.length(), L2 = B.foot_r.position.length();
   const q = new THREE.Quaternion(), qp = new THREE.Quaternion(), M = new THREE.Matrix4(), M0 = new THREE.Matrix4(), a = V(), b = V(), c = V(), d = V(), e = V(), n = V();
   H.rest(); for (const k in B) B[k].rotation.set(0, 0, 0); H.root.updateWorldMatrix(true, true);
-  // spoczynkowy układ dłoni: palce, wnętrze dłoni, bok
-  const rece = [['_r', 1], ['_l', -1]].map(([s, k]) => ({ s, k, cl: B['clavicle' + s], up: B['upperarm' + s], lo: B['lowerarm' + s], ha: B['hand' + s], F: V(0.72 * k, -0.694, 0).normalize(), P: V(-0.694 * k, -0.72, 0).normalize() }));
-  const wrist = V(), bark = V();
+  const rece = [['_r', 1], ['_l', -1]].map(([s, k]) => ({ s, k, cl: B['clavicle' + s], up: B['upperarm' + s], lo: B['lowerarm' + s], ha: B['hand' + s] }));
+  const wrist = V(), bark = V(), hq = new THREE.Quaternion(), oś = V(), celD = V();
   const celuj = (bone, dir) => { bone.parent.getWorldQuaternion(qp).invert(); bone.quaternion.setFromUnitVectors(e.copy(bone.userData.oś), n.copy(dir).applyQuaternion(qp).normalize()); bone.updateWorldMatrix(false, true); };
   for (const r of rece) { r.up.userData.oś = r.lo.position.clone().normalize(); r.lo.userData.oś = r.ha.position.clone().normalize(); }
   for (const s of ['_r', '_l']) { B['thigh' + s].userData.oś = B['calf' + s].position.clone().normalize(); B['calf' + s].userData.oś = B['foot' + s].position.clone().normalize(); }
-  const baza = (m, F, P) => { const Z = new THREE.Vector3().crossVectors(F, P); return m.makeBasis(F, P, Z); };
-  // ręka: łokieć z trójkąta (bark, łokieć, nadgarstek), dłoń ustawiona do broni
-  function reka(r, cel, F, P, lok) {
-    P.addScaledVector(F, -P.dot(F)).normalize(); wrist.copy(cel).addScaledVector(F, -0.045).addScaledVector(P, -0.022);
+  // ręka: łokieć z trójkąta (bark, łokieć, nadgarstek); wrist i hq = nadgarstek i obrót dłoni z chwyt.js
+  // zsuw: 0..1, czy za daleka dłoń może zsunąć się po łożu bliżej ciała (dokładnie wzdłuż lufy, oś)
+  function reka(r, lok, zsuw) {
     // obojczyk: bark wysuwa się do przodu razem z ręką sięgającą do broni, więc plecy napinają się gładko, bez wklęsłego miejsca przy łopatce
-    r.up.getWorldPosition(bark); d.copy(wrist).sub(bark).normalize(); r.cl.parent.getWorldQuaternion(qp).invert(); d.applyQuaternion(qp); r.cl.rotation.y = 0.28 * clamp(-d.z, 0, 1) * r.k; r.cl.updateWorldMatrix(false, true);
+    r.up.getWorldPosition(bark); d.copy(wrist).sub(bark).normalize(); r.cl.parent.getWorldQuaternion(qp).invert(); d.applyQuaternion(qp); // gdy do chwytu brakuje zasięgu, bark wysuwa się bardziej (najwyżej o kilka centymetrów)
+    const br = (wrist.distanceTo(bark) - ZASIEG * 0.985) / 0.1, dod = zsuw == null ? 0 : Math.min(0.62, 0.5 * (br + Math.sqrt(br * br + 0.002))); r.cl.rotation.y = (0.28 + dod) * clamp(-d.z, 0, 1) * r.k; r.cl.updateWorldMatrix(false, true);
+    if (zsuw > 0) { r.up.getWorldPosition(bark); a.copy(wrist).sub(bark); const zb = a.dot(oś), nad = a.lengthSq() - ZASIEG * ZASIEG; if (nad > 0 && zb < 0) wrist.addScaledVector(oś, (-zb - Math.sqrt(Math.max(0, zb * zb - nad))) * zsuw); }
+    celD.copy(wrist);
     r.up.getWorldPosition(bark); const l1 = r.up.getWorldPosition(a).distanceTo(r.lo.getWorldPosition(b)), l2 = b.distanceTo(r.ha.getWorldPosition(c));
     d.copy(wrist).sub(bark); const L = clamp(d.length(), 0.08, (l1 + l2) * 0.995); d.normalize(); wrist.copy(bark).addScaledVector(d, L);
     const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), pol = lok.addScaledVector(d, -lok.dot(d)).normalize();
     const lokiec = bark.clone().addScaledVector(d, x).addScaledVector(pol, y);
     celuj(r.up, a.copy(lokiec).sub(bark)); celuj(r.lo, b.copy(wrist).sub(lokiec));
-    q.setFromRotationMatrix(baza(M, F, P).multiply(baza(M0, r.F, r.P).transpose())); r.ha.parent.getWorldQuaternion(qp).invert(); r.ha.quaternion.copy(qp).multiply(q);
-    for (const f in ZGIECIE) ZGIECIE[f].forEach((v, i) => B[`${f}_0${i + 1}${r.s}`].rotation.set(0, 0, v * r.k));
+    r.ha.parent.getWorldQuaternion(qp).invert(); r.ha.quaternion.copy(qp).multiply(hq);
+    rozlozSkret(r.lo, r.ha, r.s);
   }
   H.holder = holder;
   // ---- ruch: nogi, biodra i tułów odtwarzają klipy animacji (ziarek-anim.js), a kod dopasowuje je do prędkości, kierunku i broni ----
@@ -45,7 +48,7 @@ export function zbudujGracza(H) {
   const R = { ph: 0, w: 0, vx: 0, vz: 0, ax: 0, az: 0, cr: 0, sy: null, tik: 0, czas: 0, ruch: false, hs: 0, yaw: null, yv: 0, sprint: 0, cel: 0, stop: null, bieg: 0, tyl: 0, stoj: 0, hw: 0, hk: 0, niz: 0, hc: 0, lot: false, tlot: 0, lead: 1, as: 0, bokF: 0, tor: 0, zw: 0, dz: 0, ka: 0, kn: 0, kier: 1, tylK: 0, aR: 0, sz: 0, thV: 0, phW: 0, yB: 0, hp: 0, tK: 9, jK: false, aKp: 0, kOK: false, prz: 0, bkk: 0 };
   // sprężyny: klatka i broń doganiają ciało z opóźnieniem
   const spr = () => ({ x: 0, v: 0 }), krokSpr = (o, c, hz, tl, dt, am, cv) => { const k = hz * TAU, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { let a = (c - o.x) * k * k + 2 * tl * k * ((cv || 0) - o.v); if (am > 0) a = Math.max(-am, Math.min(am, a)); o.v += a * h; o.x += o.v * h; } return o.x; };
-  const S = { skret: spr(), bron: spr(), bok: spr(), przod: spr(), broX: spr(), lad: spr(), w: spr(), th: spr(), bwy: spr(), dip: spr(), yb: spr(), bk: spr(), yz: spr() };
+  const S = { skret: spr(), bron: spr(), bok: spr(), przod: spr(), broX: spr(), lad: spr(), w: spr(), th: spr(), bwy: spr(), dip: spr(), yb: spr(), bk: spr(), yz: spr(), ty: spr() };
   const tmp = new Float32Array(REC), PL = new Float32Array(REC), PC = new Float32Array(REC), PF = new Float32Array(REC);
   // jedna klatka klipu (u = miejsce w klipie 0..1) i mieszanie kilku klipów z wagami
   function probka(k, u, out) {
@@ -68,14 +71,15 @@ export function zbudujGracza(H) {
   const cel = [V(), V()], qst = [Q(), Q()], pol = [V(), V()], ost = [V(), V()], kPop = [V(0, 9, 0), V(0, 9, 0)], bio = [V(), V()], cN = V(), cC = V(), AT = V(), tw = V(), qTs = [Q(), Q()], qSs = [Q(), Q()], biodro = V(), kolano = V(), pole = V(), kq = Q(), qa = Q(), qy = Q(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), tv = V(), wslizg = [Q().setFromAxisAngle(OX, 0.65), Q().setFromAxisAngle(OX, 0.05)], tryb = [0, 0];
   // nastawy ruchu (czasy w sekundach, długości w metrach gry, kąty w radianach)
   // Wzorzec ruchu: własny pomiar z publicznego nagrania Fortnite (60 klatek/s, 24.12.2026), przeliczony na wzrost Ziarka (1,45 m; nogi mają 0,79 długości wzorca).
-  // Tempo: bieg 30-31 klatek na dwa kroki (3,9-4,0 kroku/s), sprint 28 klatek (4,3 kroku/s), bieg po skosie 31-32 klatki. Prędkości: sprint = 1,35 x bieg, bieg w kucaniu ok. 0,75 x bieg.
+  // Tempo: bieg 30-31 klatek na dwa kroki (3,9-4,0 kroku/s), sprint 28 klatek (4,3 kroku/s), bieg po skosie 31-32 klatki. Prędkości: sprint = 1,35 x bieg. Ruch w kucaniu od 26.12.2026 jak w CS: 0,34 x bieg (1,46 m/s, KUC_V w index.html); wcześniej ok. 0,75 x bieg.
   // Tułów w biegu: podskok ok. 4-4,6% wzrostu na krok, kołysanie klatki w bok ok. 2% wzrostu. Skok: jedno kolano wysoko z przodu, druga noga wisi prawie prosto, po lądowaniu wyraźny przysiad.
   // Animacje są własne (paczka CC0 + kod) - z gry Epic nie jest tu skopiowana żadna animacja.
   const TU = { TrA: 0.803, TrB: 0.0674, TrMin: 0.50, TrMax: 0.72, TrS: 0.455, DgA: 0.39, DgB: 0.03, DgMin: 0.20, DgMax: 0.34, DgC: 0.62, limJ: 0.62, limS: 0.62,
     tor: 0.088, torJ: 0.074, torS: 0.066, zOff: 0.045, zOffT: 0.08, liftC: 0.09, liftJ: 0.30, liftS: 0.35, liftTyl: 0.5, sp: 0.32, vL: 1.25, q: 0.8, Lc: 0.978, psiB: 0.85, psiK: 0.5, psiMax: 1.15, zOffK: -0.10, liftK: 0.7, hipK: -0.21, fiL: 0.10, fiLT: -0.25, dMid: 0.25, hipJ: -0.047, hipS: -0.05, grav: 13, bMax: 0.045,
     pelYawA: 0.09, glowa: 0.92, leanJ: 0.26, leanS: 0.04, leanB: 0.08, pelLean: 0.4, leanBok: 0.17, yawA: 0.08, yawP: 0.6, rollA: 0.09, nodA: 0.015, nodP: 0.6, wX: 0.012, wYb: 0.006, wRx: 0.012, wYaw: 0.04, wRz: 0.03, zam: 1, zamMax: 0.46, krab: 0.384, thHz: 3.0, torZ: 0.055, torMax: 0.15, limB: 0.9, limBk: 0.72, nkS: 0.125, nkF: 0.24, nkH: 0.6, liftD: 0.8, pelTh: 0.72, klTh: 0.2, zwT: 0.6, dzTh: 0.85, dzK: 0.2, dzS: 0.5, dzL: 0.45, szA: 0.11, szB: 0.06, zwP: 0.35, nkT: 0.12, swoja: 0.03, celHz: 4.8, obrot: 0.62, obrotT: 0.42, obrotY: 0.05, oddT: 3.7, oddA: 1, kolT: 8.3, bwK: 0.07, thMax: 9,
     dipA: 0.035, dipHz: 3.0, ladA: 0.30, ladHz: 3.4, TrK: 1.12, limK: 1.0, DgK: 0.07, zamK: 0.2, skPz0: 0.22, skPz1: 0.14, skPy: 0.40, bokK: 0.5, bokA: 0.012, skPp: -0.15, skTz0: 0.04, skTz1: 0.08, skTy: 0.17, skTp: -0.7, bokT: 1.0, bokTk: 0.86, tylT: 0.9, tylL: 0.8,
-    zwD: 0, zwD2: 0.28, dzKs: 0.12, ustT: 0.30, ustV: 7, kolO: 1, liftBok: 0.58, pelBok: 0.45, klThL: 0.40, bokTb: 1.10, zwHz: 3.5, zwA: 25, hamD: 0.05, ybHz: 2.8, bkHz: 1.9, bkHzG: 8.0, bkR: 8, bkA: 90, bkFf: 1, stT0: 0.14, stT1: 0.34, stTm: 0.30, stL: 0.25, stLm: 0.10, stA: 0.8, stR: 0.28, stZ: 0.11, stH: 3.2, stTh: 3.5, stRl: 0.18, stRf: 0.38, stOr: 0.10, stCz: 0.07, stCr: 0.16, stCb: 0.09, stN0: 1, stCg: 0.02, stHk: 1, stHp: 1, stPt: 0.22, stKy: 0.34, stZk: 0.12, kzA: 0.2, kzM: 0.3, wzT: 0.22 };
+    zwD: 0, zwD2: 0.28, dzKs: 0.12, ustT: 0.30, ustV: 7, kolO: 1, liftBok: 0.58, pelBok: 0.45, klThL: 0.40, bokTb: 1.10, zwHz: 3.5, zwA: 25, hamD: 0.05, ybHz: 2.8, bkHz: 1.9, bkHzG: 8.0, bkR: 8, bkA: 90, bkFf: 1, stT0: 0.14, stT1: 0.34, stTm: 0.30, stL: 0.25, stLm: 0.10, stA: 0.8, stR: 0.28, stZ: 0.11, stH: 3.2, stTh: 3.5, stRl: 0.18, stRf: 0.38, stOr: 0.10, stCz: 0.07, stCr: 0.16, stCb: 0.09, stN0: 1, stCg: 0.02, stHk: 1, stHp: 1, stPt: 0.22, stKy: 0.34, stZk: 0.12, kzA: 0.2, kzM: 0.3, wzT: 0.22,
+    zTyl: -0.17, zTylK: -0.15, liftTylK: 1.0, fiLT2: -0.38, pelTyl: -0.05, klTyl: 0.10, klTylK: 0.04, hipT: -0.03, spT: 0.40, dMidT: -0.12, tylHz: 2.2, qB: 1.5, nkA: 40, nkAb: 40, bokY: 0.25, wyT: 0.10 };
   // skręt bioder do kierunku ruchu: po skosie prawie cały, w bok tylko częściowy (90° -> 68°)
   const skos = (x) => { x = clamp(x, -1.571, 1.571); return x - Math.sign(x) * TU.krab * (x / 1.571) ** 2; };
   // klipy chodu i biegu, raz przy starcie: w której części klipu która stopa stoi na ziemi (uc = środek podpory); do tego miejsca kod dopasowuje rytm kroków
@@ -179,7 +183,7 @@ export function zbudujGracza(H) {
     // ust: jak długo postać biegnie już w jedną stronę (0 = dopiero ruszyła albo zmieniła kierunek, 1 = równy bieg). Niższe unoszenie stóp, wolniejsze kroki w bok i kołysanie
     // bioder w poprzek ruchu wchodzą dopiero w równym biegu. Przy szybkim stukaniu A, D stopy mijają się tuż obok siebie i te zmiany zbliżały nogi do siebie.
     const ust = (R.ust = damp(R.ust || 0, R.ruch && R.tK > TU.ustT ? 1 : 0, TU.ustV, dt));
-    const bokiem = (R.bokF = damp(R.bokF, hs > 0.6 ? Math.abs(vx) / hs : R.bokF, 8, dt)) * R.w, us = ws / (wt + ws || 1e-6), tempoC = clamp(hk / K.chod.v, 0.75, 1.38);
+    const bokiem = (R.bokF = damp(R.bokF, hs > 0.6 ? Math.abs(vx) / hs : R.bokF, 8, dt)) * R.w, us = ws / (wt + ws || 1e-6), tempoC = clamp(hk / K.chod.v, 0.75, 1.38), tylP = tyl * st((0.93 - R.bokF) / 0.18), tylS = clamp(krokSpr(S.ty, tylP, TU.tylHz, 1, dt), 0, 1);
     const Tr = lerp(clamp(TU.TrA - TU.TrB * hw, TU.TrMin, TU.TrMax), TU.TrS, us) * lerp(1, lerp(TU.bokT * lerp(1, TU.bokTb, ust * st((bokiem - 0.75) / 0.2)), TU.bokTk, cr), bokiem) * lerp(1, TU.tylT, tyl) * lerp(1, TU.TrK, cr), okresR = wc * K.chod.czas / tempoC + (1 - wc) * Tr;
     const limit = lerp(TU.limJ, TU.limS, us) * lerp(1, lerp(TU.limB, TU.limBk, cr), bokiem) * lerp(1, TU.limK, cr) * lerp(1, TU.tylL, tyl), Dg = wc * TU.DgC + (1 - wc) * clamp(limit / Math.max(hw * okresR, 0.01), 0.13, clamp(TU.DgA - TU.DgB * hw, TU.DgMin, TU.DgMax) + TU.DgK * cr);
     // Dreptanie także wtedy, gdy krok idzie w poprzek bioder (biodra obracają się na drugą stronę, nagły skręt): kroki szybkie i krótkie, żeby stopy nie musiały się mijać.
@@ -267,8 +271,8 @@ export function zbudujGracza(H) {
     // Biodra w biegu idą torem z fizyki kroku: w podporze gładko w dół i w górę (noga ugina się i odbija), w locie łukiem jak rzucone ciało.
     // Na styku podpory i lotu prędkość jest ta sama, więc nic nie szarpie. W chodzie biodra są najwyżej nad stopą.
     // pochylenie idzie za prędkością płynnie także przy zwrocie (R.vx, R.vz przeskakują wtedy w jednej klatce, a z nimi szarpała głowa)
-    const przod = (R.prz = damp(R.prz, clamp(-vz / 5.8, -1, 1), 14, dt)), bok = (R.bkk = damp(R.bkk, clamp(vx / 5.8, -1, 1), 14, dt)), pochyl = przod > 0 ? przod * (TU.leanJ * w + TU.leanS * bieg) : przod * TU.leanB * w;
-    const u2 = dF - Math.round(dF * 2) / 2, aU = Math.abs(u2), Tst = Dg * okres, tf = Math.max(0, (0.5 - Dg) * okres), v0 = Math.min(TU.grav * tf / 2, Math.sqrt(2 * TU.grav * TU.bMax), TU.bMax * Math.PI / Tst), tl = (aU - Dg / 2) * okres;
+    const przod = (R.prz = damp(R.prz, clamp(-vz / 5.8, -1, 1), 14, dt)), bok = (R.bkk = damp(R.bkk, clamp(vx / 5.8, -1, 1), 14, dt)), pochyl = przod > 0 ? przod * (TU.leanJ * w + TU.leanS * bieg) : przod * TU.leanB * w * (1 - tylS);
+    const u2 = dF - Math.round(dF * 2) / 2, aU = Math.abs(u2), Tst = Dg * okres, tf = Math.max(0, (0.5 - Dg) * okres), v0 = Math.min(TU.grav * tf / 2, Math.sqrt(2 * TU.grav * TU.bMax), TU.bMax * Math.PI / Tst) * (1 - TU.bokY * st((R.bokF - 0.75) / 0.2) * R.w * ust), tl = (aU - Dg / 2) * okres;
     const yB = (aU < Dg / 2 ? -v0 * Tst / Math.PI * Math.cos(Math.PI * u2 / Dg) : tf > 1e-4 ? tl * v0 * (1 - tl / tf) : 0) + wc * 0.012 * Math.cos(2 * th);
     // po zatrzymaniu kołysanie bioder z biegu wygasa płynnie (rytm kroków zmienia się wtedy z biegu na chód i samo kołysanie znikłoby w dwie klatki)
     // Gdy bieg rusza znowu, zanim poprzedni wygasł (krótkie stuknięcia klawisza), różnica między wygaszanym kołysaniem a nowym znika płynnie (yBo):
@@ -294,7 +298,7 @@ export function zbudujGracza(H) {
     const fH = st((hs - 0.7) / 0.9); R.bkF = tvr > 0 && !tvx && !tvz ? fH : Math.max(fH, Math.min(1, (R.bkF == null ? 1 : R.bkF) + TU.bkR * dt));
     const bkC = R.w * Math.min(1 - wSk, R.bkF), bkG = bkC > S.bk.x, bkV = bkG && dt > 0 && R.bkCp != null ? TU.bkFf * (bkC - R.bkCp) / dt : 0; R.bkCp = bkC;
     const biegK = krokSpr(S.bk, bkC, bkG ? TU.bkHzG : TU.bkHz, 1, dt, TU.bkA, bkV);
-    const ugiecie = krokSpr(S.lad, p.land, TU.ladHz, 0.55, dt), odch = wr * yBw / SK * (1 - 0.5 * szd), plY = (wn > 1e-3 ? wn * PN[PZ + 1] : 0) + wr * (wc * K.chod.my + (1 - wc) * lerp(TU.hipJ, TU.hipS, us)) + odch, py0 = lerp(plY, lerp(PC[PZ + 1], TU.hipK + odch * 0.6, biegK), cr), opadM = lerp(-py0 + (TU.ladA * ugiecie + dip) / SK, 0.42 / SK, sl);
+    const ugiecie = krokSpr(S.lad, p.land, TU.ladHz, 0.55, dt), odch = wr * yBw / SK * (1 - 0.5 * szd), plY = (wn > 1e-3 ? wn * PN[PZ + 1] : 0) + wr * (wc * K.chod.my + (1 - wc) * (lerp(TU.hipJ, TU.hipS, us) + TU.hipT * tylS)) + odch, py0 = lerp(plY, lerp(PC[PZ + 1], TU.hipK + odch * 0.6, biegK), cr), opadM = lerp(-py0 + (TU.ladA * ugiecie + dip) / SK, 0.42 / SK, sl);
     // Kołysanie bioder w bok: w biegu biodra są nad nogą, która właśnie stoi na ziemi (liczone z rytmu kroków), a z klipu zostaje część
     // Kołysanie idzie w poprzek ruchu, a nie zawsze w bok postaci: osK = kierunek biegu nóg względem postaci (odwrócenie wzoru skos() z kąta bioder thV).
     // Wcześniej przy ruchu w bok (A, D) biodra i głowa kołysały się wzdłuż ruchu (3,5 i 7 cm do przodu i do tyłu co krok), jakby postać szarpała i utykała.
@@ -302,7 +306,7 @@ export function zbudujGracza(H) {
     const bokM = PF[PZ] * lerp(1, TU.bokK, wr) - TU.bokA * oR / SK;
     // Postawa żyje: oddech (klatka i barki lekko w górę i w tył, broń idzie za nimi) i powolne przenoszenie ciężaru z nogi na nogę. Przy celowaniu i strzale słabnie.
     const wI = (1 - R.w) * (1 - air) * (1 - sl) * TU.oddA * (1 - 0.6 * Math.max(p.ads || 0, R.cel > 0 ? 1 : 0)), bt = TAU * T / TU.oddT, odd = (Math.sin(bt) + 0.22 * Math.sin(2 * bt + 0.7)) * wI, kol = (Math.sin(TAU * T / TU.kolT) + 0.3 * Math.sin(TAU * T / (TU.kolT * 0.37) + 1.3)) * wI;
-    B.pelvis.position.set(pelx + bokM * osC + 0.007 * kol / SK, pel0 - opadM + 0.0022 * odd / SK, pelz + PF[PZ + 2] - bokM * osS + 0.10 * sl / SK); B.pelvis.quaternion.setFromAxisAngle(OY, pelYaw - TU.pelYawA * faz(1, 0.85) * wO).multiply(qy.setFromAxisAngle(OX, 0.55 * sl + 0.14 * tyl * w - TU.pelLean * pochyl * (1 - sl))).multiply(qa.set(PF[0], PF[1], PF[2], PF[3]));
+    B.pelvis.position.set(pelx + bokM * osC + 0.007 * kol / SK, pel0 - opadM + 0.0022 * odd / SK, pelz + PF[PZ + 2] - bokM * osS + 0.10 * sl / SK); B.pelvis.quaternion.setFromAxisAngle(OY, pelYaw - TU.pelYawA * faz(1, 0.85) * wO).multiply(qy.setFromAxisAngle(OX, 0.55 * sl + (0.14 * tyl * (1 - tylS) + TU.pelTyl * tylS) * w - TU.pelLean * pochyl * (1 - sl))).multiply(qa.set(PF[0], PF[1], PF[2], PF[3]));
     // tułów: ruch z klipu, ale klatka i głowa trzymają się celownika
     // W biegu w bok ciało pochyla się w stronę ruchu całe, razem z biodrami (pelBok), a nie tylko od pasa w górę.
     B.pelvis.quaternion.premultiply(qy.setFromAxisAngle(OZ, -bok * TU.leanBok * TU.pelBok * ust * (1 - sl)));
@@ -311,7 +315,7 @@ export function zbudujGracza(H) {
     for (const [n2, o] of [['spine_01', 4], ['spine_02', 8]]) B[n2].quaternion.set(PF[o], PF[o + 1], PF[o + 2], PF[o + 3]).premultiply(qy.setFromAxisAngle(OY, -pelYaw * 0.5));
     B.spine_03.quaternion.set(PF[12], PF[13], PF[14], PF[15]); B.neck_01.quaternion.set(PF[16], PF[17], PF[18], PF[19]); B.head.quaternion.set(PF[20], PF[21], PF[22], PF[23]);
     H.root.updateWorldMatrix(true, true); tilt.getWorldQuaternion(kq);
-    const skB = lerp(TU.klTh, TU.klThL, st(thV / 0.8)) * thV * R.w, skret = lerp(-0.50, -0.20, sp) + zal * 0.2 + skB, wEa = st((p.vel.y - 3) / 2.5), wLa = st((-p.vel.y - 1) / 3), lotP = (R.lotP = damp(R.lotP || 0, p.onGround ? 0 : 0.07 * wEa - 0.045 * (1 - wEa) * (1 - wLa) + 0.05 * wLa, 13, dt)), klatka = p.pitch * 0.36 - pochyl + sprP - 0.26 * cr - 0.14 * ugiecie - 0.011 * odd - lotP;
+    const skB = lerp(TU.klTh, TU.klThL, st(thV / 0.8)) * thV * R.w, skret = lerp(-0.50, -0.20, sp) + zal * 0.2 + skB, wEa = st((p.vel.y - 3) / 2.5), wLa = st((-p.vel.y - 1) / 3), lotP = (R.lotP = damp(R.lotP || 0, p.onGround ? 0 : 0.07 * wEa - 0.045 * (1 - wEa) * (1 - wLa) + 0.05 * wLa, 13, dt)), klatka = p.pitch * 0.36 - pochyl - lerp(TU.klTyl, TU.klTylK, cr) * tylS * w + sprP - 0.26 * cr - 0.14 * ugiecie - 0.011 * odd - lotP;
     // skręt klatki za biodrami: w lewo większy (klThL), bo z bronią klatka stoi obrócona w prawo i przy A plecy były skręcone o ponad 60°
     // Osie przechyłu i kiwania liczą się od klatki już obróconej (skB, skret), żeby kołysanie szło w poprzek ruchu, a pochylenie dokładnie w jego stronę.
     const rolK = TU.rollA * (1 - 0.45 * cr) * oR, kC = Math.cos(osK - skB), kS = Math.sin(osK - skB);
@@ -324,12 +328,24 @@ export function zbudujGracza(H) {
     // ---- nogi ----
     // Podpora: śródstopie stoi w jednym punkcie na świecie; gdy biodro wyprzedza stopę, pięta unosi się tyle, ile trzeba, żeby kolano nie prostowało się na sztywno.
     // Wymach: kostka leci gładkim łukiem z miejsca odbicia do miejsca, w którym ciało będzie przy następnym lądowaniu, więc rusza i ląduje bez szarpnięcia.
+    // Równy bieg w bok, po skosie i w tył (skK: 0 = bieg prosto do przodu, start, zwrot albo dreptanie; 1 = równy bieg w inną stronę). Dopracowane 26.12.2026:
+    // 1) Stopa hamuje w poziomie wcześniej (qB zamiast q): wcześniej dolatywała do ziemi jeszcze w ruchu i w biegu tyłem sunęła 15-30 cm tuż nad ziemią przed postawieniem.
+    // 2) Odsunięcie stopy od drugiej nogi przy mijaniu (pch) zmienia prędkość stopniowo (przyspieszenie nkA, hamowanie nkAb): wcześniej stopa w locie skręcała w jednej klatce.
+    // 3) W biegu dokładnie w bok biodra podskakują o bokY mniej, tyle co w biegu do przodu (było 7,8 cm, do przodu 5,9 cm).
+    // 4) Po skosie w tył stopa unosi się tak samo jak prosto w tył (wcześniej o 2 cm niżej).
+    // Bieg do przodu, starty, zwroty, stukanie A-D i zatrzymanie liczą się jak dotąd.
+    const skK = ust * Math.max(tyl, st(R.bokF / 0.6)) * (1 - szd);
     const lockOK = TU.zam && p.onGround && sl < 0.05 && R.ruch && !R.stop, chodzi = R.w > 0.02 && R.ruch, gate = R.w < 0.999 ? st(R.w / 0.3) : 1;
     // tor stóp rozszerza się, gdy krok idzie w bok względem bioder (ruch w bok, zwroty): stopy mają wtedy miejsce, żeby się minąć bez krzyżowania nóg
-    const tx = R.vx * (1 - TU.dzS * szd), tz = R.vz * (1 - TU.dzS * szd), pol2 = Dg * okres / 2, tor0 = wc * TU.tor + (1 - wc) * lerp(TU.torJ, TU.torS, us), torT = clamp(Math.max(Math.abs(tx * ca - tz * sa) * pol2 + TU.torZ, lerp(tor0, TU.torMax, szd)), tor0, TU.torMax), tor = (R.tor = damp(R.tor || tor0, torT, torT > (R.tor || tor0) ? 18 : 4, dt));
-    const zc = lerp(TU.zOff * clamp(hk / 4.3, 0, 1), TU.zOffT, tyl) * (1 - 0.5 * cr) + TU.zOffK * cr * (1 - tyl), cAo = Math.cos(Ao), sAo = Math.sin(Ao);
+       const tx = R.vx * (1 - TU.dzS * szd), tz = R.vz * (1 - TU.dzS * szd), pol2 = Dg * okres / 2, tor0 = wc * TU.tor + (1 - wc) * lerp(TU.torJ, TU.torS, us), torT = clamp(Math.max(Math.abs(tx * ca - tz * sa) * pol2 + TU.torZ, lerp(tor0, TU.torMax, szd)), tor0, TU.torMax), tor = (R.tor = damp(R.tor || tor0, torT, torT > (R.tor || tor0) ? 18 : 4, dt));
+    // Bieg do tyłu (tylP: prosto w tył i po skosie, nie w bok). Wcześniej był lustrem biegu do przodu: stopa lądowała daleko za biodrami na prawie prostej nodze
+    // (noga nie sięgała ziemi, stopa zawisała 5 cm nad nią i dopiero opadała), a w kucaniu wychodził z tego szeroki wykrok. Teraz podpora jest przesunięta do przodu
+    // (zTyl, w kucaniu zTylK): stopa staje na palcach tuż za biodrami (fiLT2, pięta w górze, potem opada) i odbija się z przodu, a kolana zostają ugięte.
+    // Biodra są trochę niżej (hipT), tułów lekko pochylony do przodu zamiast odchylony w tył (pelTyl, klTyl), w kucaniu stopa unosi się tak jak w biegu do przodu (liftTylK).
+    // Postawa wchodzi i znika łagodnie (tylS, sprężyna tylHz), żeby dłoń i głowa nie szarpały przy zatrzymaniu. Tempo kroków i prędkość bez zmian.
+    const zc = lerp(TU.zOff * clamp(hk / 4.3, 0, 1), TU.zOffT, tyl) * (1 - 0.5 * cr) + TU.zOffK * cr * (1 - tyl) + tylP * lerp(TU.zTyl, TU.zTylK, cr), cAo = Math.cos(Ao), sAo = Math.sin(Ao);
     // W równym biegu w bok pięta nie leci tak wysoko do tyłu jak w biegu do przodu (liftBok). W tył i w kucaniu krok jest już niski, tam bez zmian.
-    const lift = (wc * TU.liftC + (1 - wc) * lerp(TU.liftJ, TU.liftS, us) * lerp(1, TU.liftTyl, tyl) * lerp(1, lerp(0.8, TU.liftBok, ust * (1 - tyl) * (1 - cr)), bokiem)) * (1 - TU.liftK * cr) * clamp(hk / 2.5, 0.35, 1) * (1 - TU.dzL * szd), spk = lerp(lerp(TU.sp, 0.42, wc), 0.5, tyl), vL = lerp(TU.vL, 0.3, wc), fiL = lerp(TU.fiL, TU.fiLT, tyl) * (1 - bokiem);
+    const lift = (wc * TU.liftC + (1 - wc) * lerp(TU.liftJ, TU.liftS, us) * (1 + (TU.liftTyl - 1) * (tyl - tylP) + (lerp(TU.liftTyl, TU.liftTylK, cr) - 1) * tylP) * lerp(1, lerp(lerp(0.8, 1, tylP), TU.liftBok, ust * (1 - tyl) * (1 - cr)), bokiem)) * (1 - TU.liftK * cr) * clamp(hk / 2.5, 0.35, 1) * (1 - TU.dzL * szd), spk = lerp(lerp(TU.sp, 0.42, wc), lerp(0.5, TU.spT, tylP), tyl), vL = lerp(TU.vL, 0.3, wc), fiL = lerp(TU.fiL, lerp(TU.fiLT, TU.fiLT2, tylP), tyl) * (1 - bokiem);
     for (let i = 0; i < 2; i++) tilt.worldToLocal(B['thigh' + naz[i]].getWorldPosition(bio[i]));
     const pcx = (bio[0].x + bio[1].x) / 2, pcz = (bio[0].z + bio[1].z) / 2, dI = [(oF[0] - ob) * (1 - gate), (oF[1] - ob) * (1 - gate)];
     for (let i = 0; i < 2; i++) {
@@ -387,12 +403,12 @@ export function zbudujGracza(H) {
           // początek wymachu: zapamiętane miejsce i prędkość kostki w chwili odbicia. u = postęp wymachu liczony klatka po klatce z czasu, jaki został do lądowania,
           // więc zmiana rytmu w trakcie kroku (start, hamowanie, zwrot) nie szarpie stopą. Wymach wznowiony po zwrocie (g.zl) rusza z tego samego toru,
           // trwa co najmniej chwilę i zachowuje odsunięcie od drugiej stopy.
-          if (g.m !== 1) { const vm = Math.hypot(g.vx, g.vz), kv = Math.min(1, (1.2 * hs + 0.5) / (vm || 1)); g.m = 1; g.u = 0; g.t = 0; if (g.zl) { g.x0 = g.x; g.z0 = g.z; } else { g.x0 = g.ax; g.z0 = g.az; g.pch = 0; g.pr = 0; g.pm = 0; g.qr = 0; g.tp = 0; } g.vx0 = g.vx * kv; g.vz0 = g.vz * kv; g.k = clamp((Tg + dt) / ((1 - Dg) * okres), 0.45, 1); g.kd = 1; }
+          if (g.m !== 1) { g.zS = g.m === 2 ? 1 : 0; const vm = Math.hypot(g.vx, g.vz), kv = Math.min(1, (1.2 * hs + 0.5) / (vm || 1)); g.m = 1; g.u = 0; g.t = 0; if (g.zl) { g.x0 = g.x; g.z0 = g.z; } else { g.x0 = g.ax; g.z0 = g.az; g.pch = 0; g.pr = 0; g.pm = 0; g.qr = 0; g.tp = 0; } g.vx0 = g.vx * kv; g.vz0 = g.vz * kv; g.k = clamp((Tg + dt) / ((1 - Dg) * okres), 0.45, 1); g.kd = 1; }
           g.t += dt; g.tp += dt; g.u = Math.min(1, g.u + (1 - g.u) * dt / (Tg + dt));
           // krótki krok (dreptanie w miejscu, szybkie zmiany kierunku) jest niski: stopa unosi się tym mniej, im bliżej ma do miejsca lądowania
           const kd = clamp(Math.hypot(wx1 - g.x0, wz1 - g.z0) / TU.liftD, 0.25, 1); g.kd = g.t <= dt ? kd : damp(g.kd, kd, 12, dt);
           // Wymach wznowiony wyżej, niż sięga zwykły krok (stopa wraca z zatrzymania albo ze zwrotu), nie spada najpierw na wysokość kroku, tylko schodzi do lądowania.
-          if (g.u < spk && !(g.zl && g.y > KOSTKA + lift * g.k * g.kd + 0.02)) { Tp = (spk - g.u) * (g.t + Tg); yt = KOSTKA + lift * g.k * g.kd; vyt = 0; } else { Tp = Tg; yt = KOSTKA; vyt = -vL; }
+          if (g.u < spk && !(g.zl && g.y > KOSTKA + lift * g.k * g.kd + 0.02)) { Tp = (spk - g.u) * (g.t + Tg); yt = KOSTKA + lift * g.k * g.kd; vyt = 0; } else { Tp = Tg; yt = fiL < 0 ? Math.max(KOSTKA, PALEC - (ob2.y * Math.cos(fiL) - ob2.z * Math.sin(fiL))) : KOSTKA; vyt = -vL; }
         }
         if (R.w < 0.999) { wx1 = lerp(p.pos.x + PW.x + cN.x * cs + cN.z * sn, wx1, R.w); wz1 = lerp(p.pos.z + PW.z - cN.x * sn + cN.z * cs, wz1, R.w); yt = lerp(cN.y, yt, R.w); vyt *= R.w; }
         if (yt - g.y > 3.5 * Tp) yt = g.y + 3.5 * Tp;
@@ -407,7 +423,7 @@ export function zbudujGracza(H) {
           wx1 = p.pos.x + g.cx.x; wz1 = p.pos.z + g.cz.x;
         }
         // Wymach po ziemi: stopa rozpędza się płynnie i hamuje dopiero tuż przed lądowaniem (q), więc nie wybiega daleko przed ciało i ląduje bez poślizgu.
-        if (g.m === 1) { const u = g.u, o1 = 1 - u, E = 1 - (TU.q + 2) * o1 ** (TU.q + 1) + (TU.q + 1) * o1 ** (TU.q + 2), hh = u * o1 * o1 * (g.t + Tg), w3 = u * u * u, ld = (E - u) / Math.max(u, 1e-3), Sx = (p.pos.x - g.px0) * (1 - w3) + p.vel.x * g.t * w3, Sz = (p.pos.z - g.pz0) * (1 - w3) + p.vel.z * g.t * w3; g.x = p.pos.x + g.rx0 * (1 - E) + g.cx.x * E + Sx * ld + g.vx0 * hh; g.z = p.pos.z + g.rz0 * (1 - E) + g.cz.x * E + Sz * ld + g.vz0 * hh; }
+        if (g.m === 1) { const u = g.u, o1 = 1 - u, qE = lerp(TU.q, TU.qB, skK), E = 1 - (qE + 2) * o1 ** (qE + 1) + (qE + 1) * o1 ** (qE + 2), hh = u * o1 * o1 * (g.t + Tg), w3 = u * u * u, ld = (E - u) / Math.max(u, 1e-3), Sx = (p.pos.x - g.px0) * (1 - w3) + p.vel.x * g.t * w3, Sz = (p.pos.z - g.pz0) * (1 - w3) + p.vel.z * g.t * w3; g.x = p.pos.x + g.rx0 * (1 - E) + g.cx.x * E + Sx * ld + g.vx0 * hh; g.z = p.pos.z + g.rz0 * (1 - E) + g.cz.x * E + Sz * ld + g.vz0 * hh; }
         else { herm(g.x, g.vx, wx1, 0, Tg, dt); g.x = hr.x; g.vx = hr.v; herm(g.z, g.vz, wz1, 0, Tg, dt); g.z = hr.x; g.vz = hr.v; }
         herm(g.y, g.vy, yt, vyt, Tp, dt); g.y = Math.max(hr.x, KOSTKA * 0.8, g.zl ? g.y - 2 * dt : 0); g.vy = g.zl ? Math.max(hr.v, -2) : hr.v;
         const rx = g.x - p.pos.x, rz = g.z - p.pos.z; c.set(rx * cs - rz * sn, g.y, rx * sn + rz * cs); if (gate < 1) c.lerp(cN, 1 - gate); tryb[i] = 1;
@@ -424,10 +440,13 @@ export function zbudujGracza(H) {
         // Gdy obie stopy są w powietrzu, ustępuje głównie ta, która ma więcej czasu do lądowania (udz); ta, która zaraz stanie, ląduje tam, gdzie miała.
         // Razem zawsze dają cały potrzebny odstęp: jedna oddaje swoją część dopiero wtedy, gdy druga już ją przejęła.
         const o2 = stopa[1 - i], b2 = bio[1 - i], ox = o2.dx - p.pos.x, oz = o2.dz - p.pos.z, olx = ox * cs - oz * sn, olz = ox * sn + oz * cs, tw = clamp((c.y - o2.dy) / Math.max(0.2, b2.y - o2.dy), 0, 0.6), ex = c.x - (olx + (b2.x - olx) * tw), ez = c.z - (olz + (b2.z - olz) * tw), pO = o2.m === 1 ? (1 - tw) * o2.pch : 0, udz = o2.m === 1 ? clamp(Tg / (Tg + o2.tg + 1e-3), 0.1, 0.9) : 1, dl = k * (ex * ca - ez * sa) - pO, dfm = -ex * sa - ez * ca, nkW = TU.nkH * Math.max(0, c.y - KOSTKA), dfP = dfm + (g.dfp == null || dt < 1e-4 ? 0 : clamp((dfm - g.dfp) / dt, -9, 9)) * TU.nkT, dfA = dfm / (TU.nkF + (dfm < 0 ? nkW : 0)), dfB = dfP / (TU.nkF + (dfP < 0 ? nkW : 0)), df = dfA * dfB <= 0 ? 0 : Math.abs(dfA) < Math.abs(dfB) ? dfA : dfB; g.dfp = dfm;
-        const brak = Math.min(TU.nkS, 1.8 * tor) * (1 - df * df * df * df) - dl, Np = 0.5 * (brak + Math.sqrt(brak * brak + 2.25e-4)), chce = Math.max(udz * Np, Np - pO) * gate * st(g.tp / 0.08), rw = Math.min(6, Math.max(g.pr, 0) + 120 * dt), rs = Math.min(clamp((g.pch - chce) / Math.max(Tg - 0.02, dt, 1e-3), 1.2, 5), Math.max(1.2, -g.pr + 60 * dt)), p0 = g.pch, pch = (g.pch = clamp(chce, p0 - rs * dt, p0 + rw * dt)); g.pr = dt > 1e-4 ? (pch - p0) / dt : 0; c.x += k * pch * ca; c.z -= k * pch * sa;
-      }
+        const brak = Math.min(TU.nkS, 1.8 * tor) * (1 - df * df * df * df) - dl, Np = 0.5 * (brak + Math.sqrt(brak * brak + 2.25e-4)), chce = Math.max(udz * Np, Np - pO) * gate * st(g.tp / 0.08), need = (g.pch - chce) / Math.max(Tg - 0.02, dt, 1e-3), on = TU.nkAb > 0 ? skK : 0, rw = Math.min(6, Math.max(g.pr, 0) + 120 * dt), rs = Math.min(clamp(need, 1.2, 5), Math.max(1.2, -g.pr + 60 * dt)), p0 = g.pch, pS = clamp(chce, p0 - rs * dt, p0 + rw * dt), gap = chce - p0, vT = Math.sign(gap) * Math.min(5, Math.max(Math.sqrt(2 * TU.nkAb * Math.abs(gap)) + 0.15, gap < 0 ? need : 0)), vN = clamp(vT, g.pr - TU.nkA * dt, g.pr + TU.nkA * dt), pN = gap * (gap - vN * dt) <= 0 ? chce : p0 + vN * dt, pch = (g.pch = on > 0 ? Math.max(0, lerp(pS, pN, on)) : pS); g.pr = dt > 1e-4 ? (pch - p0) / dt : 0; c.x += k * pch * ca; c.z -= k * pch * sa;      }
       // noga w wymachu i w locie nie ciągnie bioder w dół: za daleka stopa zostaje bliżej biodra
+      const c0x = c.x, c0y = c.y, c0z = c.z;
       if (tryb[i] === 1 || tryb[i] === 3) { const hx = c.x - bio[i].x, hz = c.z - bio[i].z, hr2 = Math.hypot(hx, hz); if (hr2 > 0.36) { const m = (0.36 + 0.14 * (1 - Math.exp(-(hr2 - 0.36) / 0.14))) / hr2; c.x = bio[i].x + hx * m; c.z = bio[i].z + hz * m; } const dl = c.distanceTo(bio[i]) / NOGA; if (dl > 0.965) c.sub(bio[i]).multiplyScalar((0.965 + 0.03 * (1 - Math.exp(-(dl - 0.965) / 0.03))) / dl).add(bio[i]); }
+      // W kucaniu stopa, która rusza do kroku daleko od biodra, nie jest przyciągana pod biodro w jednej klatce (przeskok do 5 cm przy ruszaniu w bok):
+      // przyciąganie narasta przez pierwsze wyT sekundy wymachu (g.zS: wymach zaczęty prosto z podpory). Na stojąco bez zmian.
+      { const kc = TU.wyT > 0 && g.m === 1 && g.zS && !g.zl ? lerp(1, st(g.t / TU.wyT), cr) : 1; if (kc < 1) { c.x = lerp(c0x, c.x, kc); c.y = lerp(c0y, c.y, kc); c.z = lerp(c0z, c.z, kc); } }
       const gt = tryb[i] === 3 ? 1 : gate; if (tryb[i]) { tv.set(k * 0.05, -0.5, -0.5).applyAxisAngle(OY, Ak); if (gt < 1) kd.lerp(tv, gt); else kd.copy(tv); }
       const suX = c.x, suY = c.y, suZ = c.z;
       if (crW > 0.002) { cC.copy(FC.kos[i]).multiplyScalar(SK); cC.y += 0.007; const x0 = cC.x, z0 = cC.z, cI = Math.cos(As + dI[i]), sI = Math.sin(As + dI[i]); cC.x = x0 * cI + z0 * sI; cC.z = -x0 * sI + z0 * cI; if (R.tik && (R.tik <= 0.5) === (i === R.tikN)) cC.y += Math.sin(Math.PI * (R.tik <= 0.5 ? R.tik * 2 : R.tik * 2 - 1)) * TU.obrotY; c.lerp(cC, crW); kd.lerp(tv.copy(FC.kol[i]).sub(FC.bio[i]).applyAxisAngle(OY, Ak + dI[i]), crW); }
@@ -605,7 +624,7 @@ export function zbudujGracza(H) {
       } else if (tryb[i]) {
         if (tryb[i] === 1) {
           const wSt = g.m !== 1, s2 = g.u; g.yawL += kat(Ao - g.yawL) * (1 - Math.exp(-14 * dt));
-          tv.copy(biodro).addScaledVector(d, L).sub(kolano).normalize(); const beta = Math.atan2(tv.x * Math.sin(g.yawL) + tv.z * Math.cos(g.yawL), -tv.y), kt = wSt ? 0 : lerp(-clamp(beta, -0.6, 1.9) - TU.dMid * (1 - st((s2 - 0.25) / 0.4)), fiL, st((s2 - 0.6) / 0.35));
+          tv.copy(biodro).addScaledVector(d, L).sub(kolano).normalize(); const beta = Math.atan2(tv.x * Math.sin(g.yawL) + tv.z * Math.cos(g.yawL), -tv.y), kt = wSt ? 0 : lerp(-clamp(beta, -0.6, 1.9) - lerp(TU.dMid, TU.dMidT, tylP) * (1 - st((s2 - 0.25) / 0.4)), fiL, st((s2 - 0.6) / 0.35));
           g.pit += (kt - g.pit) * (1 - Math.exp(-30 * dt));
           // palce nie wchodzą w ziemię
           const dno = PALEC + (wSt ? 0 : 0.03 * Math.sin(Math.PI * g.u)), by = cel[i].y + oB[i].y * Math.cos(g.pit) - oB[i].z * Math.sin(g.pit); if (by < dno) g.pit = Math.min(0.6, g.pit + (dno - by) / Math.max(0.05, -oB[i].y * Math.sin(g.pit) - oB[i].z * Math.cos(g.pit)));
@@ -629,10 +648,12 @@ export function zbudujGracza(H) {
     B.upperarm_r.getWorldPosition(a); B.upperarm_l.getWorldPosition(b); holder.position.copy(tilt.worldToLocal(a.add(b).multiplyScalar(0.5))); holder.rotation.x = p.pitch * (1 - 0.6 * R.sprint);
     g.scale.setScalar(C.s); g.rotation.set(bron.rx, bron.ry, bron.rz, 'YXZ'); g.position.set(C.p.x + bron.x, C.p.y + bron.y, C.p.z + bron.z); holder.updateWorldMatrix(false, true);
     const gq = g.getWorldQuaternion(new THREE.Quaternion()), rq = tilt.getWorldQuaternion(new THREE.Quaternion()), prawy = g.localToWorld(bron.inst.gripR.clone()), lewy = lewa(tilt, V()); tilt.localToWorld(lewy);
-    // za daleki chwyt przedni: lewa dłoń przesuwa się po broni bliżej ciała
-    B.upperarm_l.getWorldPosition(bark); for (let i = 0; i < 12 && lewy.distanceTo(bark) > 0.385; i++) lewy.lerp(prawy, 0.05);
-    reka(rece[0], prawy, V(-0.15, -0.25, -1).normalize().applyQuaternion(gq), V(-1, 0, 0).applyQuaternion(gq), V(0.75, -1, 0.25).applyQuaternion(rq));
-    reka(rece[1], lewy, bron.inst.pistol ? V(0.45, -0.1, -1).normalize().applyQuaternion(gq) : V(0.55, 0.15, -0.8).normalize().applyQuaternion(gq), bron.inst.pistol ? V(1, 0, 0.2).applyQuaternion(gq) : V(0.15, 1, 0).applyQuaternion(gq), V(-0.7, -1, 0).applyQuaternion(rq));
+    ulozDlon(B, false, bron.inst, prawy, gq, wrist, hq); reka(rece[0], V(0.75, -1, 0.25).applyQuaternion(rq));
+    ulozDlon(B, true, bron.inst, lewy, gq, wrist, hq);
+    const dl = bron.inst.dlonL, naMag = dl ? dl.w : 0; oś.set(0, 0, 1).applyQuaternion(gq);
+    reka(rece[1], (bron.inst.pistol ? V(-0.5, -0.8, 0.35) : V(-0.7, -1, 0)).applyQuaternion(rq), 1 - naMag);   // pistolet: łokieć nisko i lekko z tyłu, więc nadgarstek jest prawie prosty
+    // magazynek trzymany w dłoni idzie za nią, gdy ręka nie sięga tak daleko, jak chce animacja przeładowania
+    if (dl && dl.mag && naMag > 0 && bron.inst.mag.parent) { B.hand_l.getWorldPosition(a).sub(celD).applyQuaternion(q.copy(gq).invert()).divideScalar(g.scale.x); bron.inst.mag.position.addScaledVector(a, st((naMag - 0.6) / 0.4)); }
   };
   return H;
 }

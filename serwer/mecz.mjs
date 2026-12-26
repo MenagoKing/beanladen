@@ -10,24 +10,18 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // ---------------- stałe zgodne z grą (zrodla/index.html, weaponry.js) ----------------
-export const WEAPON_IDS = ['akm', 'm4a1', 'glock17', 'deagle'];          // 1v1: drużyna niebieska M4A1 + Desert Eagle, czerwona AKM + Glock-17
-// indeksy broni w paczkach ruchu = WEAPON_IDS gry (zrodla/weaponry.js); w 1v1 poza czterema podstawowymi tylko złoty AKM (indeks 6) u posiadacza
-// P90 (indeks 7) u gracza, który dostał go za grę w Deathmatch
-const IDX = ['akm', 'm4a1', 'glock17', 'deagle', 'spas12', 'mp5k', 'akmgold', 'p90'], GOLD_W = 6, P90_W = 7;
-const okW = (p, i) => (i >= 0 && i < WEAPON_IDS.length) || (i === GOLD_W && !!p.gold) || (i === P90_W && !!p.p90);
+export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];          // 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18; indeksy jak w paczkach ruchu
+const okW = (i) => i >= 0 && i < WEAPON_IDS.length;
 export const WEAPONS = {
-  akm: { rpm: 600, dmg: 25, head: 3, mag: 30, reserve: 90, reload: 2.45, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-  m4a1: { rpm: 700, dmg: 25, head: 3, mag: 30, reserve: 90, reload: 2.3, spread: { hip: 0.0065, ads: 0.0011, move: 1.0, bloom: 0.11 } },
-  glock17: { rpm: 400, dmg: 20, head: 3, mag: 17, reserve: 102, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-  deagle: { rpm: 60 / 1.1, dmg: 33, head: 3, mag: 7, reserve: 35, reload: 2.2, spread: { hip: 0.009, ads: 0.0016, move: 1.0, bloom: 0.32 } },
+  ak47: { rpm: 600, dmg: 36, head: 3, mag: 30, reserve: 90, reload: 2.45, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
+  m4a1s: { rpm: 600, dmg: 33, head: 3, mag: 25, reserve: 75, reload: 2.3, spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
+  glock: { rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
+  usps: { rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24, reload: 1.95, spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
 };
-// złoty AKM (limitowany, pierwsze 100 kont z meczem 1v1): jak AKM, ale 34 obrażeń i 90 w głowę – jak WEAPON_STATS.akmgold w grze
-WEAPONS.akmgold = { ...WEAPONS.akm, dmg: 34, head: 90 / 34 };
-// P90 (darmowy za grę w Deathmatch): jak WEAPON_STATS.p90 w grze
-WEAPONS.p90 = { rpm: 900, dmg: 17, head: 3, mag: 50, reserve: 100, reload: 3.1, spread: { hip: 0.0075, ads: 0.0022, move: 0.8, bloom: 0.09 } };
 const R = 0.3;                         // promień gracza w fizyce gry
-const CROUCH_DROP = 0.25;              // o tyle opada tułów w przysiadzie
-const EYE = (s) => s.y + 1.3 - s.cr * (CROUCH_DROP + 0.12) - 0.1 * (s.sl || 0);
+const K = 1.62 / 1.5;                  // wzrost postaci (1,62 m) względem dawnego 1,5 m: mnożnik wysokości oczu i stref trafień (w grze: WZR w index.html)
+const CROUCH_DROP = 0.25 * K;          // o tyle opada tułów w przysiadzie
+const EYE = (s) => s.y + K * (1.3 - 0.1 * (s.sl || 0)) - s.cr * (CROUCH_DROP + 0.12 * K);
 // ruch (fizyka gracza: sprint 6,8 m/s, wślizg do ~10,4 m/s, skok 1,09 m, drabina 3,4 m/s)
 const V_MAX = 11.5, V_AVG = 9.0, SLACK = 1.0, JUMP_H = 1.35, UP_V = 7.5, SUP_M = 0.45;
 const ROUND_DELAY = 6.6;               // od zabójstwa do „WALCZ!” (killcam 1 s + wynik 3,1 s + kurtyna + odliczanie 2,4 s)
@@ -160,7 +154,7 @@ function visibleLine(map, a, b) {
 // trafienie promienia w fasolkę przeciwnika stojącą w s (pionowe walce: nogi, tułów) -> {t, head} albo null
 function rayBean(o, d, s, margin = 0.05) {
   const drop = CROUCH_DROP * (s.cr || 0);
-  const parts = [{ r: 0.33 + margin, y0: s.y + 0.4 - drop, y1: s.y + 1.5 - drop }, { r: 0.24 + margin, y0: s.y, y1: s.y + 0.45 }];
+  const parts = [{ r: 0.33 * K + margin, y0: s.y + 0.4 * K - drop, y1: s.y + 1.5 * K - drop }, { r: 0.24 * K + margin, y0: s.y, y1: s.y + 0.45 * K }];
   let best = null;
   for (const p of parts) {
     const ox = o[0] - s.x, oz = o[2] - s.z, a = d[0] * d[0] + d[2] * d[2], bb = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - p.r * p.r;
@@ -178,7 +172,7 @@ function rayBean(o, d, s, margin = 0.05) {
     }
   }
   if (!best) return null;
-  return { t: best.t, head: best.y - s.y > 1.12 - drop };
+  return { t: best.t, head: best.y - s.y > 1.12 * K - drop };
 }
 
 // ---------------- pokój meczu ----------------
@@ -193,17 +187,7 @@ function newPlayer() {
     an: { shots: 0, hits: 0, heads: 0, hitsOpen: 0, headsOpen: 0, reactions: [], flicks: 0, flickHeads: 0, snaps: 0, snapHeads: 0, trigger: [], sprays: [], mismatch: 0, noSamp: 0,
       samples: 0, noShotSamp: 0, spikes: 0, firstOn: 0, sweep: 0, shotsOn: 0, shotsSeen: 0, track: { n: 0, on: 0, on1: 0 }, gaps: 0, sevMoves: 0, rtts: [] } };
 }
-function refill(p) { p.ammo = {}; for (const id of [...WEAPON_IDS, ...(p.gold ? ['akmgold'] : []), ...(p.p90 ? ['p90'] : [])]) p.ammo[id] = { mag: WEAPONS[id].mag, res: WEAPONS[id].reserve }; p.reloadW = -1; p.bloom = 0; }
-// złoty AKM dla gracza na tym miejscu (serwer.mjs woła przed startem meczu)
-export function setGold(room, seat, on) {
-  const p = room.p[seat]; p.gold = !!on; refill(p);
-  if (p.gold && p.allowW && !p.allowW.includes(GOLD_W)) p.allowW.push(GOLD_W);
-}
-// P90 dla gracza na tym miejscu (serwer.mjs woła przed startem meczu)
-export function setP90(room, seat, on) {
-  const p = room.p[seat]; p.p90 = !!on; refill(p);
-  if (p.p90 && p.allowW && !p.allowW.includes(P90_W)) p.allowW.push(P90_W);
-}
+function refill(p) { p.ammo = {}; for (const id of WEAPON_IDS) p.ammo[id] = { mag: WEAPONS[id].mag, res: WEAPONS[id].reserve }; p.reloadW = -1; p.bloom = 0; }
 
 export function createRoom(mapName, now) {
   const map = MAPS[mapName]; if (!map) throw new Error('Brak mapy ' + mapName);
@@ -214,7 +198,7 @@ export function createRoom(mapName, now) {
 }
 // Arsenał: bronie, które gracz może mieć w rękach (pierwsza = pistolet, na nią przechodzi każda inna); bez wywołania – wszystkie
 export function setGuns(room, seat, ids) {
-  const p = room.p[seat], allow = (ids || []).map((id) => IDX.indexOf(id)).filter((i) => okW(p, i));
+  const p = room.p[seat], allow = (ids || []).map((id) => WEAPON_IDS.indexOf(id)).filter((i) => okW(i));
   p.allowW = allow.length ? allow : null; if (p.allowW && !p.allowW.includes(p.w)) p.w = p.allowW[0];
 }
 const spawnOf = (room, seat) => room.map.spawns[seat === 1 && room.map.spawns[1] ? 1 : 0];
@@ -335,7 +319,7 @@ function violation(p, why, now) {
 
 // ---------------- strzał ----------------
 function shoot(room, seat, m, now, out) {
-  const me = room.p[seat], op = room.p[1 - seat], wid = IDX[me.w] || 'akm', W = WEAPONS[wid];
+  const me = room.p[seat], op = room.p[1 - seat], wid = WEAPON_IDS[me.w] || 'ak47', W = WEAPONS[wid];
   if (room.phase !== 'live' || !me.live || me.hp <= 0) return;
   const q = +m.q; if (!(q > me.lastQ)) return; me.lastQ = q;      // każdy strzał raz
   if (now - me.lastStT > LAG_SHOT) return;                         // lag switch: bez świeżych paczek ruchu nie ma strzałów
@@ -373,7 +357,7 @@ function shoot(room, seat, m, now, out) {
   const landed = !!(hit && hit.t < tWall);
   // trafienie w głowę zza osłony (murek zasłania tułów) nie liczy się do odsetka trafień w głowę – tam inaczej się nie da
   let open = true;
-  if (landed && hit.head) { const ts = stateAt(op, now - back), dr = CROUCH_DROP * (ts.cr || 0); open = visibleLine(room.map, o, [ts.x, ts.y + 0.95 - dr, ts.z]) || visibleLine(room.map, o, [ts.x, ts.y + 0.6 - dr, ts.z]); }
+  if (landed && hit.head) { const ts = stateAt(op, now - back), dr = CROUCH_DROP * (ts.cr || 0); open = visibleLine(room.map, o, [ts.x, ts.y + 0.95 * K - dr, ts.z]) || visibleLine(room.map, o, [ts.x, ts.y + 0.6 * K - dr, ts.z]); }
   analyzeShot(room, seat, o, aimDir, landed, landed && hit.head, open, W, now, q, back);
   room.rec.sh.push([Math.round((now - room.t0) * 100) / 100, seat, o.map((x) => +x.toFixed(2)), end(landed ? hit.t : Math.min(tWall, 120)), landed ? (hit.head ? 2 : 1) : 0]);
   if (hit && hit.t < tWall) {
@@ -395,10 +379,10 @@ const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * M
 const angYP = (y1, p1, y2, p2) => Math.hypot(wrapPi(y2 - y1) * Math.cos((p1 + p2) / 2), p2 - p1);
 // błąd celowania (rad) do głowy i do środka tułowia przeciwnika w stanie s, z oka gracza e; radius = kątowa połowa szerokości fasolki
 function aimErr(e, dir, s) {
-  const drop = CROUCH_DROP * (s.cr || 0), head = [s.x, s.y + 1.35 - drop, s.z], body = [s.x, s.y + 0.95 - drop, s.z];
+  const drop = CROUCH_DROP * (s.cr || 0), head = [s.x, s.y + 1.35 * K - drop, s.z], body = [s.x, s.y + 0.95 * K - drop, s.z];
   const toH = norm([head[0] - e[0], head[1] - e[1], head[2] - e[2]]), toB = norm([body[0] - e[0], body[1] - e[1], body[2] - e[2]]);
   const dist = Math.hypot(body[0] - e[0], body[1] - e[1], body[2] - e[2]);
-  return { head: ang(dir, toH), body: ang(dir, toB), radius: Math.atan2(0.34, Math.max(0.5, dist)), dist };
+  return { head: ang(dir, toH), body: ang(dir, toB), radius: Math.atan2(0.34 * K, Math.max(0.5, dist)), dist };
 }
 function analyzeShot(room, seat, o, aimDir, landed, head, open, W, now, qn, back) {
   const me = room.p[seat], op = room.p[1 - seat], an = me.an;
@@ -500,7 +484,7 @@ export function playerStats(room, seat) {
 }
 // bryły mapy (do rysowania powtórki w panelu admina)
 export const mapBoxes = (name) => (MAPS[name] ? MAPS[name].boxes.map((b) => [b.x0, b.y0, b.z0, b.x1, b.y1, b.z1].map((v) => +v.toFixed(2))) : null);
-function finishReload(p) { const id = IDX[p.reloadW], W = WEAPONS[id], a = p.ammo[id], n = Math.min(W.mag - a.mag, a.res); a.mag += n; a.res -= n; p.reloadW = -1; }
+function finishReload(p) { const id = WEAPON_IDS[p.reloadW], W = WEAPONS[id], a = p.ammo[id], n = Math.min(W.mag - a.mag, a.res); a.mag += n; a.res -= n; p.reloadW = -1; }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 
@@ -517,9 +501,9 @@ function roundWon(room, w, now, out) {
 function canSee(room, viewer, target, now) {
   const map = room.map, e = [viewer.x, EYE(viewer), viewer.z];
   const drop = CROUCH_DROP * target.cr;
-  const dx = target.x - viewer.x, dz = target.z - viewer.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * 0.32, sz = dx / L * 0.32;
-  const pts = [[target.x, target.y + 1.45 - drop, target.z], [target.x, target.y + 1.0 - drop, target.z], [target.x, target.y + 0.2, target.z],
-    [target.x + sx, target.y + 1.0 - drop, target.z + sz], [target.x - sx, target.y + 1.0 - drop, target.z - sz]];
+  const dx = target.x - viewer.x, dz = target.z - viewer.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * 0.32 * K, sz = dx / L * 0.32 * K;
+  const pts = [[target.x, target.y + 1.45 * K - drop, target.z], [target.x, target.y + 1.0 * K - drop, target.z], [target.x, target.y + 0.2, target.z],
+    [target.x + sx, target.y + 1.0 * K - drop, target.z + sz], [target.x - sx, target.y + 1.0 * K - drop, target.z - sz]];
   // wyprzedzenie: gdzie obaj będą za ~0,15 s (żeby przeciwnik nie „wyskakiwał” zza rogu z opóźnieniem)
   const lead = (p) => { const h = p.hist; if (h.length < 2) return [0, 0]; const a = h[h.length - 2], b = h[h.length - 1], dt = Math.max(0.02, b.t - a.t); return [(b.x - a.x) / dt * 0.15, (b.z - a.z) / dt * 0.15]; };
   const [lvx, lvz] = lead(viewer), [ltx, ltz] = lead(target);
@@ -575,7 +559,7 @@ export function handleMessage(room, seat, m, now, out) {
     }
     case 'sh': shoot(room, seat, m, now, out); return;
     case 'rl': {
-      const id = IDX[me.w], a = me.ammo[id];
+      const id = WEAPON_IDS[me.w], a = me.ammo[id];
       if (me.reloadW < 0 && a.mag < WEAPONS[id].mag && a.res > 0) { me.reloadW = me.w; me.reloadAt = now + WEAPONS[id].reload * 0.9; }
       return;
     }
@@ -614,4 +598,4 @@ export function tick(room, now, out) {
 }
 export { START_DELAY, ROUND_DELAY, acceptMove as __accept, canSee as __canSee };
 // wspólne z trybem Deathmatch (dm.mjs): trafienia w fasolkę, historia ruchu do kompensacji opóźnienia, podpory i drabiny
-export { rayBean, stateAt, pushHist, supportTop, inLadder, insideSolid, near, nearClips, inClip, bodyHits, EYE, CROUCH_DROP, JUMP_H, SEVERE };
+export { rayBean, stateAt, pushHist, supportTop, inLadder, insideSolid, near, nearClips, inClip, bodyHits, EYE, CROUCH_DROP, K, JUMP_H, SEVERE };

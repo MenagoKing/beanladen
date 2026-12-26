@@ -14,11 +14,11 @@ const TX = {
     tactical: 'Karabiny taktyczne', smg: 'Pistolety maszynowe', sniper: 'Karabiny snajperskie', armorCat: 'Kamizelki', buyEquip: 'KUP I WYPOSAŻ', equipped: 'WYPOSAŻONE', owned: 'Masz', back: 'WRÓĆ DO WALKI',
     purchase: 'Kup {what} i wróć do walki', what_long: 'broń długą', what_side: 'pistolet', what_eq: 'pancerz', free: 'W ZESTAWIE', noFunds: 'Za mało kasy', locked: 'Odblokuj w Ekwipunku w lobby', lockedNeed: 'Odblokuj w Ekwipunku: miej {n} na saldzie (nic się nie pobiera)', lockedTag: 'EKWIPUNEK',
     loadout: 'Wyposażenie', st_dmg: 'OBRAŻENIA', st_acc: 'CELNOŚĆ', st_hand: 'PRĘDKOŚĆ', st_range: 'ZASIĘG', st_prot: 'OCHRONA', st_head: 'GŁOWA', st_mag: 'MAGAZYNEK',
-    sub_glock17: 'PISTOLET PÓŁAUTOMATYCZNY 9 MM', sub_deagle: 'CIĘŻKI PISTOLET .50 AE', sub_spas12: 'STRZELBA BOJOWA', sub_mp5k: 'PISTOLET MASZYNOWY', sub_akm: 'KARABIN SZTURMOWY', sub_m4a1: 'KARABINEK TAKTYCZNY',
+    sub_glock: 'PISTOLET PÓŁAUTOMATYCZNY 9 MM', sub_usps: 'PISTOLET .45 Z TŁUMIKIEM', sub_ak47: 'KARABIN SZTURMOWY', sub_m4a1s: 'KARABINEK Z TŁUMIKIEM',
     sub_vest: '+{hp} PANCERZA · TUŁÓW', sub_helmet: '+{hp} PANCERZA · TUŁÓW I GŁOWA', lostOnDeath: 'Zakupy przepadają po śmierci. Kasa zostaje.', autoDeploy: 'Powrót za {s} s', autoBack: 'POWRÓT ZA', waited: 'CZEKASZ', startIn: 'START NAJPÓŹNIEJ ZA',
     searching: 'SZUKANIE GRACZY', players: 'graczy', startAt: 'Start przy {max} graczach albo po {t} s (najmniej {min})', cancel: 'Anuluj', waitMore: 'Czekamy na co najmniej {min} graczy…',
     entry: 'Wpisowe', prize: 'Pula dla top 3', countdown: 'MECZ ZA', fight: 'WALCZ!', timeUp: 'KONIEC CZASU', results: 'WYNIKI MECZU', you: 'Ty', toLobby: 'Wróć do lobby', backIn: 'Lobby za {s} s',
-    place1: '1. MIEJSCE', place2: '2. MIEJSCE', place3: '3. MIEJSCE', reward: 'Nagroda', player: 'GRACZ', board: 'TABELA', left: 'wyszedł', joined: 'w meczu', unlockP90: 'ODBLOKOWANO P90', unlockP90s: 'Darmowa broń za grę w Deathmatch – Twoja na zawsze', tabHint: 'TAB – tabela',
+    place1: '1. MIEJSCE', place2: '2. MIEJSCE', place3: '3. MIEJSCE', reward: 'Nagroda', player: 'GRACZ', board: 'TABELA', left: 'wyszedł', joined: 'w meczu', tabHint: 'TAB – tabela',
     spawnProt: 'Ochrona po odrodzeniu', armorUp: 'PANCERZ', mapLbl: 'Mapa', bought: 'Kupiono: {n}', yourPlace: 'Twoje miejsce: {p}', leaveTitle: 'Wyjść z meczu?', deadHint: 'SPACJA – odrodzenie · ESC – wyjście do lobby', deadWait: 'Odrodzenie za chwilę…', upgrade: 'NOWA BROŃ', maxGun: 'NAJLEPSZA BROŃ', online: 'W LOBBY', lost: 'Utracono połączenie z serwerem meczu.' },
   en: { died: 'YOU DIED', nextGun: 'NEXT GUN: {n}/{m} KILLS', topGun: 'TOP GUN', lockedGuns: 'UNLOCK GUNS IN INVENTORY', kills: 'KILLS', rank: 'RANK', wanted: 'WANTED', youWanted: 'YOU ARE WANTED', youWantedSub: 'Your head is worth ×{m}', wantedNow: '{n} is WANTED',
     wantedKill: 'WANTED KILL ×{m}', head: 'HEADSHOT', kill: 'KILL', protect: 'PROTECTED', killedBy: 'Killed by', weapon: 'Weapon', dist: 'Distance',
@@ -27,11 +27,11 @@ const TX = {
     tactical: 'Tactical Rifles', smg: 'Submachine Guns', sniper: 'Sniper Rifles', armorCat: 'Body Armor', buyEquip: 'BUY & EQUIP', equipped: 'EQUIPPED', owned: 'Owned', back: 'BACK TO FIGHT',
     purchase: 'Purchase a {what} and get back in', what_long: 'longarm', what_side: 'sidearm', what_eq: 'vest', free: 'INCLUDED', noFunds: 'Not enough cash', locked: 'Unlock it in the Inventory in the lobby', lockedNeed: 'Unlock it in the Inventory: keep {n} in your balance (nothing is charged)', lockedTag: 'INVENTORY',
     loadout: 'Loadout', st_dmg: 'DAMAGE', st_acc: 'ACCURACY', st_hand: 'HANDLING', st_range: 'RANGE', st_prot: 'PROTECTION', st_head: 'HEAD', st_mag: 'MAGAZINE',
-    sub_glock17: 'SEMI-AUTO 9MM PISTOL', sub_deagle: 'HEAVY .50 AE PISTOL', sub_spas12: 'COMBAT SHOTGUN', sub_mp5k: 'SUBMACHINE GUN', sub_akm: 'ASSAULT RIFLE', sub_m4a1: 'TACTICAL CARBINE',
+    sub_glock: 'SEMI-AUTO 9MM PISTOL', sub_usps: 'SUPPRESSED .45 PISTOL', sub_ak47: 'ASSAULT RIFLE', sub_m4a1s: 'SUPPRESSED CARBINE',
     sub_vest: '+{hp} ARMOR · BODY', sub_helmet: '+{hp} ARMOR · BODY & HEAD', lostOnDeath: 'Purchases are lost on death. Cash stays.', autoDeploy: 'Auto deploy in {s}s', autoBack: 'AUTO DEPLOY', waited: 'WAITING', startIn: 'STARTS AT THE LATEST IN',
     searching: 'FINDING PLAYERS', players: 'players', startAt: 'Starts at {max} players or after {t}s (min {min})', cancel: 'Cancel', waitMore: 'Waiting for at least {min} players…',
     entry: 'Entry', prize: 'Top 3 prize pool', countdown: 'MATCH IN', fight: 'FIGHT!', timeUp: 'TIME UP', results: 'MATCH RESULTS', you: 'You', toLobby: 'Back to lobby', backIn: 'Lobby in {s}s',
-    place1: '1ST PLACE', place2: '2ND PLACE', place3: '3RD PLACE', reward: 'Reward', player: 'PLAYER', board: 'SCOREBOARD', left: 'left', joined: 'in match', unlockP90: 'P90 UNLOCKED', unlockP90s: 'Free gun for playing Deathmatch – yours forever', tabHint: 'TAB – scoreboard',
+    place1: '1ST PLACE', place2: '2ND PLACE', place3: '3RD PLACE', reward: 'Reward', player: 'PLAYER', board: 'SCOREBOARD', left: 'left', joined: 'in match', tabHint: 'TAB – scoreboard',
     spawnProt: 'Spawn protection', armorUp: 'ARMOR', mapLbl: 'Map', bought: 'Bought: {n}', yourPlace: 'Your place: {p}', leaveTitle: 'Leave the match?', deadHint: 'SPACE – respawn · ESC – back to lobby', deadWait: 'Respawn in a moment…', upgrade: 'NEW WEAPON', maxGun: 'TOP WEAPON', online: 'IN LOBBY', lost: 'Lost connection to the match server.' },
   ru: { died: 'ТЫ ПОГИБ', nextGun: 'СЛЕД. ОРУЖИЕ: {n}/{m}', topGun: 'ЛУЧШЕЕ ОРУЖИЕ', lockedGuns: 'ОТКРОЙ ОРУЖИЕ В ИНВЕНТАРЕ', kills: 'УБИЙСТВА', rank: 'МЕСТО', wanted: 'В РОЗЫСКЕ', youWanted: 'ТЫ В РОЗЫСКЕ', youWantedSub: 'За твою голову платят ×{m}', wantedNow: '{n} В РОЗЫСКЕ',
     wantedKill: 'УБИЙСТВО РАЗЫСКИВАЕМОГО ×{m}', head: 'В ГОЛОВУ', kill: 'УБИЙСТВО', protect: 'ЗАЩИТА', killedBy: 'Убит игроком', weapon: 'Оружие', dist: 'Дистанция',
@@ -40,11 +40,11 @@ const TX = {
     tactical: 'Тактические винтовки', smg: 'Пистолеты-пулемёты', sniper: 'Снайперские винтовки', armorCat: 'Бронежилеты', buyEquip: 'КУПИТЬ', equipped: 'ЭКИПИРОВАНО', owned: 'Есть', back: 'В БОЙ',
     purchase: 'Купи {what} и возвращайся', what_long: 'винтовку', what_side: 'пистолет', what_eq: 'броню', free: 'В КОМПЛЕКТЕ', noFunds: 'Мало денег', locked: 'Открой в инвентаре в лобби', lockedNeed: 'Открой в инвентаре: держи {n} на балансе (ничего не списывается)', lockedTag: 'ИНВЕНТАРЬ',
     loadout: 'Снаряжение', st_dmg: 'УРОН', st_acc: 'ТОЧНОСТЬ', st_hand: 'СКОРОСТЬ', st_range: 'ДАЛЬНОСТЬ', st_prot: 'ЗАЩИТА', st_head: 'ГОЛОВА', st_mag: 'МАГАЗИН',
-    sub_glock17: 'ПОЛУАВТОМАТИЧЕСКИЙ ПИСТОЛЕТ 9 ММ', sub_deagle: 'ТЯЖЁЛЫЙ ПИСТОЛЕТ .50 AE', sub_spas12: 'БОЕВОЙ ДРОБОВИК', sub_mp5k: 'ПИСТОЛЕТ-ПУЛЕМЁТ', sub_akm: 'ШТУРМОВАЯ ВИНТОВКА', sub_m4a1: 'ТАКТИЧЕСКИЙ КАРАБИН',
+    sub_glock: 'ПОЛУАВТОМАТИЧЕСКИЙ ПИСТОЛЕТ 9 ММ', sub_usps: 'ПИСТОЛЕТ .45 С ГЛУШИТЕЛЕМ', sub_ak47: 'ШТУРМОВАЯ ВИНТОВКА', sub_m4a1s: 'КАРАБИН С ГЛУШИТЕЛЕМ',
     sub_vest: '+{hp} БРОНИ · КОРПУС', sub_helmet: '+{hp} БРОНИ · КОРПУС И ГОЛОВА', lostOnDeath: 'Покупки пропадают после смерти. Деньги остаются.', autoDeploy: 'Возврат через {s} с', autoBack: 'ВОЗВРАТ ЧЕРЕЗ', waited: 'ЖДЁШЬ', startIn: 'СТАРТ НЕ ПОЗЖЕ ЧЕМ ЧЕРЕЗ',
     searching: 'ПОИСК ИГРОКОВ', players: 'игроков', startAt: 'Старт при {max} игроках или через {t} с (минимум {min})', cancel: 'Отмена', waitMore: 'Ждём минимум {min} игроков…',
     entry: 'Взнос', prize: 'Призовой фонд топ-3', countdown: 'МАТЧ ЧЕРЕЗ', fight: 'В БОЙ!', timeUp: 'ВРЕМЯ ВЫШЛО', results: 'ИТОГИ МАТЧА', you: 'Ты', toLobby: 'В лобби', backIn: 'Лобби через {s} с',
-    place1: '1 МЕСТО', place2: '2 МЕСТО', place3: '3 МЕСТО', reward: 'Награда', player: 'ИГРОК', board: 'ТАБЛИЦА', left: 'вышел', joined: 'в матче', unlockP90: 'P90 ОТКРЫТ', unlockP90s: 'Бесплатное оружие за игру в Deathmatch – твоё навсегда', tabHint: 'TAB – таблица',
+    place1: '1 МЕСТО', place2: '2 МЕСТО', place3: '3 МЕСТО', reward: 'Награда', player: 'ИГРОК', board: 'ТАБЛИЦА', left: 'вышел', joined: 'в матче', tabHint: 'TAB – таблица',
     spawnProt: 'Защита после возрождения', armorUp: 'БРОНЯ', mapLbl: 'Карта', bought: 'Куплено: {n}', yourPlace: 'Твоё место: {p}', leaveTitle: 'Выйти из матча?', deadHint: 'ПРОБЕЛ – возрождение · ESC – в лобби', deadWait: 'Возрождение через мгновение…', upgrade: 'НОВОЕ ОРУЖИЕ', maxGun: 'ЛУЧШЕЕ ОРУЖИЕ', online: 'В ЛОББИ', lost: 'Соединение с сервером матча потеряно.' },
   es: { died: 'HAS MUERTO', nextGun: 'SIGUIENTE ARMA: {n}/{m} BAJAS', topGun: 'MEJOR ARMA', lockedGuns: 'DESBLOQUEA ARMAS EN EL INVENTARIO', kills: 'BAJAS', rank: 'PUESTO', wanted: 'BUSCADO', youWanted: 'ESTÁS BUSCADO', youWantedSub: 'Tu cabeza vale ×{m}', wantedNow: '{n} está BUSCADO',
     wantedKill: 'BAJA DEL BUSCADO ×{m}', head: 'TIRO A LA CABEZA', kill: 'BAJA', protect: 'PROTEGIDO', killedBy: 'Te mató', weapon: 'Arma', dist: 'Distancia',
@@ -53,11 +53,11 @@ const TX = {
     tactical: 'Rifles tácticos', smg: 'Subfusiles', sniper: 'Rifles de francotirador', armorCat: 'Chalecos', buyEquip: 'COMPRAR Y EQUIPAR', equipped: 'EQUIPADO', owned: 'Tienes', back: 'VOLVER A LUCHAR',
     purchase: 'Compra {what} y vuelve', what_long: 'un arma larga', what_side: 'una pistola', what_eq: 'un chaleco', free: 'INCLUIDO', noFunds: 'Dinero insuficiente', locked: 'Desbloquéala en el Inventario del lobby', lockedNeed: 'Desbloquéala en el Inventario: mantén {n} en tu saldo (no se cobra nada)', lockedTag: 'INVENTARIO',
     loadout: 'Equipo', st_dmg: 'DAÑO', st_acc: 'PRECISIÓN', st_hand: 'MANEJO', st_range: 'ALCANCE', st_prot: 'PROTECCIÓN', st_head: 'CABEZA', st_mag: 'CARGADOR',
-    sub_glock17: 'PISTOLA SEMIAUTOMÁTICA 9 MM', sub_deagle: 'PISTOLA PESADA .50 AE', sub_spas12: 'ESCOPETA DE COMBATE', sub_mp5k: 'SUBFUSIL', sub_akm: 'RIFLE DE ASALTO', sub_m4a1: 'CARABINA TÁCTICA',
+    sub_glock: 'PISTOLA SEMIAUTOMÁTICA 9 MM', sub_usps: 'PISTOLA .45 CON SILENCIADOR', sub_ak47: 'RIFLE DE ASALTO', sub_m4a1s: 'CARABINA CON SILENCIADOR',
     sub_vest: '+{hp} BLINDAJE · TORSO', sub_helmet: '+{hp} BLINDAJE · TORSO Y CABEZA', lostOnDeath: 'Las compras se pierden al morir. El dinero se queda.', autoDeploy: 'Vuelves en {s} s', autoBack: 'VUELVES EN', waited: 'ESPERANDO', startIn: 'EMPIEZA COMO MUCHO EN',
     searching: 'BUSCANDO JUGADORES', players: 'jugadores', startAt: 'Empieza con {max} jugadores o tras {t} s (mín. {min})', cancel: 'Cancelar', waitMore: 'Esperando al menos {min} jugadores…',
     entry: 'Entrada', prize: 'Premio top 3', countdown: 'PARTIDA EN', fight: '¡LUCHA!', timeUp: 'TIEMPO', results: 'RESULTADOS', you: 'Tú', toLobby: 'Volver al lobby', backIn: 'Lobby en {s} s',
-    place1: '1.er PUESTO', place2: '2.º PUESTO', place3: '3.er PUESTO', reward: 'Premio', player: 'JUGADOR', board: 'MARCADOR', left: 'salió', joined: 'en partida', unlockP90: 'P90 DESBLOQUEADA', unlockP90s: 'Arma gratis por jugar Deathmatch: tuya para siempre', tabHint: 'TAB – marcador',
+    place1: '1.er PUESTO', place2: '2.º PUESTO', place3: '3.er PUESTO', reward: 'Premio', player: 'JUGADOR', board: 'MARCADOR', left: 'salió', joined: 'en partida', tabHint: 'TAB – marcador',
     spawnProt: 'Protección al reaparecer', armorUp: 'BLINDAJE', mapLbl: 'Mapa', bought: 'Comprado: {n}', yourPlace: 'Tu puesto: {p}', leaveTitle: '¿Salir de la partida?', deadHint: 'ESPACIO – reaparecer · ESC – volver al lobby', deadWait: 'Reapareces en un momento…', upgrade: 'ARMA NUEVA', maxGun: 'MEJOR ARMA', online: 'EN EL LOBBY', lost: 'Se perdió la conexión con el servidor.' },
 };
 export function tx(k, vars) { const L = TX[getLang()] || TX.en; let s = L[k] ?? TX.en[k] ?? k; if (vars) for (const v in vars) s = s.split('{' + v + '}').join(vars[v]); return s; }
@@ -93,6 +93,10 @@ const CSS = `
 #dmh{position:fixed;inset:0;z-index:4;pointer-events:none}
 #dmh[hidden],#dm-wasted[hidden],#dm-podium[hidden],#dm-board[hidden],#dm-scope[hidden],#dm-count[hidden]{display:none!important}
 body.dm-on #hp,body.dm-on #ammo,body.dm-on #slots,body.dm-on #score,body.dm-on #fatigue,body.dm-on #vlabel{display:none!important}
+/* otwarty serwer Test: wszystkie bronie od razu, więc bez kasy i postępu do następnej broni */
+body.dm-test #dmh .nx,body.dm-test #dmh .cash{display:none}
+body.dm-on.dm-test #slots{display:flex!important;bottom:128px}
+body.dm-on.dm-dead #slots{display:none!important}
 body.dm-shop canvas{cursor:default}
 /* sklep / podium: tylko ich interfejs; WASTED: bez HUD (jak w GTA); kolejka: bez interfejsu lobby pod spodem */
 body.dm-shop #dmh,body.dm-shop .hud,body.dm-shop #dm-scope,body.dm-dead #dmh,body.dm-dead .hud,body.dm-dead #dm-scope{display:none!important}

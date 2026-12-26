@@ -88,7 +88,7 @@ export function createPodiumScene(ctx) {
   const EM = ['cheer', 'wave', 'dance'];
   function setup(top3) {     // top3: [{skin, color}] w kolejności miejsc 1, 2, 3
     for (const b of beans) scene.remove(b); beans = [];
-    top3.forEach((s, i) => { if (!s) return; const b = ctx.makeBean(); b.userData.baseY = H[i]; b.position.set(X[i], H[i], 0); b.rotation.y = 0; scene.add(b); beans.push(b); b.userData.emote = EM[i]; b.userData.slot = i; });
+    top3.forEach((s, i) => { if (!s) return; const b = ctx.makeBean({ skin: s.skin }); b.userData.baseY = H[i]; b.position.set(X[i], H[i], 0); b.rotation.y = 0; b.scale.setScalar(1.5 / 1.62); scene.add(b); beans.push(b); b.userData.emote = EM[i]; b.userData.slot = i; });
     t = 0;
   }
   const _v = V3();

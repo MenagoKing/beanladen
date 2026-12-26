@@ -1,7 +1,7 @@
 // Autorytatywny serwer trybu DEATHMATCH: stałe, zawsze otwarte lobby do 20 graczy, za darmo, bez końca meczu
 // (wchodzisz i wychodzisz kiedy chcesz; ranking: zabójstwa, potem zadane obrażenia).
-// Broń: zabójstwa dają kolejne bronie z drabinki DM_GUNS (Glock → Deagle → SPAS → MP5K → AKM → M4A1); śmierć cofa o jedną broń,
-// a odzyskanie straconej kosztuje zawsze RECOVER_KILLS zabójstw (np. SPAS → śmierć → Deagle → 3 zabójstwa → SPAS).
+// Broń: zabójstwa dają kolejne bronie z drabinki DM_GUNS (Glock → USP-S → AK-47 → M4A1-S); śmierć cofa o jedną broń,
+// a odzyskanie straconej kosztuje zawsze RECOVER_KILLS zabójstw (np. AK-47 → śmierć → USP-S → 3 zabójstwa → AK-47).
 // Jak w 1v1 (mecz.mjs) to SERWER decyduje o wszystkim, co ważne:
 //  - ruch: prędkość, skok, ściany, wyjście poza mapę (zły ruch = korekta „fix”),
 //  - strzały: szybkostrzelność, amunicja, przeładowanie, rozrzut, śruciny strzelby, spadek obrażeń z odległością,
@@ -14,11 +14,9 @@
 import * as MECZ from './mecz.mjs';
 
 // kolejność jak WEAPON_IDS w grze (zrodla/weaponry.js) – w paczkach ruchu broń to indeks w tej liście
-export const WIDS = ['akm', 'm4a1', 'glock17', 'deagle', 'spas12', 'mp5k', 'akmgold', 'p90'];   // p90: darmowa za grę w Deathmatch, u posiadacza zastępuje MP5K na drabince
-// akmgold: złoty AKM – limitowany (pierwsze 100 kont z meczem 1v1), u posiadacza zastępuje AKM na drabince
-export const GOLD = 'akmgold', P90 = 'p90';
-export const DM_GUNS = ['glock17', 'deagle', 'spas12', 'mp5k', 'akm', 'm4a1'];   // drabinka broni: start z pierwszą, każde zabójstwo = następna
-export const PISTOL = 'glock17';
+export const WIDS = ['ak47', 'm4a1s', 'glock', 'usps'];
+export const DM_GUNS = ['glock', 'usps', 'ak47', 'm4a1s'];   // drabinka broni: start z pierwszą, każdy awans = następna
+export const PISTOL = 'glock';
 
 // ---------------- sieć ----------------
 // tick serwera (paczki stanu do graczy, kroki botów); serwer.mjs woła tick() TICK_HZ razy na sekundę
@@ -45,24 +43,14 @@ export const DEFAULTS = {
   },
   // falloff: [od ilu m spada, przy ilu m minimum, mnożnik minimum]; recoil/spread jak w grze (radiany)
   weapons: {
-    glock17: { name: 'Glock-17',     price: 0,    dmg: 20, head: 3,   rpm: 400, auto: false, mag: 17, reserve: 85,  reload: 1.75, pellets: 1, pelletSpread: 0,
+    glock:   { name: 'Glock-18',     price: 0,    dmg: 22, head: 2.5, rpm: 400, auto: false, mag: 20, reserve: 120, reload: 1.75, pellets: 1, pelletSpread: 0,
                falloff: [22, 55, 0.6],  recoil: { pitch: 0.0065, yaw: 0.0028 }, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-    deagle:  { name: 'Desert Eagle', price: 500,  dmg: 33, head: 3,   rpm: 60 / 1.1, auto: false, mag: 7,  reserve: 35,  reload: 2.2,  pellets: 1, pelletSpread: 0,
-               falloff: [30, 70, 0.75], recoil: { pitch: 0.021, yaw: 0.006 },   spread: { hip: 0.009, ads: 0.0016, move: 1.0, bloom: 0.32 } },
-    spas12:  { name: 'SPAS-12',      price: 900,  dmg: 10, head: 1.5, rpm: 72, auto: false, mag: 8,  reserve: 32,  reload: 2.6,  pellets: 9, pelletSpread: 0.052,
-               falloff: [7, 26, 0.2],   recoil: { pitch: 0.045, yaw: 0.008 },   spread: { hip: 0.004, ads: 0.003, move: 0.4, bloom: 0.1 } },
-    mp5k:    { name: 'MP5K',         price: 1250, dmg: 18, head: 3,   rpm: 900, auto: true,  mag: 30, reserve: 120, reload: 2.1,  pellets: 1, pelletSpread: 0,
-               falloff: [18, 45, 0.6],  recoil: { pitch: 0.0072, yaw: 0.004 },  spread: { hip: 0.0075, ads: 0.0022, move: 0.8, bloom: 0.09 } },
-    akm:     { name: 'AKM',          price: 1700, dmg: 25, head: 3,   rpm: 600, auto: true,  mag: 30, reserve: 120, reload: 2.45, pellets: 1, pelletSpread: 0,
+    usps:    { name: 'USP-S',        price: 500,  dmg: 35, head: 2.5, rpm: 350, auto: false, mag: 12, reserve: 24,  reload: 1.95, pellets: 1, pelletSpread: 0,
+               falloff: [25, 60, 0.7],  recoil: { pitch: 0.0085, yaw: 0.003 },  spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
+    ak47:    { name: 'AK-47',        price: 1700, dmg: 36, head: 3,   rpm: 600, auto: true,  mag: 30, reserve: 90,  reload: 2.45, pellets: 1, pelletSpread: 0,
                falloff: [30, 80, 0.7],  recoil: { pitch: 0.0125, yaw: 0.0045 }, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-    m4a1:    { name: 'M4A1',         price: 1900, dmg: 25, head: 3,   rpm: 700, auto: true,  mag: 30, reserve: 120, reload: 2.3,  pellets: 1, pelletSpread: 0,
-               falloff: [35, 90, 0.72], recoil: { pitch: 0.0092, yaw: 0.0032 }, spread: { hip: 0.0065, ads: 0.0011, move: 1.0, bloom: 0.11 } },
-    // P90 (darmowy za grę w Deathmatch): pistolet maszynowy jak MP5K, ale magazynek 50 i trochę słabszy strzał (17 / 51)
-    p90:     { name: 'P90',          price: 0,    dmg: 17, head: 3,   rpm: 900, auto: true,  mag: 50, reserve: 100, reload: 3.1,  pellets: 1, pelletSpread: 0,
-               falloff: [18, 45, 0.6],  recoil: { pitch: 0.006, yaw: 0.0035 },  spread: { hip: 0.0075, ads: 0.0022, move: 0.8, bloom: 0.09 } },
-    // złoty AKM (limitowany): jak AKM, ale 34 obrażeń i 90 w głowę (headshot zabija jednym strzałem) – jak WEAPON_STATS.akmgold w grze
-    akmgold: { name: 'AKM Gold',     price: 0,    dmg: 34, head: 90 / 34, rpm: 600, auto: true, mag: 30, reserve: 120, reload: 2.45, pellets: 1, pelletSpread: 0,
-               falloff: [30, 80, 0.7],  recoil: { pitch: 0.0125, yaw: 0.0045 }, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
+    m4a1s:   { name: 'M4A1-S',       price: 1900, dmg: 33, head: 3,   rpm: 600, auto: true,  mag: 25, reserve: 75,  reload: 2.3,  pellets: 1, pelletSpread: 0,
+               falloff: [35, 90, 0.72], recoil: { pitch: 0.0088, yaw: 0.003 },  spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
   },
 };
 
@@ -95,7 +83,7 @@ export function sanitizeConfig(src = {}) {
     o.armor[k] = { name: String(a.name || d.name).slice(0, 32), price: Math.round(num(a.price, 0, 100000, d.price)), hp: Math.round(num(a.hp, 1, 500, d.hp)) };
     if (k === 'helmet') o.armor[k].headMult = num(a.headMult, 0, 1, d.headMult); }
   o.weapons = {};
-  for (const id of [...DM_GUNS, GOLD, P90]) {
+  for (const id of DM_GUNS) {
     const w = (s.weapons || {})[id] || {}, d = D.weapons[id], f = Array.isArray(w.falloff) ? w.falloff : d.falloff;
     o.weapons[id] = {
       name: String(w.name || d.name).slice(0, 24), price: id === PISTOL ? 0 : Math.round(num(w.price, 0, 100000, d.price)),
@@ -216,7 +204,7 @@ export function navPath(map, fx, fz, tx, tz) {
 // ---------------- pokój ----------------
 const RW = 0.12;                                            // ile s po śmierci przeciwnik jeszcze jest w historii (żeby strzał oddany chwilę przed śmiercią się liczył)
 function newPlayer(pid, info, cfg) {
-  return { pid, uid: info.uid, nick: info.nick, skin: info.skin || '', bot: !!info.bot, god: !!info.god, gold: !!info.gold, p90: !!info.p90, wsk: info.wsk && Object.keys(info.wsk).length ? info.wsk : null,   // skiny broni (sprawdzone przez serwer)
+  return { pid, uid: info.uid, nick: info.nick, skin: info.skin || '', bot: !!info.bot, npc: info.npc || '', all: !!info.all, god: !!info.god, wsk: info.wsk && Object.keys(info.wsk).length ? info.wsk : null,   // skiny broni (sprawdzone przez serwer)
     guns: Array.isArray(info.guns) ? new Set(info.guns) : null,     // Arsenał: bronie, które gracz może kupić (null = wszystkie)
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, cr: 0, sl: 0, ads: 0, w: WIDS.indexOf(PISTOL), run: 0, air: 0, legYaw: 0,
     hp: 100, armor: 0, helmet: false, alive: false, dead: true, deadAt: -99, life: 0, protUntil: 0, level: 0, lk: 0,
@@ -227,29 +215,31 @@ function newPlayer(pid, info, cfg) {
 }
 // drabinka: kolejna broń za coraz więcej zabójstw – 1. awans za 1 zabójstwo, 2. za kolejne 2, 3. za kolejne 3 itd. (lk = zabójstwa od ostatniego awansu)
 // Ekwipunek: drabinka pomija bronie, których gracz nie ma odblokowanych (p.guns; null = wszystkie)
-// Ekwipunek: drabinka pomija bronie bez progu; złoty AKM (zamiast AKM) posiadacz ma zawsze, bez względu na saldo
-const hasLevel = (p, l) => l <= 0 || !p.guns || p.guns.has(DM_GUNS[l]) || (DM_GUNS[l] === 'akm' && p.gold) || (DM_GUNS[l] === 'mp5k' && p.p90);
-const nextLevel = (p) => { let nl = p.level + 1; while (nl < DM_GUNS.length && !hasLevel(p, nl)) nl++; return nl; };
+const hasLevel = (p, l) => l <= 0 || !p.guns || p.guns.has(DM_GUNS[l]);
+// p.all: otwarty serwer Test – wszystkie bronie od razu, bez drabinki i z zapasem amunicji bez końca; p.npc: postać sterowana przez serwer (test-postacie.mjs)
+const nextLevel = (p) => { if (p.all) return DM_GUNS.length; let nl = p.level + 1; while (nl < DM_GUNS.length && !hasLevel(p, nl)) nl++; return nl; };
 const prevLevel = (p) => { let l = p.level - 1; while (l > 0 && !hasLevel(p, l)) l--; return Math.max(0, l); };
 // śmierć cofa o jedną broń (p.back = gracz odzyskuje broń straconą przy śmierci); odzyskanie kosztuje zawsze tyle zabójstw
 export const RECOVER_KILLS = 3;
 const killsNeed = (p) => (p.back ? RECOVER_KILLS : p.level + 1);
-// broń gracza na danym poziomie drabinki: posiadacz złotego AKM dostaje go zamiast zwykłego AKM
-const gunOf = (p, level = p.level) => { const g = DM_GUNS[Math.min(DM_GUNS.length - 1, Math.max(0, level))] || PISTOL; return g === 'akm' && p.gold ? GOLD : g === 'mp5k' && p.p90 ? P90 : g; };
-const ownedFor = (level, p) => new Set([PISTOL, gunOf(p, level)]);
+// broń gracza na danym poziomie drabinki
+const gunOf = (p, level = p.level) => p.all ? 'ak47' : DM_GUNS[Math.min(DM_GUNS.length - 1, Math.max(0, level))] || PISTOL;
+const ownedFor = (level, p) => p && p.all ? new Set(DM_GUNS) : new Set([PISTOL, gunOf(p, level)]);
 function refillOwned(p, cfg) { p.ammo = {}; for (const id of p.owned) p.ammo[id] = { mag: cfg.weapons[id].mag, res: cfg.weapons[id].reserve }; p.reloadW = -1; p.bloom = 0; }
 
 // stałe lobby: pokój żyje, dopóki ktoś w nim gra; gracze dochodzą (addPlayer) i wychodzą (leave) w dowolnej chwili
-export function createRoom(cfg, mapName, now) {
+// test: otwarty serwer Test ({ strefa: [x0, z0, x1, z1] } = gdzie się odradza); bez drabinki i bez WANTED
+export function createRoom(cfg, mapName, now, test = null) {
   const map = MECZ.mapByName(mapName); if (!map) throw new Error('Brak mapy ' + mapName);
   if (!map.grid) throw new Error('Mapa bez siatki');
-  return { cfg, map, mapName, phase: 'live', t0: now, liveAt: now, endAt: Infinity,
+  return { cfg, map, mapName, test, phase: 'live', t0: now, liveAt: now, endAt: Infinity,
     p: new Map(), nextPid: 0, wanted: 0, tick: 0, boardDirty: true, boardT: 0, log: [], over: false, recentSpawns: [], removed: [] };
 }
-export const playerCount = (room) => room.p.size;
+export const playerCount = (room) => { let n = 0; for (const p of room.p.values()) if (!p.npc) n++; return n; };
 // nowy gracz w trwającym lobby: odradza się od razu, pozostali dostają {t:'joined'}
 export function addPlayer(room, info, now, out) {
   const p = newPlayer(++room.nextPid, info, room.cfg); room.p.set(p.pid, p);
+  if (p.npc) return p.pid;                                       // miejsce i ruch nadaje mu test-postacie.mjs
   spawnPlayer(room, p, now, null);
   out(-1, { t: 'joined', id: p.pid, nick: p.nick, skin: p.skin, ...(p.wsk ? { wsk: p.wsk } : {}) });
   room.boardDirty = true;
@@ -259,9 +249,10 @@ const alivePlayers = (room) => [...room.p.values()].filter((p) => p.alive && !p.
 
 // ranking: zabójstwa, potem zadane obrażenia, potem mniej śmierci, potem kolejność dołączenia
 export function ranking(room) {
-  return [...room.p.values()].sort((a, b) => b.kills - a.kills || b.damage - a.damage || a.deaths - b.deaths || a.joinOrder - b.joinOrder);
+  return [...room.p.values()].filter((p) => !p.npc).sort((a, b) => b.kills - a.kills || b.damage - a.damage || a.deaths - b.deaths || a.joinOrder - b.joinOrder);
 }
 function updateWanted(room, out) {
+  if (room.test) return;
   const r = ranking(room).filter((p) => !p.left), top = r[0];
   const id = top && top.kills >= Math.max(1, room.cfg.wantedMinKills) ? top.pid : 0;
   if (id !== room.wanted) { const prev = room.wanted; room.wanted = id; out(-1, { t: 'wanted', id, prev }); }
@@ -271,9 +262,10 @@ function boardMsg(room) {
 }
 
 // wybór punktu odrodzenia: daleko od żywych przeciwników, poza ich polem widzenia, nie przy zabójcy i nie tam, gdzie ktoś przed chwilą się pojawił
+const siatka = (room) => { const g = spawnGrid(room.map), s = room.test && room.test.strefa; return !s ? g : room.siatka || (room.siatka = g.filter(([x, z]) => x >= s[0] && x <= s[2] && z >= s[1] && z <= s[3])); };
 function pickSpawn(room, p, now, initial) {
   // mapy z wieloma punktami startu (mapy Deathmatch: ≥ 8) – tylko z nich; inne mapy – siatka podłogi
-  const sp = room.map.spawns || [], grid = sp.length >= 8 ? sp.map((s) => [s.x, s.z, s.y || 0, s.yaw]) : spawnGrid(room.map), foes = alivePlayers(room).filter((q) => q !== p);
+  const sp = room.map.spawns || [], grid = sp.length >= 8 ? sp.map((s) => [s.x, s.z, s.y || 0, s.yaw]) : siatka(room), foes = alivePlayers(room).filter((q) => q !== p && !q.npc), npc = alivePlayers(room).filter((q) => q.npc);
   const recent = room.recentSpawns.filter((s) => now - s.t < 6), kq = p.killer ? room.p.get(p.killer) : null;
   // 1) odległość: jak najdalej od NAJBLIŻSZEGO żywego gracza/bota (liczy się do 60 m), trochę też od wszystkich naraz (średnia),
   //    z dala od świeżych odrodzeń i od zabójcy; ocenianych do 400 punktów
@@ -283,6 +275,7 @@ function pickSpawn(room, p, now, initial) {
     let dMin = 80, dSum = 0; for (const q of foes) { const d = Math.hypot(q.x - c[0], q.z - c[1]); dSum += Math.min(d, 60); if (d < dMin) dMin = d; }
     let score = Math.min(dMin, 60) * 3 + (foes.length ? dSum / foes.length : 0) * 0.6;
     if (dMin < 10) score -= 90 - dMin * 6;                            // bardzo blisko kogoś – prawie nigdy
+    for (const q of npc) if (Math.hypot(q.x - c[0], q.z - c[1]) < 2.5) score -= 200;
     for (const s of recent) { const d = Math.hypot(s.x - c[0], s.z - c[1]); if (d < 8) score -= (8 - d) * 8; }
     if (kq && kq.alive) score += Math.min(40, Math.hypot(kq.x - c[0], kq.z - c[1])) * 0.8;
     cand.push({ c, score: score + Math.random() * 3 });
@@ -295,6 +288,8 @@ function pickSpawn(room, p, now, initial) {
     if (foes.length) { const head = [k.c[0], (k.c[2] || 0) + 1.4, k.c[1]]; let seen = 0;
       for (const q of foes) { if (Math.hypot(q.x - k.c[0], q.z - k.c[1]) > 60) continue; if (lineClear(room.map, [q.x, MECZ.EYE(q), q.z], head)) seen++; }
       score -= seen * 70; }
+    // serwer Test: nie twarzą do ściany albo przyczepy (po odrodzeniu gracz patrzy w stronę środka mapy)
+    if (room.test) { const y = Math.atan2(k.c[0], k.c[1]); if (rayGrid(room.map, [k.c[0], (k.c[2] || 0) + 1.4, k.c[1]], [-Math.sin(y), 0, -Math.cos(y)], 7) < 6.9) score -= 150; }
     if (score > bestScore) { bestScore = score; best = k.c; }
   }
   if (!best) best = [room.map.spawns[0].x, room.map.spawns[0].z, room.map.spawns[0].y || 0];
@@ -313,7 +308,7 @@ function spawnPlayer(room, p, now, out, initial = false) {
   const msg = { t: 'spawn', life: p.life, p: [s.x, s.y, s.z].map((v) => +v.toFixed(3)), yaw: +s.yaw.toFixed(3), prot: room.cfg.spawnProtect, ...invOf(p) };
   if (out) out(p.pid, msg); else p.pendingSpawn = msg;
 }
-const invOf = (p) => ({ money: p.money, owned: [...DM_GUNS, GOLD, P90].filter((g) => p.owned.has(g)), gun: gunOf(p), level: p.level,
+const invOf = (p) => ({ money: p.money, owned: DM_GUNS.filter((g) => p.owned.has(g)), gun: gunOf(p), level: p.level,
   lk: p.lk || 0, need: killsNeed(p), top: nextLevel(p) >= DM_GUNS.length ? 1 : 0, locked: nextLevel(p) >= DM_GUNS.length && p.level < DM_GUNS.length - 1 ? 1 : 0,   // postęp do następnej broni (HUD); locked = dalsze bronie zablokowane Ekwipunkiem
   armor: p.armor, helmet: p.helmet, hp: p.hp });
 
@@ -388,6 +383,7 @@ function shoot(room, p, m, now, out) {
   if (p.reloadW >= 0 && now >= p.reloadAt) finishReload(p, cfg);
   if (p.reloadW >= 0) return;
   const a = p.ammo[wid]; if (!a || a.mag <= 0) return; a.mag--;
+  if (p.all) a.res = W.reserve;
   p.shots++;
   if (now < p.protUntil) p.protUntil = now;                       // strzał kończy ochronę po odrodzeniu
   p.bloom = Math.max(0, p.bloom - (now - p.bloomT) * 0.9); p.bloomT = now;
@@ -515,9 +511,9 @@ function canSee(room, v, t) {
   const dx = t.x - v.x, dz = t.z - v.z, D = Math.hypot(dx, dz);
   if (D < 5) return true;
   if (D > 130) return false;
-  const e = [v.x, MECZ.EYE(v), v.z], drop = MECZ.CROUCH_DROP * t.cr, L = D || 1, sx = -dz / L * 0.32, sz = dx / L * 0.32;
+  const e = [v.x, MECZ.EYE(v), v.z], drop = MECZ.CROUCH_DROP * t.cr, L = D || 1, sx = -dz / L * 0.32 * MECZ.K, sz = dx / L * 0.32 * MECZ.K;
   const lead = (p) => { const h = p.hist; if (h.length < 2) return [0, 0]; const a = h[h.length - 2], b = h[h.length - 1], dt = Math.max(0.02, b.t - a.t); return [(b.x - a.x) / dt * 0.15, (b.z - a.z) / dt * 0.15]; };
-  const pts = [[t.x, t.y + 1.45 - drop, t.z], [t.x, t.y + 1.0 - drop, t.z], [t.x + sx, t.y + 1.0 - drop, t.z + sz], [t.x - sx, t.y + 1.0 - drop, t.z - sz], [t.x, t.y + 0.25, t.z]];
+  const pts = [[t.x, t.y + 1.45 * MECZ.K - drop, t.z], [t.x, t.y + 1.0 * MECZ.K - drop, t.z], [t.x + sx, t.y + 1.0 * MECZ.K - drop, t.z + sz], [t.x - sx, t.y + 1.0 * MECZ.K - drop, t.z - sz], [t.x, t.y + 0.25, t.z]];
   for (const p of pts) if (lineClear(room.map, e, p)) return true;
   const [lvx, lvz] = lead(v), [ltx, ltz] = lead(t);
   if (lvx || lvz || ltx || ltz) { const e2 = [e[0] + lvx, e[1], e[2] + lvz]; for (const p of pts.slice(0, 2)) if (lineClear(room.map, e2, [p[0] + ltx, p[1], p[2] + ltz])) return true; }
@@ -538,11 +534,12 @@ export function tick(room, now, out) {
     if (p.reloadW >= 0 && now >= p.reloadAt) finishReload(p, cfg);
     if (p.kicked) { out(p.pid, { t: 'error', code: 'cheat', message: 'Wyrzucono z meczu: serwer wykrył niedozwolony ruch.' }); leave(room, p.pid, now, out, 'cheat'); continue; }
     // za długo na ekranie śmierci (bez Spacji i bez Esc): powrót do lobby, żeby nie zajmować miejsca
-    if (p.dead && now - p.deadAt > cfg.idleDead) { out(p.pid, { t: 'error', code: 'idle', message: 'Za długo na ekranie śmierci – wróciłeś do lobby.' }); leave(room, p.pid, now, out, 'idle'); }
+    if (p.dead && !p.npc && now - p.deadAt > cfg.idleDead) { out(p.pid, { t: 'error', code: 'idle', message: 'Za długo na ekranie śmierci – wróciłeś do lobby.' }); leave(room, p.pid, now, out, 'idle'); }
   }
   // paczki stanu: każdy dostaje widocznych przeciwników (widoczność liczona co 3. tick dla każdej pary, na zmianę – przy 30/s co 0,1 s)
   const list = [...room.p.values()].filter((p) => !p.left);
   for (const v of list) {
+    if (v.npc) continue;
     const rows = [];
     for (const t of list) {
       if (t === v || !t.alive) continue;
@@ -561,6 +558,6 @@ export function tick(room, now, out) {
 // stan początkowy dla gracza (po wejściu do lobby)
 export function startMessage(room, pid, now) {
   const p = room.p.get(pid);
-  return { t: 'dm', you: pid, map: room.mapName, liveIn: 0, duration: 0, persistent: 1, cfg: publicConfig(room.cfg),
-    players: [...room.p.values()].map((q) => ({ id: q.pid, nick: q.nick, skin: q.skin, ...(q.wsk ? { wsk: q.wsk } : {}) })), ...invOf(p), ...(p.guns ? { guns: [...p.guns] } : {}) };
+  return { t: 'dm', you: pid, map: room.mapName, liveIn: 0, duration: 0, persistent: 1, ...(room.test ? { test: 1 } : {}), cfg: publicConfig(room.cfg),
+    players: [...room.p.values()].map((q) => ({ id: q.pid, nick: q.nick, skin: q.skin, ...(q.npc ? { npc: q.npc } : {}), ...(q.wsk ? { wsk: q.wsk } : {}) })), ...invOf(p), ...(p.guns ? { guns: [...p.guns] } : {}) };
 }

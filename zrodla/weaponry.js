@@ -1,13 +1,13 @@
 // Bean FPS – system broni: statystyki, instancje modeli, animacje (strzał, przeładowanie, zmiana), łuski, dźwięki.
-// Modele broni są w ./weapons/<id>.js (modele GLB z ./weapons/<id>-glb.js, składane przez ./weapons/_glb.js),
-// dźwięki – próbki z biblioteki gry w ./weapons/<id>-snd.js (odtwarzanie: ./weapons/_audio.js).
+// Modele broni są w ./weapons/<id>.js (kształty liczone w kodzie, wspólne narzędzia: ./weapons/_kit.js).
+// Strzały są syntezowane (weaponSynth), próbki wspólne (np. suchy strzał) – ./weapons/_wspolne-snd.js przez ./weapons/_audio.js.
 import * as THREE from 'three';
 import { weaponAudio } from './weapons/_audio.js';
 export { weaponAudio };
 
-// kolejność = indeksy w paczkach sieciowych (serwer: serwer/dm.mjs WIDS, pierwsze cztery także serwer/mecz.mjs)
-export const WEAPON_IDS = ['akm', 'm4a1', 'glock17', 'deagle', 'spas12', 'mp5k', 'akmgold', 'p90'];
-export const PISTOL_ID = 'glock17';
+// kolejność = indeksy w paczkach sieciowych (serwer: serwer/dm.mjs WIDS i serwer/mecz.mjs WEAPON_IDS)
+export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];
+export const PISTOL_ID = 'glock';
 // Jedno światło błysku wylotu dla całej gry (dodawane do sceny raz, zawsze widoczne, jasność 0 poza strzałem).
 // Wcześniej każda broń z efektami miała własny PointLight: gdy broń z 1. osoby znikała (śmierć, ekran śmierci w Deathmatchu,
 // zmiana broni), liczba świateł w scenie spadała 1 -> 0 i three.js kompilował od nowa shadery WSZYSTKICH materiałów (mapy, postaci,
@@ -15,41 +15,26 @@ export const PISTOL_ID = 'glock17';
 export const MUZZLE_LIGHT = new THREE.PointLight(0xffb45a, 0, 5, 2);
 MUZZLE_LIGHT.layers.enable(0); MUZZLE_LIGHT.layers.enable(1);   // oświetla świat (przebieg 1) i broń z 1. osoby (przebieg 2)                  // pistolet startowy (Deathmatch)
 
-// Statystyki. recoil.pitch/yaw w radianach na strzał, spread w radianach (połowa kąta stożka). snd = klucz próbek w _audio.js.
+// obrażenia (ciało / głowa) wspólne dla wszystkich trybów – te same liczby są w serwer/mecz.mjs (1v1) i serwer/dm.mjs (Deathmatch)
+// Statystyki. recoil.pitch/yaw w radianach na strzał, spread w radianach (połowa kąta stożka).
 export const WEAPON_STATS = {
-  // obrażenia (ciało / głowa) wspólne dla wszystkich trybów – te same liczby są w serwer/mecz.mjs (1v1) i serwer/dm.mjs (Deathmatch):
-  // AKM 25/75, AKM Gold 34/90, M4A1 25/75, Glock-17 20/60, Desert Eagle 33/99, SPAS-12 10/15 na śrucinę, MP5K 18/54, P90 17/51
-  akm:     { name: 'AKM',          slot: 1, auto: true,  rpm: 600, dmg: 25, head: 3,   mag: 30, reserve: 90,  reload: 2.45, draw: .55,
-             recoil: { pitch: .0125, yaw: .0045, kick: .045, rot: .06 }, spread: { hip: .0075, ads: .0016, move: 1.15, bloom: .14 }, snd: 'akm',
-             fov: 52, relief: .085, recoilTravel: .055 },
-  m4a1:    { name: 'M4A1',         slot: 2, auto: true,  rpm: 700, dmg: 25, head: 3,   mag: 30, reserve: 90,  reload: 2.3,  draw: .55,
-             recoil: { pitch: .0092, yaw: .0032, kick: .036, rot: .045 }, spread: { hip: .0065, ads: .0011, move: 1.0, bloom: .11 }, snd: 'm4a1',
-             fov: 48, relief: .085, recoilTravel: 0 },
-  glock17: { name: 'Glock-17',     slot: 3, auto: false, rpm: 400, dmg: 20, head: 3,   mag: 17, reserve: 102, reload: 1.75, draw: .4,
-             recoil: { pitch: .0065, yaw: .0028, kick: .028, rot: .09 }, spread: { hip: .006, ads: .002, move: .7, bloom: .12 }, snd: 'glock17',
-             fov: 62, relief: .3, recoilTravel: .022 },
-  deagle:  { name: 'Desert Eagle', slot: 4, auto: false, rpm: 60 / 1.1,   // 1,1 s między strzałami (duże obrażenia)
-             dmg: 33, head: 3,   mag: 7, reserve: 35,  reload: 2.2,  draw: .5,
-             recoil: { pitch: .021, yaw: .006, kick: .05, rot: .2 },  spread: { hip: .009, ads: .0016, move: 1.0, bloom: .32 }, snd: 'deagle',
-             fov: 60, relief: .3, recoilTravel: .03 },
-  // strzelba (śruciny, pompka) i pistolet maszynowy; w Deathmatch dokładne liczby podaje serwer
-  spas12:  { name: 'SPAS-12',      slot: 5, auto: false, rpm: 72,  dmg: 10, head: 1.5, mag: 8, reserve: 32,  reload: 2.6,  draw: .6, pellets: 9, pelletSpread: .052, pump: true,
-             recoil: { pitch: .045, yaw: .008, kick: .09, rot: .16 }, spread: { hip: .004, ads: .003, move: .4, bloom: .1 }, snd: 'spas12',
-             fov: 60, relief: .1, recoilTravel: 0 },
-  mp5k:    { name: 'MP5K',         slot: 6, auto: true,  rpm: 900, dmg: 18, head: 3,   mag: 30, reserve: 120, reload: 2.1,  draw: .45,
-             recoil: { pitch: .0072, yaw: .004, kick: .03, rot: .05 }, spread: { hip: .0075, ads: .0022, move: .8, bloom: .09 }, snd: 'mp5k',
-             fov: 58, relief: .085, recoilTravel: 0 },
+  ak47:  { name: 'AK-47',    slot: 1, auto: true,  rpm: 600, dmg: 36, head: 3,   mag: 30, reserve: 90,  reload: 2.45, draw: .55,
+           recoil: { pitch: .0125, yaw: .0045, kick: .045, rot: .06 }, spread: { hip: .0075, ads: .0016, move: 1.15, bloom: .14 }, snd: 'ak',
+           fov: 52, relief: .085, recoilTravel: .055 },
+  m4a1s: { name: 'M4A1-S',   slot: 2, auto: true,  rpm: 600, dmg: 33, head: 3,   mag: 25, reserve: 75,  reload: 2.3,  draw: .55,
+           recoil: { pitch: .0088, yaw: .003,  kick: .034, rot: .045 }, spread: { hip: .0065, ads: .0012, move: 1.0, bloom: .11 }, snd: 'rifleSup',
+           fov: 52, relief: .085, recoilTravel: .02 },
+  glock: { name: 'Glock-18', slot: 3, auto: false, rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, draw: .4,
+           recoil: { pitch: .0065, yaw: .0028, kick: .028, rot: .09 }, spread: { hip: .006, ads: .002, move: .7, bloom: .12 }, snd: 'pistol',
+           fov: 62, relief: .3, recoilTravel: .022 },
+  usps:  { name: 'USP-S',    slot: 4, auto: false, rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24,  reload: 1.95, draw: .4,
+           recoil: { pitch: .0085, yaw: .003,  kick: .03,  rot: .1 },  spread: { hip: .005, ads: .0012, move: .7, bloom: .13 }, snd: 'pistolSup',
+           fov: 62, relief: .3, recoilTravel: .024 },
 };
-// Złoty AKM: ta sama broń co AKM (dźwięki, animacje, odrzut), inny model i mocniejszy strzał (34 / 90); tylko dla wybranych graczy (restricted)
-WEAPON_STATS.akmgold = { ...WEAPON_STATS.akm, name: 'AKM Gold', slot: 7, restricted: true, dmg: 34, head: 90 / 34 };
-// P90: darmowa broń za grę w Deathmatch (serwer: konto.limited zawiera 'p90'); pistolet maszynowy z magazynkiem na 50 naboi
-WEAPON_STATS.p90 = { name: 'P90', slot: 8, auto: true, rpm: 900, dmg: 17, head: 3, mag: 50, reserve: 100, reload: 3.1, draw: .45, restricted: true,
-  recoil: { pitch: .006, yaw: .0035, kick: .028, rot: .045 }, spread: { hip: .0075, ads: .0022, move: .8, bloom: .09 }, snd: 'p90',
-  fov: 56, relief: .085, recoilTravel: 0 };
 
 // ---------------- dostęp do broni z ograniczeniami ----------------
 // Broń z restricted: true widać (w slotach, później w sklepie) tylko u graczy, którym dano do niej dostęp.
-// Dostęp daje serwer: konto.limited (np. ['akmgold'] – złoty AKM dla pierwszych 100 kont z meczem 1v1, 'p90' – za grę w Deathmatch) albo admin. Lobby woła setWeaponAccess(weaponAccessFor(konto))
+// Teraz żadna broń nie ma ograniczeń; dostęp dawałby serwer (konto.limited) albo admin. Lobby woła setWeaponAccess(weaponAccessFor(konto))
 // przy każdej zmianie konta, a gra dostaje zdarzenie 'fasolka:weapon-access'.
 const ACCESS = new Set();
 export function weaponAccessFor(acct) {
@@ -108,6 +93,9 @@ export function createWeapon(id, { fx = true } = {}) {
     boltKnob: A.boltKnob ? A.boltKnob.clone() : null, gripRRest: A.gripR.clone(), gripLRest: A.gripL.clone(),
     reloadKind: m.parts && m.parts.pump ? 'shells' : 'mag', rack: 0, rackT: 0,
     slideBack: 0, slideLocked: false,
+    // rączka zamka odciągana dłonią przy przeładowaniu: rackBack = droga w metrach (ustawia gra), charge = osobna rączka (M4)
+    rackBack: 0, rackTravel: RACK[id] ? RACK[id].skok || st.recoilTravel : 0, rackSlide: RACK[id] ? RACK[id].zamek || st.recoilTravel : 0,
+    charge: (m.parts && m.parts.charge) || null, chargeRest: m.parts && m.parts.charge ? m.parts.charge.position.clone() : null,
     // kierunek wysuwania magazynka (układ inner): z modelu albo w dół wzdłuż osi magazynka, lekko do tyłu
     magDir: (m.magDir ? m.magDir.clone() : new THREE.Vector3(0, -1, m.hands === 'pistol' ? .06 : .18)).normalize(),
   };
@@ -148,7 +136,9 @@ export function cyclePose(inst) {
 
 const _kn = new THREE.Vector3();
 export function applyParts(inst, magOff, magVisible, magRot = 0) {
-  if (inst.slide && inst.slideRest) inst.slide.position.set(inst.slideRest.x, inst.slideRest.y, inst.slideRest.z + inst.slideBack);
+  const rb = inst.rackBack || 0;
+  if (inst.slide && inst.slideRest) inst.slide.position.set(inst.slideRest.x, inst.slideRest.y, inst.slideRest.z + Math.max(inst.slideBack, Math.min(rb, inst.rackSlide)));
+  if (inst.charge) inst.charge.position.set(inst.chargeRest.x, inst.chargeRest.y, inst.chargeRest.z + rb);
   const c = cycleNow(inst);
   // strzelba: czółenko do tyłu i do przodu, lewa dłoń jedzie razem z nim
   if (inst.pump && inst.pumpRest) {
@@ -176,15 +166,57 @@ export function applyParts(inst, magOff, magVisible, magRot = 0) {
   }
 }
 
+// Rączka zamka (karabiny) / zamek (pistolety) po każdym włożeniu magazynka, jak w CS – także wtedy, gdy w magazynku zostały naboje.
+// skok = droga rączki do tyłu [m] (brak = skok zamka przy strzale), zamek = największa droga części `slide`,
+// roll / pitch / yaw / lift / side / back = dodatkowa poza broni na czas odciągania.
+// droga = klucze lewej dłoni w układzie broni (chwyt.js rackUklad): t = ułamek przeładowania, od = poza wyjściowa ('M' dłoń na magazynku, 'R' dłoń na rączce –
+// policzona przez narzedzia/chwyt-dloni.mjs jako O.rack, 'L' zwykły chwyt), d = przesunięcie nadgarstka względem niej [m], q = obrót dłoni: nazwa pozy albo
+// [poza, poza, ile], otw = otwarcie palców 0..1, cof = ile skoku rączki dodać (dłoń jedzie z rączką), stop = dłoń się tu zatrzymuje.
+// lad = łuk (w lewo, do przodu) [m], którym dłoń idąca do ładownicy omija wypadający magazynek pistoletu (widok z oczu).
+// dojscie = taka sama droga na początku przeładowania: dłoń schodzi z łoża na magazynek (zamiast prostej, która szła przez łoże).
+// Punkty pośrednie prowadzą dłoń lewym bokiem obok broni, bo po prostej między chwytami palce przechodziły przez korpus (pomiar: ziarek-qa/przenikanie.js).
+const T_OD = .7, T_NA = .805, T_TYL = .862, T_DO = .99;
+export const RACK = {
+  ak47:  { skok: .065, zamek: .065, roll: .5, pitch: .08, yaw: .2, lift: 0, side: -.01, back: 0, droga: [
+    { t: T_OD, od: 'M', stop: 1 }, { t: .716, od: 'M', d: [-.035, -.015, -.015], q: 'M', otw: .72 }, { t: .745, od: 'M', d: [-.07, -.03, .02], q: 'M', otw: .8 },
+    { t: .778, od: 'R', d: [-.06, .06, -.02], q: ['M', 'R', .6], otw: .7 }, { t: T_NA, od: 'R', stop: 1 }, { t: T_TYL, od: 'R', cof: 1, stop: 1 },
+    { t: .885, od: 'R', cof: 1, d: [-.042, .072, .01], q: 'R', otw: .3 }, { t: .925, od: 'L', d: [-.1, -.03, .07], q: ['R', 'L', .7], luz: .7 },
+    { t: .955, od: 'L', d: [-.082, -.077, .008], q: 'L', otw: .85 }, { t: .972, od: 'L', d: [-.02, -.055, 0], q: 'L', otw: .65 }, { t: T_DO, od: 'L', stop: 1 }],
+    dojscie: [{ t: .05, od: 'L', stop: 1 }, { t: .075, od: 'L', d: [-.008, -.055, -.012], q: 'L', otw: .65 }, { t: .115, od: 'M', d: [-.057, -.008, -.032], q: 'M', otw: .75 }, { t: .14, od: 'M', stop: 1 }] },
+  m4a1s: { skok: .055, zamek: .02, roll: -.45, pitch: -.06, yaw: .08, lift: -.01, side: 0, back: -.05, droga: [
+    { t: T_OD, od: 'M', stop: 1 }, { t: .716, od: 'M', d: [-.03, -.02, -.01], q: 'M', otw: .7 }, { t: .745, od: 'M', d: [-.082, -.03, .03], q: 'M', luz: .6 },
+    { t: .78, od: 'R', d: [-.05, -.03, 0], q: ['M', 'R', .7], luz: .4 }, { t: T_NA, od: 'R', stop: 1 }, { t: T_TYL, od: 'R', cof: 1, stop: 1 }, { t: .89, od: 'R', cof: 1, d: [-.04, -.02, -.02], q: 'R', luz: .5 },
+    { t: .93, od: 'L', d: [-.1, -.05, .1], q: ['R', 'L', .6], luz: .85 }, { t: .96, od: 'L', d: [-.07, -.08, .01], q: 'L', otw: .7 }, { t: .972, od: 'L', d: [-.008, -.043, -.018], q: 'L', otw: .42, kc: .3 }, { t: .982, od: 'L', d: [-.007, -.01, 0], q: 'L', otw: .55, kc: 0 }, { t: T_DO, od: 'L', stop: 1 }],
+    dojscie: [{ t: .05, od: 'L', stop: 1 }, { t: .064, od: 'L', d: [-.007, -.01, 0], q: 'L', otw: .55, kc: 0 }, { t: .088, od: 'L', d: [-.012, -.06, -.012], q: 'L', otw: .6, kc: .3 }, { t: .115, od: 'M', d: [-.03, -.02, -.01], q: 'M', otw: .7 }, { t: .14, od: 'M', stop: 1 }] },
+  glock: { roll: .4, pitch: -.06, yaw: .1, lift: 0, side: 0, back: 0, lad: [0, -.09], droga: [
+    { t: T_OD, od: 'M', stop: 1 }, { t: .72, od: 'M', d: [-.008, -.047, .01], q: 'M', luz: .4 }, { t: .75, od: 'M', d: [-.082, -.032, .02], q: ['M', 'R', .4], luz: .6 },
+    { t: .78, od: 'R', d: [-.035, .03, 0], q: 'R', otw: .5 }, { t: T_NA, od: 'R', stop: 1 }, { t: T_TYL, od: 'R', cof: 1, stop: 1 }, { t: .885, od: 'R', cof: 1, d: [-.03, .03, 0], q: 'R', otw: .5 },
+    { t: .915, od: 'L', d: [-.09, .03, -.01], q: ['R', 'L', .4], luz: .6 }, { t: .95, od: 'L', d: [-.042, -.012, -.06], q: 'L', luz: .4 }, { t: T_DO, od: 'L', stop: 1 }] },
+  usps:  { roll: .4, pitch: -.06, yaw: .1, lift: 0, side: 0, back: 0, lad: [0, -.09], droga: [
+    { t: T_OD, od: 'M', stop: 1 }, { t: .72, od: 'M', d: [-.008, -.047, .01], q: 'M', luz: .4 }, { t: .75, od: 'M', d: [-.082, -.032, .02], q: ['M', 'R', .4], luz: .6 },
+    { t: .78, od: 'R', d: [-.035, .03, 0], q: 'R', otw: .5 }, { t: T_NA, od: 'R', stop: 1 }, { t: T_TYL, od: 'R', cof: 1, stop: 1 }, { t: .885, od: 'R', cof: 1, d: [-.03, .03, 0], q: 'R', otw: .5 },
+    { t: .915, od: 'L', d: [-.09, .03, -.01], q: ['R', 'L', .4], luz: .6 }, { t: .95, od: 'L', d: [-.042, -.012, -.06], q: 'L', luz: .4 }, { t: T_DO, od: 'L', stop: 1 }] },
+};
+// Przebieg: dłoń od magazynka do rączki (T_OD–T_NA), odciągnięcie (T_NA–T_TYL), dłoń puszcza i odsuwa się, dopiero wtedy rączka wraca sama na sprężynie (.878–.9),
+// dłoń wraca na łoże (do T_DO). Kolejność puszczenia jest ważna: rączka wracająca pod dłonią przechodziła przez palce.
+function rackPose(r, K, t, zablokowany) {
+  const ciag = ss(T_NA, T_TYL, t), puszcza = 1 - ss(.878, .9, t);
+  r.rackBack = (zablokowany ? 1 : ciag) * puszcza; r.rackMin = zablokowany ? 1 : 0; r.rackT = t; r.rackHand = K.droga && t >= T_OD && t < T_DO ? 1 : 0;
+  r.rackNat = r.rackHand * ss(T_OD, T_OD + .04, t) * (1 - ss(T_DO - .05, T_DO, t));
+  const k = ss(.71, .8, t) * (1 - ss(.885, .985, t)), szarp = ciag * (1 - ss(.87, .93, t));
+  r.roll += K.roll * k; r.pitch += K.pitch * k + .02 * szarp; r.yaw += K.yaw * k; r.lift += K.lift * k; r.side += K.side * k; r.back += K.back * k + .007 * szarp;
+}
+
 // Przeładowanie: t ∈ [0,1]. Zwraca pozę broni (przechył, uniesienie), przesunięcie magazynka (układ inner)
 // i cel lewej dłoni: {mode:'grip'|'mag'|'pouch', blend} – blend = waga celu "mag/pouch" względem chwytu.
 const _off = new THREE.Vector3(), _pp = new THREE.Vector3(), _dd = new THREE.Vector3();
 export function reloadPose(inst, t, empty) {
-  const r = { roll: 0, pitch: 0, yaw: 0, lift: 0, side: 0, magOff: _off.set(0, 0, 0), magVisible: true, magRot: 0, hand: 'grip', handBlend: 0, click: 0, slideBack: null, shell: 0 };
-  const d = inst.magDir;
+  const r = { roll: 0, pitch: 0, yaw: 0, lift: 0, side: 0, back: 0, rackBack: 0, rackHand: 0, rackT: 0, rackMin: 0, rackNat: 0, magOff: _off.set(0, 0, 0), magVisible: true, magRot: 0, hand: 'grip', handBlend: 0, click: 0, slideBack: null, shell: 0 };
+  const d = inst.magDir; r.rackT = t;
   if (inst.reloadKind === 'shells') return shellReload(inst, t, empty, r);
+  const rk = !inst.bolt && RACK[inst.id];
   if (!inst.pistol) {
-    const tilt = ss(0, .14, t) * (1 - ss(.82, .97, t));
+    const tilt = ss(0, .14, t) * (1 - (rk ? ss(.9, .995, t) : ss(.82, .97, t)));
     r.roll = .42 * tilt; r.pitch = -.12 * tilt; r.yaw = .1 * tilt; r.lift = -.02 * tilt; r.side = -.015 * tilt;
     if (t < .47) {                                    // wyjęcie starego magazynka
       const out = ss(.14, .3, t), drop = ss(.3, .46, t);
@@ -194,11 +226,12 @@ export function reloadPose(inst, t, empty) {
       const up = ss(.48, .62, t), ins = ss(.62, .7, t);
       r.magOff.copy(d).multiplyScalar(.3 * (1 - up) + .1 * (1 - ins)); r.magRot = .25 * (1 - up);
     }
-    r.hand = 'mag'; r.handBlend = ss(.05, .14, t) * (1 - ss(.72, .84, t));
+    r.hand = 'mag'; r.handBlend = ss(.05, .14, t) * (1 - (rk ? ss(.7, .76, t) : ss(.72, .84, t)));
     r.click = t >= .7 ? 1 : 0;
+    if (rk) rackPose(r, rk, t, false);
     if (inst.bolt && empty && t > .72 && t < .98) { inst.rack = (t - .72) / .25; inst.rackT = performance.now(); }   // AWP: pusty – przeładowanie zamkiem po nowym magazynku
   } else {
-    const tilt = ss(0, .12, t) * (1 - ss(.86, .98, t));
+    const tilt = ss(0, .12, t) * (1 - (rk ? ss(.9, .995, t) : ss(.86, .98, t)));
     r.roll = -.32 * tilt; r.pitch = .22 * tilt; r.lift = .015 * tilt;
     if (t < .4) {                                     // magazynek wypada sam
       const out = ss(.08, .2, t), fall = ss(.2, .34, t);
@@ -210,10 +243,11 @@ export function reloadPose(inst, t, empty) {
         pouchPoint(inst, _pp).sub(inst.anchors.magWell).addScaledVector(d, -.085);     // przesunięcie magazynka, gdy dłoń jest przy ładownicy
         r.magOff.copy(_pp).lerp(_dd.copy(d).multiplyScalar(.08), up);
       } else r.magOff.copy(d).multiplyScalar(.08 * (1 - ins));
-      r.hand = 'mag'; r.handBlend = 1 - ss(.72, .84, t);
+      r.hand = 'mag'; r.handBlend = 1 - (rk ? ss(.7, .76, t) : ss(.72, .84, t));
     }
     r.click = t >= .7 ? 1 : 0;
-    if (empty) r.slideBack = t < .86 ? 1 : 1 - ss(.86, .91, t);   // pusty: zamek w tylnym położeniu do końca przeładowania
+    if (rk) rackPose(r, rk, t, empty);                             // pusty: zamek czeka w tylnym położeniu, dłoń go dociąga i puszcza
+    else if (empty) r.slideBack = t < .86 ? 1 : 1 - ss(.86, .91, t);
   }
   return r;
 }
@@ -297,33 +331,35 @@ export function createShells(scene) {
 // Próbki z biblioteki gry (weapons/_audio.js); głośności względem siebie dobrane do nagrań. Dopóki próbki się dekodują
 // (pierwsze ułamki sekundy po włączeniu dźwięku), strzał jest syntezowany jak dawniej.
 const SAMPLE_VOL = { shot: .5, far: .75, draw: .4, magOut: .5, magIn: .55, magHit: .45, bolt: .5, boltFwd: .5, pump: .6, shell: .9, dryPistol: .45, dryRifle: .45 };
-// odtwórz próbkę broni: weaponSfx(AC, master, 'akm', 'magIn'); zwraca false, gdy próbki brak (jeszcze się dekoduje)
+// odtwórz próbkę broni: weaponSfx(AC, master, 'ak47', 'magIn'); zwraca false, gdy próbki brak (jeszcze się dekoduje)
 export function weaponSfx(AC, out, id, key, { vol = 1, rate = 1, lp = 0, at = 0 } = {}) {
   if (!AC || !out) return false;
   const B = weaponAudio(AC), bank = soundBank(id), src = B.has(bank, key) ? bank : 'common';
   return B.play(src, key, { out, vol: vol * (SAMPLE_VOL[key] || .5), rate, lp, at });
 }
 weaponSfx.has = (AC, id, key) => !!AC && weaponAudio(AC).has(soundBank(id), key);
-const soundBank = (id) => (WEAPON_STATS[id] && WEAPON_STATS[id].snd) || id;   // złoty AKM gra próbkami AKM
+const soundBank = (id) => (WEAPON_STATS[id] && WEAPON_STATS[id].snd) || id;
 // strzał: kind = WEAPON_STATS[id].snd; dist [m] – strzał innego gracza (z daleka: nagranie „distant” i stłumione wysokie tony)
 export function weaponSound(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
   if (!AC) return;
   const rate = .97 + Math.random() * .06;
   if (dist > 22 && weaponSfx(AC, out, kind, 'far', { vol, rate, lp: dist > 45 ? 2600 : 0 })) return;
   if (weaponSfx(AC, out, kind, 'shot', { vol, rate, lp: dist > 10 ? Math.max(2200, 9000 - dist * 260) : 0 })) return;
-  weaponSynth(AC, out, noiseBuf, SYNTH[kind] || 'ak', vol);
+  weaponSynth(AC, out, noiseBuf, kind, vol, dist);
 }
-const SYNTH = { akm: 'ak', m4a1: 'ak', glock17: 'pistol', deagle: 'pistol', spas12: 'shotgun', mp5k: 'pistol' };
-function weaponSynth(AC, out, noiseBuf, kind, vol = 1) {
+function weaponSynth(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
   if (!AC || !noiseBuf) return;
   const t = AC.currentTime;
   const P = {
     ak:        { lp0: 4600, lp1: 380, g: .62, dec: .26, th: 115, tg: .7, td: .16, click: 0 },
+    rifleSup:  { lp0: 1500, lp1: 260, g: .26, dec: .12, th: 90,  tg: .3, td: .09, click: .14 },
     pistol:    { lp0: 6200, lp1: 700, g: .48, dec: .17, th: 175, tg: .45, td: .1, click: 0 },
-    shotgun:   { lp0: 3800, lp1: 220, g: .78, dec: .36, th: 80,  tg: .9,  td: .2,  click: 0 },
-  }[kind] || {};
+    pistolSup: { lp0: 1800, lp1: 320, g: .22, dec: .1,  th: 120, tg: .22, td: .07, click: .16 },
+  }[kind];
+  if (!P) return;
+  const lp0 = dist > 10 ? Math.min(P.lp0, Math.max(2200, 9000 - dist * 260)) : P.lp0;   // z daleka stłumione wysokie tony
   const s = AC.createBufferSource(); s.buffer = noiseBuf;
-  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(P.lp0, t); f.frequency.exponentialRampToValueAtTime(P.lp1, t + P.dec * .85);
+  const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(lp0, t); f.frequency.exponentialRampToValueAtTime(P.lp1, t + P.dec * .85);
   const g = AC.createGain(); g.gain.setValueAtTime(P.g * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + P.dec);
   s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .2); s.stop(t + P.dec + .05);
   const o = AC.createOscillator(); o.frequency.setValueAtTime(P.th * 1.4, t); o.frequency.exponentialRampToValueAtTime(P.th * .35, t + P.td);

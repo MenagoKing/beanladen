@@ -238,6 +238,8 @@ const SRV_RE = [
   [/^Dzienny limit wypłat to \$(.+) – zostało \$(.+)$/, ['Daily withdrawal limit is $$$1 – $$$2 left', 'Дневной лимит вывода $$$1 – осталось $$$2', 'El límite diario de retiro es $$$1 – quedan $$$2']],
   [/^Stawka od \$(.+) do \$(.+)$/, ['Stake from $$$1 to $$$2', 'Ставка от $$$1 до $$$2', 'Apuesta de $$$1 a $$$2']],
   [/^Stawka najwyżej \$([\d.]+)$/, ['Max stake $$$1', 'Ставка до $$$1', 'Apuesta máxima $$$1']],
+  [/^Serwer Test jest pełny \((\d+)\/(\d+)\)\. Spróbuj za chwilę\.$/, ['The Test server is full ($1/$2). Try again shortly.', 'Сервер Test заполнен ($1/$2). Попробуй чуть позже.', 'El servidor Test está lleno ($1/$2). Inténtalo en un momento.']],
+  [/^Z jednego adresu może grać na serwerze Test najwyżej (\d+) osób naraz\.$/, ['Up to $1 players from one address can play on the Test server at once.', 'С одного адреса на сервере Test могут играть не более $1 человек.', 'Desde una misma dirección pueden jugar como máximo $1 personas en el servidor Test.']],
   [/^Lobby Deathmatch jest pełne \((\d+)\/(\d+)\)\. Spróbuj za chwilę\.$/, ['The Deathmatch lobby is full ($1/$2). Try again shortly.', 'Лобби Deathmatch заполнено ($1/$2). Попробуй чуть позже.', 'El lobby de Deathmatch está lleno ($1/$2). Inténtalo en un momento.']],
   [/^W poście nie ma Twojego kodu (\S+) – opublikuj gotowy tekst z przycisku\.$/, ['Your code $1 is not in the post – publish the ready text from the button.', 'В посте нет твоего кода $1 – опубликуй готовый текст с кнопки.', 'Tu código $1 no está en la publicación – publica el texto listo del botón.']],
 ];
@@ -284,7 +286,7 @@ export function createWallet({ api, root, getLang, toast, onChange, local = null
   function setSession(tok) { if (local) return; token = tok; try { tok ? localStorage.setItem('bl-token', tok) : localStorage.removeItem('bl-token'); } catch {} if (!tok) { acct = null; hist = []; earn = null; emit(); } }
   const toLobby = () => acct && { username: acct.username, email: acct.email || '', avatar: acct.avatar || '', createdAt: acct.createdAt, balance: acct.balance, wallet: acct.address, address: acct.address, sol: acct.sol, lamports: acct.lamports,
     price: acct.price, cluster: acct.cluster, admin: acct.admin, stats: acct.stats, history: hist,
-    limited: acct.limited || [], goldLeft: acct.goldLeft };          // broń limitowana (złoty AKM) i ile sztuk zostało
+    limited: acct.limited || [] };
   function emit() { if (!local) onChange(toLobby()); render(); }
   function take(j) { if (j.account) acct = j.account; if (j.history) hist = j.history; emit(); return toLobby(); }
 

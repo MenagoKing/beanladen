@@ -4,13 +4,17 @@
 //  • die(root, o)                   – zamiast obrotu na bok: prosta fizyka Verlet (miednica, czubek głowy, stopy, broń) z kolizją
 //                                     z bryłami mapy (te same AABB co ruch gracza) i podłogą – postać osuwa się na kolana i pada
 //                                     w kierunku strzału, ręce i nogi bezwładnie; nigdy nie wchodzi w ściany ani pod podłogę.
-//  • stepDeath(root, dt)            – krok upadku; zwraca false, gdy ciało już zniknęło (płynne wygaszenie pod koniec życia).
-//  • clear(root)                    – po odrodzeniu: poza, przezroczystość i broń w rękach jak przed śmiercią.
+//                                     Postacie ze szkieletem (Ziarek, root.userData.zk) padają całym ciałem: upadek.js.
+//  • stepDeath(root, dt)            – krok upadku; zwraca false, gdy minął czas leżenia (ciało nie gaśnie, leży dalej).
+//  • clear(root, zostaw)            – po odrodzeniu: poza i broń w rękach jak przed śmiercią; zostaw = w miejscu upadku zostaje leżąca kopia ciała.
+//  • sprzataj()                     – usuwa leżące kopie (zmiana trybu, powrót do lobby).
+//  • cialo                          – ten sam upadek dla stojących postaci mapy Test (bohater.js).
 //  • hitFx(point, normal, dir, head)– krople z puli (jedna siatka instancyjna, zero nowych obiektów w trakcie walki).
 //  • flash(mats, k)                 – błysk trafienia na materiałach fasolki (k: 1 -> 0).
 // Koszt: 3 punkty ciała + 1 broń na martwą postać, ~120 kroków/s tylko do czasu, aż ciało się uspokoi (potem nic nie liczy),
 // kolizje tylko z bryłami z najbliższego otoczenia (lista zbierana raz, przy śmierci).
 import * as THREE from 'three';
+import { nowyUpadek } from './upadek.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -119,6 +123,8 @@ export function createCombatFx(ctx) {
       gun: null, gunParent: null, gunPos: V3(), gunQuat: new THREE.Quaternion(), gunScale: V3(), gunSpin: V3(), gunRest: false, gunQ: new THREE.Quaternion(),
       buckle: 0.35, legMin: 0.3, alpha: 1, hidden: [], armT: [V3(), V3()], armInit: false, fadeDone: false });
   }
+  // postacie ze szkieletem (Ziarek): upadek całego ciała liczy upadek.js; tutaj zostają broń, reakcja na trafienie i dawny upadek dla postaci bez szkieletu
+  const UP = nowyUpadek({ scene, collide, friction, G, STEP, P });
   // kula (c, r) kontra podłoga y = 0 i bryły z listy: wypchnięcie; zapisuje normalną kontaktu
   function collide(pt, r, list) {
     const p = pt.p; let hit = false;
@@ -205,6 +211,16 @@ export function createCombatFx(ctx) {
     }
     rd.t += h;
   }
+  // broń przy upadku całego ciała: ten sam punkt z obrotem co w simStep i applyPose
+  function gunStep(rd, h, ratio) {
+    if (!rd.gun) return; const g = rd.Gp; integrate(g, h, ratio, 0.997);
+    if (collide(g, GUN_R, rd.near)) { friction(g, 0.25, 0.2); if (g.n.y > 0.5) rd.gunRest = true; }
+  }
+  function gunPose(rd, dt) {
+    const g = rd.gun; if (!g) return; g.position.copy(rd.Gp.p);
+    if (rd.gunRest) g.quaternion.slerp(rd.gunQ, Math.min(1, dt * 10));
+    else { _v.copy(rd.gunSpin).multiplyScalar(dt); const a = _v.length(); if (a > 1e-6) { _qi.setFromAxisAngle(_v.normalize(), a); g.quaternion.premultiply(_qi); } }
+  }
   const _eu = new THREE.Euler(), _m4 = new THREE.Matrix4(), _y = V3(), _z = V3(), _bx = V3();
   function applyPose(root, rd, dt) {
     const ud = root.userData;
@@ -280,6 +296,8 @@ export function createCombatFx(ctx) {
     // bryły w pobliżu (raz)
     rd.near.length = 0;
     for (const b of boxes) if (b.minX < base.x + NEAR && b.maxX > base.x - NEAR && b.minZ < base.z + NEAR && b.maxZ > base.z - NEAR && b.bottom < base.y + 2.6) rd.near.push(b);   // także wszystko niżej: ciało może spaść z podestu
+    // postać ze szkieletem: pada całe ciało (upadek.js), od pozy i prędkości z tej chwili
+    rd.up = ud.zk ? UP.start(ud.zk, { dir, head, force, vel: ud.predkosc && ud.predkosc(), near: rd.near, punkt: o.point }) : null;
     // start w bryle (np. obraz przeciwnika z sieci wszedł w ścianę): najpierw wyjście bez nadawania prędkości
     for (let it = 0; it < 4; it++) {
       constrainDist(rd.A, rd.B, AB, 0.5, 0.5);
@@ -314,13 +332,22 @@ export function createCombatFx(ctx) {
       _f.set(0, 0, -1).applyQuaternion(gun.quaternion); const yaw = Math.atan2(-_f.x, -_f.z) + (Math.random() - 0.5) * 1.2;
       rd.gunQ.setFromEuler(_eu.set(0, yaw, (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2, 'YXZ'));
     }
-    applyPose(root, rd, 0);
+    if (!rd.up) applyPose(root, rd, 0);
     return rd;
   }
   function stepDeath(root, dt) {
     const rd = root.userData.rd; if (!rd || !rd.on) return false;
     if (rd.fadeDone) return false;
     rd.age += dt;
+    if (rd.up) {                                         // całe ciało: upadek.js, tutaj tylko broń
+      if (!rd.sleep) {
+        const n = Math.min(6, Math.max(1, Math.ceil(dt / STEP))), h = dt / n;
+        for (let i = 0; i < n; i++) { gunStep(rd, h, h / rd.h); rd.h = h; rd.t += h; }
+        gunPose(rd, dt);
+        if (UP.klatka(rd.up, dt) && (!rd.gun || rd.gunRest || rd.t > 4)) rd.sleep = true;
+      }
+      return rd.age < rd.life;
+    }
     if (!rd.sleep) {
       const n = Math.min(6, Math.max(1, Math.ceil(dt / STEP))), h = dt / n;
       for (let i = 0; i < n; i++) simStep(rd, h);
@@ -329,17 +356,14 @@ export function createCombatFx(ctx) {
       if (sp < 0.02 && rd.t > 0.8 && (!rd.gun || rd.gunRest)) { rd.still += dt; if (rd.still > 0.35) rd.sleep = true; } else rd.still = 0;
       applyPose(root, rd, dt);
     }
-    // płynne wygaszenie w ostatnich 0,55 s życia ciała
-    const a = clamp((rd.life - rd.age) / 0.55, 0, 1);
-    setAlpha(root, rd, a);
-    if (a <= 0) { root.visible = false; rd.fadeDone = true; return false; }
-    return true;
+    return rd.age < rd.life;                             // ciało nie gaśnie: leży, dopóki postać nie wróci do gry
   }
-  function clear(root) {
+  function clear(root, zostaw) {
     const ud = root.userData, rd = ud.rd, h = ud.hr;
     if (h) { h.on = false; h.x = h.z = h.y = h.dip = h.vx = h.vz = h.vy = h.vd = 0; }
     if (!rd || !rd.on) return;
     rd.on = false; rd.sleep = false; rd.fadeDone = false;
+    if (rd.up) { if (zostaw && root.visible) UP.zwloki(rd.up, rd.gun, root); UP.koniec(rd.up); rd.up = null; }
     for (const o of rd.hidden) o.visible = true; rd.hidden.length = 0;
     setAlpha(root, rd, 1);
     if (rd.gun) {
@@ -352,5 +376,15 @@ export function createCombatFx(ctx) {
     ud.upper.position.set(0, 0, 0); ud.pelvis.rotation.set(0, 0, 0); leanTorso(ud, 0, 0, 0);
   }
   const dying = (root) => !!(root.userData.rd && root.userData.rd.on);
-  return { react, pose, flash, hitFx, die, stepDeath, clear, dying, update: stepDrops };
+  // stojące postacie mapy Test (bohater.js): ten sam upadek, bez broni
+  const cialo = {
+    start(H, o) {
+      const p = H.root.getWorldPosition(V3()), near = [], dir = V3().copy(o.dir || _u.set(0, 0, 1)); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
+      for (const b of boxes) if (b.minX < p.x + NEAR && b.maxX > p.x - NEAR && b.minZ < p.z + NEAR && b.maxZ > p.z - NEAR && b.bottom < p.y + 2.6) near.push(b);
+      return UP.start(H, { dir, head: !!o.head, force: clamp(o.force || 1, 0.6, 1.8), near, punkt: o.punkt });
+    },
+    krok(U, dt) { UP.klatka(U, dt); },
+    koniec(U, zostaw) { if (zostaw) UP.zwloki(U, null, U.H.root); UP.koniec(U); },
+  };
+  return { react, pose, flash, hitFx, die, stepDeath, clear, dying, cialo, sprzataj: UP.sprzataj, lezace: UP.lezace, update(dt) { stepDrops(dt); UP.update(dt); } };
 }

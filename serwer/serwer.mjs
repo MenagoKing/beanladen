@@ -20,6 +20,7 @@ import { WebSocketServer } from 'ws';
 import * as MECZ from './mecz.mjs';
 import * as DM from './dm.mjs';
 import * as BOTY from './dm-boty.mjs';                            // boty zapełniające lobby Deathmatch (ustawienie „bots” w panelu admina)                                   // tryb Deathmatch: stałe darmowe lobby do 20 graczy, broń za zabójstwa, WANTED
+import { wstawPostacie } from './test-postacie.mjs';
 import * as XS from './xshare.mjs';                              // udostępnienie gry na X = wejście do Deathmatch
 import * as ARS from './arsenal.mjs';
 import * as WSK from './wskins.mjs';                              // skiny broni (progi: zwykłe / średnie od 5 mln / legendarne od 10 mln tokenów)                             // Arsenał: bronie za trzymanie tokenu na adresie depozytu (1v1 i Deathmatch)
@@ -173,39 +174,12 @@ function totals(uid) {
   const r2 = v => Math.round((v || 0) * 100) / 100;
   return { matches: m.n || 0, wins: m.w || 0, losses: m.l || 0, staked: r2(m.staked), won: r2(m.won), fees: r2(m.fees), deposits: r2(d.dep), withdrawn: r2(d.wd) };
 }
-// ---------------- broń limitowana: złoty AKM dla pierwszych GOLD_LIMIT kont, które rozegrają mecz 1v1 ----------------
-// Przyznawany raz na zawsze przy rozliczeniu pierwszego meczu 1v1 (wygrana, przegrana albo wstrzymana wygrana), dopóki jest wolne miejsce.
-// W grze zastępuje karabin w 1v1 i AKM na drabince Deathmatch, w Strzelnicy jest w slocie 7 (statystyki: 34 obrażeń, 90 w głowę).
+// Bronie limitowane (złoty AKM, P90) są wycofane z gry; tabela z przyznanymi zostaje w bazie, nic nowego się do niej nie dopisuje.
 db.exec('CREATE TABLE IF NOT EXISTS limited(item TEXT NOT NULL, user_id INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(item, user_id))');
-const GOLD_LIMIT = 100;
-const hasItem = (uid, item) => !!q('SELECT 1 FROM limited WHERE item=? AND user_id=?').get(item, uid);
-const hasGold = (uid) => hasItem(uid, 'akmgold');
-const itemsOf = (uid) => q('SELECT item FROM limited WHERE user_id=? ORDER BY t').all(uid).map((r) => r.item);
-// P90: darmowa broń dla każdego, kto zagrał w Deathmatch (P90_PLAY_MS w lobby) – bez limitu sztuk
-const P90_PLAY_MS = 60e3;
-function grantP90(uid) {
-  if (hasItem(uid, 'p90')) return false;
-  q("INSERT INTO limited(item, user_id, t) VALUES('p90', ?, ?)").run(uid, Date.now());
-  console.log(`[P90] konto ${uid} dostało P90 za grę w Deathmatch`);
-  return true;
-}
-// gracze, którzy już wcześniej grali w Deathmatch (co najmniej minutę), dostają P90 od razu po wdrożeniu
-try {
-  const n = q(`INSERT OR IGNORE INTO limited(item, user_id, t) SELECT 'p90', e.user_id, ? FROM dm_entries e JOIN users u ON u.id=e.user_id
-    WHERE e.ended IS NOT NULL AND e.ended - e.t >= ? GROUP BY e.user_id`).run(Date.now(), P90_PLAY_MS).changes;
-  if (n) console.log(`[P90] ${n} kont z wcześniejszą grą w Deathmatch dostało P90`);
-} catch (e) { console.error('[P90] przyznanie wsteczne', e.message); }
-const goldCount = () => q("SELECT COUNT(*) n FROM limited WHERE item='akmgold'").get().n;
-function grantGold(uid) {                                              // wołane w transakcji rozliczenia meczu
-  if (hasGold(uid) || goldCount() >= GOLD_LIMIT) return false;
-  q("INSERT INTO limited(item, user_id, t) VALUES('akmgold', ?, ?)").run(uid, Date.now());
-  console.log(`[złoty AKM] konto ${uid} dostało złotego AKM (${goldCount()}/${GOLD_LIMIT})`);
-  return true;
-}
 function publicUser(u) {
   return { username: u.username, email: u.email || '', avatar: u.avatar || '', createdAt: new Date(u.created).toISOString(), address: u.address, lamports: u.lamports, sol: u.lamports / LAMPORTS_PER_SOL,
     balance: toUsd(u.lamports), price: PRICE, cluster: CLUSTER, admin: false, banned: !!u.banned, stakeMax: stakeCap(u.id).cap,
-    limited: itemsOf(u.id), goldLeft: Math.max(0, GOLD_LIMIT - goldCount()), holdWallet: u.hold_wallet || '',
+    holdWallet: u.hold_wallet || '',
     stats: { ...Object.fromEntries(STAT_KEYS.map(k => [k, 0])), ...JSON.parse(u.stats || '{}'), ...totals(u.id), lastActive: u.last_active || u.created } };
 }
 const histOf = (uid, n = 60) => q('SELECT t,type,lamports,usd,fee_usd,note,sig,status FROM txs WHERE user_id=? ORDER BY t DESC, id DESC LIMIT ?').all(uid, n)
@@ -426,6 +400,9 @@ const routes = {
   'POST /api/logout': async ({ req }) => { const m = /^Bearer (.+)$/.exec(req.headers.authorization || ''); if (m) q('DELETE FROM sessions WHERE token=?').run(sha(m[1])); return { ok: true }; },
   'GET /api/me': async ({ user }) => { need(user); return { account: publicUser(fresh(user.id)), history: histOf(user.id) }; },
   // jednorazowy bilet (30 s) do połączenia z /ws – token sesji nie trafia do adresu
+  // otwarty serwer Test: bilet bez konta (wpuszcza tylko tam) i ilu graczy jest w środku
+  'POST /api/test/ticket': async ({ ip }) => { if (limited('tt:' + ip, 30)) throw new E('rate', 'Za dużo prób – odczekaj minutę', 429); return { ticket: OCH.wsTicket(OCH.GOSC) }; },
+  'GET /api/test/info': async () => ({ players: testRoom.entries.size, max: testRoom.game.cfg.maxPlayers, full: testRoom.entries.size >= testRoom.game.cfg.maxPlayers }),
   'POST /api/ws-ticket': async ({ user }) => { need(user); return { ticket: OCH.wsTicket(user.id) }; },
   'POST /api/scan': async ({ user }) => { need(user); await scanQuick(fresh(user.id)); return { account: publicUser(fresh(user.id)), history: histOf(user.id) }; },
   'GET /api/earnings': async ({ user }) => {
@@ -1055,7 +1032,6 @@ function settleDuel(matchId, userId, won, forfeit, map, x = {}) {
         q(`UPDATE matches SET state='lost', forfeit=?, ended=?, map=COALESCE(?,map), ${setMeta} WHERE id=?`).run(forfeit ? 1 : 0, Date.now(), map || null, ...meta, m.id);
         addTx(userId, 'loss', 0, 0, { note: '$' + m.stake_usd.toFixed(2) });
       }
-      grantGold(userId);                                               // złoty AKM: pierwsze 100 kont z rozegranym meczem 1v1
     });
   } catch (e) { console.error('[1v1] rozliczenie', e); }
 }
@@ -1103,10 +1079,6 @@ function startRoom(a, b) {
   [a, b].forEach((pl, seat) => { pl.room = room; pl.seat = seat; pl.ws.mm = pl; });
   // Arsenał: pistolet + bronie odblokowane tokenem (serwer meczu nie przyjmie innej broni); wyłączony = bronie drużyn jak dawniej
   [a, b].forEach((pl, seat) => { pl.guns = arsenalGuns(pl.user.id, MECZ.WEAPON_IDS, pl.lam); if (pl.guns) MECZ.setGuns(room.game, seat, pl.guns); });
-  // złoty AKM: posiadacz ma go zamiast karabinu drużyny (serwer meczu przyjmuje go tylko od niego)
-  [a, b].forEach((pl, seat) => { if (hasGold(pl.user.id)) { MECZ.setGold(room.game, seat, true); if (pl.guns && !pl.guns.includes('akmgold')) pl.guns.push('akmgold'); } });
-  // P90 (za grę w Deathmatch): dodatkowa broń w 1v1
-  [a, b].forEach((pl, seat) => { if (hasItem(pl.user.id, 'p90')) { MECZ.setP90(room.game, seat, true); if (pl.guns && !pl.guns.includes('p90')) pl.guns.push('p90'); } });
   for (const pl of [a, b]) try { q('UPDATE matches SET map=? WHERE id=?').run(room.map, pl.matchId); } catch {}
   [a, b].forEach((pl, seat) => { const op = room.p[1 - seat]; wsSend(pl.ws, { t: 'matched', seat, map: room.map, opp: { nick: op.nick, skin: op.skin, wsk: op.wsk || {} }, ...(pl.guns ? { guns: pl.guns } : {}) }); });
   console.log(`[1v1] pokój ${room.id}: ${a.nick} vs ${b.nick}, stawka $${a.stake}, mapa ${room.map}`);
@@ -1274,12 +1246,12 @@ function dmJoin(ws, user, m, arsChecked = false, xsChecked = false) {
   let room = dmLobby();
   if (!room) { try { room = dmOpenLobby(); } catch (er) { console.error('[dm] lobby', er); return wsSend(ws, { t: 'error', code: 'start', message: 'Nie udało się otworzyć lobby Deathmatch.' }); } }
   if (DM.playerCount(room.game) >= dmCfg.maxPlayers) dmBotRemove(room);   // komplet z botami: bot ustępuje miejsca graczowi
-  const e = { ws, user, nick: user.username, skin: arsenalSkin(user.id, String(m.skin || '').slice(0, 64)), room, pid: 0, entryId: 0, at: Date.now(), p90: hasItem(user.id, 'p90') };   // skin z kreatora tylko powyżej progu Arsenału
+  const e = { ws, user, nick: user.username, skin: arsenalSkin(user.id, String(m.skin || '').slice(0, 64)), room, pid: 0, entryId: 0, at: Date.now() };   // skin z kreatora tylko powyżej progu Arsenału
   try { e.entryId = Number(q("INSERT INTO dm_entries(user_id,t,tier,entry_usd,lamports,price,state,room,map) VALUES(?,?,?,?,?,?,'playing',?,?)")
     .run(user.id, Date.now(), room.tier.id, 0, 0, 0, room.key, room.game.mapName).lastInsertRowid); } catch (er) { console.error('[dm] zapis wejścia', er); }
   const t = nowS();
   const god = TEST_LOGIN && u.google_sub === 'test:local';      // konto testowe jest w Deathmatch nieśmiertelne; na mainnecie TEST_LOGIN jest zawsze wyłączony
-  e.pid = DM.addPlayer(room.game, { uid: user.id, god, nick: e.nick, skin: e.skin, gold: hasGold(user.id), p90: hasItem(user.id, 'p90'), wsk: arsenalWsk(user.id, m.wsk), guns: arsenalGuns(user.id, DM.DM_GUNS) }, t, room.out);   // pozostali dostają {t:'joined'} (nowy gracz jeszcze nie jest na liście)
+  e.pid = DM.addPlayer(room.game, { uid: user.id, god, nick: e.nick, skin: e.skin, wsk: arsenalWsk(user.id, m.wsk), guns: arsenalGuns(user.id, DM.DM_GUNS) }, t, room.out);   // pozostali dostają {t:'joined'} (nowy gracz jeszcze nie jest na liście)
   room.entries.set(e.pid, e); dmUsers.set(user.id, e); ws.dm = e;
   wsSend(ws, DM.startMessage(room.game, e.pid, t));
   console.log(`[dm] lobby ${room.key}: ${e.nick} wszedł (${dmCount()}/${dmCfg.maxPlayers})`);
@@ -1287,6 +1259,7 @@ function dmJoin(ws, user, m, arsChecked = false, xsChecked = false) {
 // gracz wychodzi z lobby (sam, rozłączony albo wyrzucony przez dm.mjs): wpis i statystyki konta z wyniku serwera
 function dmPlayerGone(e, why, stats) {
   const room = e.room; if (!room || e.gone) return;
+  if (room.test) return testGone(e, why);
   e.gone = true;
   if (!stats) { DM.leave(room.game, e.pid, nowS(), room.out, why); const r = room.game.removed.findIndex((x) => x.pid === e.pid); if (r >= 0) stats = room.game.removed.splice(r, 1)[0].stats; }
   room.entries.delete(e.pid);
@@ -1324,8 +1297,51 @@ function dmBalanceBots(room, t) {
   room.botT = t;
   if (room.bots.size < want && DM.playerCount(room.game) < dmCfg.maxPlayers) dmBotAdd(room, t); else if (room.bots.size > want) dmBotRemove(room);
 }
+// ---------------- TEST: otwarty serwer – zawsze włączony, każdy może dołączyć, także bez konta ----------------
+// Mapa Bagno (ta z hydroplanami), wszystkie bronie od razu, bez drabinki, stawek i statystyk; w bazie nic się nie zapisuje.
+// To samo konto może wejść z kilku kart naraz; z jednego adresu wchodzi najwyżej TEST_NA_ADRES graczy, żeby nikt sam nie zajął całego serwera.
+const TEST_NA_ADRES = 8, TEST_STREFA = [-14.2, -18.4, 14.2, -7.2];
+const testRoom = (() => {
+  const t = nowS(), cfg = { ...DM.sanitizeConfig({}), bots: 0, spawnProtect: 1.5, minDeathTime: 1.6 };
+  const room = { id: 0, key: 'test', test: true, entries: new Map(), bots: new Map(), game: DM.createRoom(cfg, 'Oaza', t, { strefa: TEST_STREFA }) };
+  room.out = (pid, msg) => {
+    if (pid < 0) { const s = JSON.stringify(msg); for (const e of room.entries.values()) if (e.ws.readyState === 1) e.ws.send(s); return; }
+    const e = room.entries.get(pid); if (e) wsSend(e.ws, msg);
+  };
+  room.postacie = wstawPostacie(room.game, { strefa: TEST_STREFA, stoi: [-3.8, -11.5, -Math.PI / 4] }, t, room.out);
+  return room;
+})();
+let goscSeq = 0;
+const gosc = () => { const n = ++goscSeq; return { id: -n, username: 'Gość ' + n, gosc: true }; };   // ujemny numer: nigdy nie trafi w konto z bazy
+function testJoin(ws, user, m) {
+  if (ws.dm || ws.mm) return wsSend(ws, { t: 'error', code: 'dup', message: 'Już szukasz meczu albo grasz.' });
+  if (!user.gosc && (fresh(user.id) || {}).banned) return wsSend(ws, { t: 'error', code: 'banned', message: BANNED_MSG });
+  const room = testRoom, max = room.game.cfg.maxPlayers, adres = [...room.entries.values()].filter((e) => e.ip === ws.ip).length;
+  if (room.entries.size >= max) return wsSend(ws, { t: 'error', code: 'full', message: `Serwer Test jest pełny (${max}/${max}). Spróbuj za chwilę.` });
+  if (adres >= TEST_NA_ADRES) return wsSend(ws, { t: 'error', code: 'full', message: `Z jednego adresu może grać na serwerze Test najwyżej ${TEST_NA_ADRES} osób naraz.` });
+  const src = String(m.skin || '').slice(0, 64), skin = user.gosc ? (creatorSkinIds().has(src) ? '' : src) : arsenalSkin(user.id, src);
+  // to samo konto w kilku kartach: numer przy nicku, żeby dało się je odróżnić
+  const zajete = new Set([...room.entries.values()].map((e) => e.nick)); let nick = user.username; for (let i = 2; zajete.has(nick); i++) nick = `${user.username} (${i})`;
+  const e = { ws, user, nick, skin, room, pid: 0, ip: ws.ip, at: Date.now() }, t = nowS();
+  e.pid = DM.addPlayer(room.game, { uid: user.id, all: true, nick, skin, wsk: user.gosc ? {} : arsenalWsk(user.id, m.wsk) }, t, room.out);
+  room.entries.set(e.pid, e); ws.dm = e;
+  wsSend(ws, DM.startMessage(room.game, e.pid, t));
+  console.log(`[test] ${nick} wszedł (${room.entries.size}/${max})`);
+}
+function testGone(e, why) {
+  const room = e.room; e.gone = true;
+  DM.leave(room.game, e.pid, nowS(), room.out, why); room.game.removed.length = 0;
+  room.entries.delete(e.pid); if (e.ws.dm === e) e.ws.dm = null;
+  if (e.user.gosc) setTimeout(() => e.ws.close(), 500).unref();    // gość po wyjściu nie ma czego szukać na serwerze
+  console.log(`[test] ${e.nick} wyszedł (${why}) – zostało ${room.entries.size}`);
+}
+function testLoop(t, dt) {
+  const room = testRoom; if (!room.entries.size) return;          // pusty serwer czeka i nic nie liczy
+  room.postacie(t, dt); DM.tick(room.game, t, room.out);
+  for (const r of room.game.removed.splice(0)) { const e = room.entries.get(r.pid); if (e) testGone(e, r.why); }
+}
 function onDmMessage(ws, user, m) {
-  if (m.t === 'dmq') return dmJoin(ws, user, m);
+  if (m.t === 'dmq') return m.room === 'test' ? testJoin(ws, user, m) : dmJoin(ws, user, m);
   const e = ws.dm; if (!e || e.gone) return;
   if (m.t === 'leave' || m.t === 'dmc') { dmPlayerGone(e, 'wyjście'); return; }
   DM.handleMessage(e.room.game, e.pid, m, nowS(), e.room.out);
@@ -1343,29 +1359,28 @@ function dmSchedule() {
 }
 function dmLoop() {
   const t = nowS(), dt = Math.min(0.1, Math.max(0.005, t - dmLastT)); dmLastT = t;
+  try { testLoop(t, dt); } catch (er) { console.error('[test] tick', er); }
   for (const room of dmRooms) {
     for (const b of room.bots.values()) { try { BOTY.botStep(room.game, b, t, dt, (m) => DM.handleMessage(room.game, b.pid, m, t, room.out)); } catch (er) { console.error('[dm] bot', er && er.message); } }
     DM.tick(room.game, t, room.out);
     // wyrzuceni przez serwer trybu (antycheat, za długo na ekranie śmierci)
     for (const r of room.game.removed.splice(0)) { const e = room.entries.get(r.pid); if (e) dmPlayerGone(e, r.why, r.stats); else room.bots.delete(r.pid); }
     if (dmRooms.has(room)) dmBalanceBots(room, t);
-    // P90 za grę w Deathmatch: po minucie w lobby konto dostaje go na zawsze (od następnego awansu na drabince zamiast MP5K)
-    if (room.game.tick % DM.TICK_HZ === 0) for (const e of room.entries.values()) {
-      if (e.p90 || e.gone || Date.now() - (e.at || Date.now()) < P90_PLAY_MS) continue;
-      e.p90 = true;
-      try { if (grantP90(e.user.id)) { const p = room.game.p.get(e.pid); if (p) p.p90 = true; wsSend(e.ws, { t: 'unlock', item: 'p90' }); } } catch (er) { console.error('[P90]', er.message); }
-    }
   }
 }
 dmSchedule();
 
 wss.on('connection', (ws, req, user) => {
   ws.alive = true; ws.on('pong', () => { ws.alive = true; });
-  try { noteSeen(user.id, 'ip', OCH.clientIp(req)); noteSeen(user.id, 'dev', cleanDev(new URL(req.url, 'http://x').searchParams.get('d'))); } catch {}
+  ws.ip = OCH.clientIp(req);
+  if (user.gosc) setTimeout(() => { if (!ws.dm) ws.close(); }, 15000).unref();   // gość łączy się tylko po to, żeby wejść na Test
+  else try { noteSeen(user.id, 'ip', OCH.clientIp(req)); noteSeen(user.id, 'dev', cleanDev(new URL(req.url, 'http://x').searchParams.get('d'))); } catch {}
   ws.on('message', d => {
     try {                                                         // uszkodzona wiadomość jednego gracza nie może wyłączyć serwera
       const raw = String(d); let m; try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m.t !== 'string') return;
+      if (user.gosc && !ws.dm && !(m.t === 'dmq' && m.room === 'test')) return;   // gość: tylko serwer Test
+      if (user.gosc && m.t === 'dmq' && m.room !== 'test') return;
       if (ws.dm || m.t === 'dmq' || m.t === 'dmc') return onDmMessage(ws, user, m);
       if (m.t === 'queue' && dmUsers.has(user.id)) return wsSend(ws, { t: 'error', code: 'dup', message: 'Jesteś w kolejce Deathmatch albo w meczu.' });
       onDuelMessage(ws, user, raw);
@@ -1385,7 +1400,7 @@ function onUpgrade(req, socket, head) {
     let url; try { url = new URL(req.url, 'http://x'); } catch { socket.write('HTTP/1.1 400 Bad Request\r\n\r\n'); return socket.destroy(); }
     if (url.pathname !== '/ws' || (COVER_PW && !coverOk(req))) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
     const uid = OCH.useTicket(url.searchParams.get('k'));           // jednorazowy bilet z POST /api/ws-ticket (nie token sesji)
-    const user = uid ? fresh(uid) : null;
+    const user = uid === OCH.GOSC ? gosc() : uid ? fresh(uid) : null;
     if (!user) { socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); return socket.destroy(); }
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req, user));
   } catch (e) { console.error('[ws] połączenie odrzucone:', e && e.message); try { socket.destroy(); } catch {} }

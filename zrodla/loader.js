@@ -6,11 +6,11 @@
 //   loader.set(p, label)                     – postęp 0..1 (pasek dojeżdża płynnie), opcjonalnie nowy podpis
 //   loader.hide()                            – dopełnia pasek i chowa ekran z animacją
 const TIPS = {
-  pl: ['Kucanie w biegu (C) robi wślizg – świetny do wyskoczenia zza rogu.', 'Strzał w głowę zadaje dużo więcej obrażeń.', 'Celowanie (PPM) zmniejsza rozrzut, ale spowalnia ruch.',
-    'Po wślizgu przez chwilę jesteś zmęczony – kolejny będzie słabszy.', 'Pistolet wyciągniesz szybciej niż przeładujesz karabin.', 'Skok psuje celność – strzelaj z ziemi.',
+  pl: ['Strzał w głowę zadaje dużo więcej obrażeń.', 'Celowanie (PPM) zmniejsza rozrzut, ale spowalnia ruch.',
+    'Pistolet wyciągniesz szybciej niż przeładujesz karabin.', 'Skok psuje celność – strzelaj z ziemi.',
     'Klawisz F pozwala obejrzeć broń z bliska.', 'Wysokie miejsca dają przewagę, ale łatwo cię na nich zobaczyć.'],
-  en: ['Crouch while sprinting (C) to slide – great for peeking corners.', 'Headshots deal much more damage.', 'Aiming (RMB) tightens your spread but slows you down.',
-    'After a slide you are tired for a moment – the next one is weaker.', 'Switching to your pistol is faster than reloading the rifle.', 'Jumping ruins accuracy – shoot with your feet on the ground.',
+  en: ['Headshots deal much more damage.', 'Aiming (RMB) tightens your spread but slows you down.',
+    'Switching to your pistol is faster than reloading the rifle.', 'Jumping ruins accuracy – shoot with your feet on the ground.',
     'Press F to inspect your weapon up close.', 'High ground gives you an edge, but you are easier to spot.'],
   ru: ['Присядь на бегу (C), чтобы сделать подкат – удобно выглядывать из-за угла.', 'Выстрел в голову наносит гораздо больше урона.', 'Прицеливание (ПКМ) уменьшает разброс, но замедляет.',
     'После подката ты ненадолго устаёшь – следующий будет слабее.', 'Достать пистолет быстрее, чем перезарядить винтовку.', 'Прыжок портит точность – стреляй с земли.',

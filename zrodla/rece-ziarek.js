@@ -1,12 +1,19 @@
 // Ręce Ziarka w widoku z oczu (mapa Test, klawisz V): ten sam model co w widoku zza pleców, z siatki zostają same ręce.
 import * as THREE from 'three';
-import { createZiarek } from './ziarek.js';
+import { createZiarek, ustawSkin } from './ziarek.js';
+import { rozlozSkret } from './bohater.js';
+import { ulozDlon } from './chwyt.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp } = THREE.MathUtils;
-const ZGIECIE = { index: [-0.75, -0.95, -0.6], middle: [-0.85, -1.0, -0.6], ring: [-0.9, -1.0, -0.6], pinky: [-0.95, -1.0, -0.6] };
 // przestrzeń kamery: barki poza kadrem (R, L) i kierunki łokci; skala dopasowana do skali broni przy kamerze
 const UKLAD = { rifle: { R: V(0.21, -0.30, 0.02), L: V(-0.13, -0.33, -0.16), lR: V(0.8, -1, 0.25), lL: V(-0.9, -1, 0.1) },
-  pistol: { R: V(0.21, -0.30, -0.02), L: V(-0.15, -0.31, -0.04), lR: V(0.8, -1, 0.2), lL: V(-0.9, -1, 0.1) } }, SKALA = 0.96;
+  pistol: { R: V(0.21, -0.30, -0.02), L: V(-0.15, -0.29, 0.00), lR: V(0.8, -1, 0.2), lL: V(-0.6, -0.9, 0.4) } };
+// AK jak w CS:GO: broń leży na otwartej dłoni, więc przedramię idzie do niej od dołu ekranu
+// ramL: ramię idzie tu prawie naprzeciw swojej osi spoczynkowej, gdzie najkrótszy obrót jest niestabilny, więc liczy się od kierunku d, z obrotem o wokół własnej osi
+UKLAD.ak47 = { ...UKLAD.rifle, L: V(-0.12, -0.53, -0.30), lL: V(-1, 0.3, 0.5), ramL: { d: V(0.2, 0.85, -0.45).normalize(), o: 2.9 } };
+const SKALA = 0.96;
+// oglądanie broni: tyle zgięcia nadgarstka (rad) najwyżej zostaje
+const ZGIECIE = 0.45, POD_KOLBA = 0.35;
 // ta sama grubość kreski na ekranie co w widoku zza pleców
 const KONTUR_OCZY = { px: 0.0021, cien: [0.0004, 0.0040], odsun: [0, 0], prog: 0.93, wglab: 1.6, wglabD: 0.15 };
 
@@ -25,31 +32,49 @@ export async function createFpsArms() {
   root.traverse((o) => { if (o.isSkinnedMesh && o.geometry === g0) o.geometry = g1; });
   root.scale.setScalar(SKALA); root.updateWorldMatrix(true, true);
 
-  const q = new THREE.Quaternion(), qp = new THREE.Quaternion(), M = new THREE.Matrix4(), M0 = new THREE.Matrix4(), a = V(), b = V(), d = V(), e = V(), n = V(), wrist = V(), bark = V(), lokiec = V(), cel = V(), gq = new THREE.Quaternion(), kq = new THREE.Quaternion();
-  const rece = [['_r', 1], ['_l', -1]].map(([s, k]) => ({ s, k, cl: B['clavicle' + s], up: B['upperarm' + s], lo: B['lowerarm' + s], ha: B['hand' + s], F: V(0.72 * k, -0.694, 0).normalize(), P: V(-0.694 * k, -0.72, 0).normalize() }));
+  const q = new THREE.Quaternion(), qp = new THREE.Quaternion(), a = V(), b = V(), d = V(), e = V(), n = V(), wrist = V(), bark = V(), lokiec = V(), cel = V(), pr = V(), os = V(), nowy = V(), lokN = V(), b4 = new THREE.Quaternion(), gq = new THREE.Quaternion(), kq = new THREE.Quaternion();
+  const rece = [['_r', 1], ['_l', -1]].map(([s, k]) => ({ s, k, cl: B['clavicle' + s], up: B['upperarm' + s], lo: B['lowerarm' + s], ha: B['hand' + s] }));
   for (const r of rece) { r.up.userData.oś = r.lo.position.clone().normalize(); r.lo.userData.oś = r.ha.position.clone().normalize(); }
-  for (const r of rece) for (const f in ZGIECIE) ZGIECIE[f].forEach((v, i) => B[`${f}_0${i + 1}${r.s}`].rotation.set(0, 0, v * r.k));
   const celuj = (bone, dir) => { bone.parent.getWorldQuaternion(qp).invert(); bone.quaternion.setFromUnitVectors(e.copy(bone.userData.oś), n.copy(dir).applyQuaternion(qp).normalize()); bone.updateWorldMatrix(false, true); };
-  const baza = (m, F, P) => m.makeBasis(F, P, new THREE.Vector3().crossVectors(F, P));
   const l1 = rece[0].up.getWorldPosition(a).distanceTo(rece[0].lo.getWorldPosition(b)), l2 = b.distanceTo(rece[0].ha.getWorldPosition(d)), MAX = (l1 + l2) * 0.985;
-  // wszystkie wektory w świecie: S = bark, T = punkt chwytu, F = kierunek palców, P = wnętrze dłoni, lok = strona łokcia
-  function ustaw(r, S, T, F, P, lok) {
-    P.addScaledVector(F, -P.dot(F)).normalize(); wrist.copy(T).addScaledVector(F, -0.045 * SKALA).addScaledVector(P, -0.022 * SKALA);
+  // wszystko w świecie: S = bark, wrist i q = nadgarstek i obrót dłoni z chwyt.js, lok = strona łokcia
+  // nat = 0..1: oglądanie broni (F). Barku nie widać, więc przedramię ustawia się za dłonią, a nadgarstek zostaje prawie prosty
+  const celujOd = (bone, dir, ram) => {
+    bone.parent.getWorldQuaternion(qp).invert(); e.copy(bone.userData.oś); b.copy(ram.d).applyQuaternion(kq).applyQuaternion(qp).normalize(); n.copy(dir).applyQuaternion(qp).normalize();
+    bone.quaternion.setFromUnitVectors(b, n).multiply(b4.setFromAxisAngle(b, ram.o)).multiply(b4.setFromUnitVectors(e, b)); bone.updateWorldMatrix(false, true);
+  };
+  function ustaw(r, S, lok, nat = 0, kolba = false, ram = null) {
+    if (nat > 0) {
+      const p0 = d.copy(wrist).sub(S), L0 = Math.max(Math.min(p0.length(), MAX), 0.08); p0.normalize();
+      const x0 = clamp((l1 * l1 - l2 * l2 + L0 * L0) / (2 * L0), -l1, l1), y0 = Math.sqrt(Math.max(0, l1 * l1 - x0 * x0)); a.copy(lok).addScaledVector(p0, -lok.dot(p0)).normalize();
+      // zwykły łokieć (lokiec), zwykły kierunek przedramienia (pr) i kierunek, przy którym nadgarstek jest prosty (os)
+      lokiec.copy(wrist).addScaledVector(p0, x0 - L0).addScaledVector(a, y0); pr.copy(wrist).sub(lokiec).normalize(); os.set(0.72 * r.k, -0.694, 0).normalize().applyQuaternion(q);
+      const kat = pr.angleTo(os), zost = ZGIECIE * (1 - Math.exp(-kat / ZGIECIE));
+      if (kat > 1e-3) pr.applyAxisAngle(b.crossVectors(pr, os).normalize(), (kat - zost) * nat);
+      // karabin: prawe przedramię schodzi pod kolbę (układ broni: +Z = do tyłu), inaczej kolba przebija nadgarstek
+      if (kolba && r.k > 0) { a.copy(pr).negate().applyQuaternion(b4.copy(gq).invert()); const gr = -POD_KOLBA * Math.max(0, a.z); if (a.y > gr) { a.y += (gr - a.y) * nat; pr.copy(a.normalize().applyQuaternion(gq)).negate(); } }
+      lokiec.copy(wrist).addScaledVector(pr, -l2);
+      // bark dosunięty do nowego łokcia; ramię prawie w linii z przedramieniem, bo przy złożonej ręce obrót przedramienia przeskakiwał
+      a.copy(S).sub(lokiec); if (a.lengthSq() < 1e-6) a.copy(pr).negate(); a.normalize().multiplyScalar(1 - 0.5 * nat).addScaledVector(pr, -nat).normalize(); nowy.copy(lokiec).addScaledVector(a, l1); S = nowy; lok.copy(lokiec).sub(S); lokN.copy(lokiec);
+    }
     // za daleki cel (przeładowanie, oglądanie broni): bark idzie za dłonią, ręka się nie rozciąga
     d.copy(wrist).sub(S); let L = d.length(); d.normalize(); bark.copy(S); if (L > MAX) { bark.addScaledVector(d, L - MAX); L = MAX; } L = Math.max(L, 0.08);
     r.up.getWorldPosition(a); r.cl.parent.worldToLocal(a); b.copy(bark); r.cl.parent.worldToLocal(b); r.cl.position.add(b.sub(a)); r.cl.updateWorldMatrix(false, true);
     const x = clamp((l1 * l1 - l2 * l2 + L * L) / (2 * L), -l1, l1), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)); lok.addScaledVector(d, -lok.dot(d)).normalize();
     lokiec.copy(bark).addScaledVector(d, x).addScaledVector(lok, y);
-    celuj(r.up, a.copy(lokiec).sub(bark)); celuj(r.lo, b.copy(wrist).sub(lokiec));
-    q.setFromRotationMatrix(baza(M, F, P).multiply(baza(M0, r.F, r.P).transpose())); r.ha.parent.getWorldQuaternion(qp).invert(); r.ha.quaternion.copy(qp).multiply(q); r.ha.updateWorldMatrix(false, true);
+    // oglądanie broni: bark i łokieć są już wyznaczone wyżej (bark – łokieć – nadgarstek to gotowy trójkąt). Ponowne liczenie łokcia przy prawie
+    // prostej ręce wybierało jego stronę z wektora bliskiego zeru i łokieć przeskakiwał o kilka centymetrów w jednej klatce
+    if (nat > 0) { bark.copy(S); lokiec.copy(lokN); r.up.getWorldPosition(a); r.cl.parent.worldToLocal(a); b.copy(bark); r.cl.parent.worldToLocal(b); r.cl.position.add(b.sub(a)); r.cl.updateWorldMatrix(false, true); }
+    a.copy(lokiec).sub(bark); if (ram) celujOd(r.up, a, ram); else celuj(r.up, a); celuj(r.lo, b.copy(wrist).sub(lokiec));
+    r.ha.parent.getWorldQuaternion(qp).invert(); r.ha.quaternion.copy(qp).multiply(q); r.ha.updateWorldMatrix(false, true);
+    rozlozSkret(r.lo, r.ha, r.s);
   }
-  const S = V(), F = V(), P = V(), lok = V();
+  const S = V(), lok = V();
   // inst = broń przy kamerze, prawy / lewy = punkty chwytu w układzie widoku (rodzica rąk)
-  function pose(inst, prawy, lewy) {
-    const u = root.parent, U = UKLAD[inst.pistol ? 'pistol' : 'rifle']; root.updateWorldMatrix(true, true); inst.group.getWorldQuaternion(gq); u.getWorldQuaternion(kq);
-    ustaw(rece[0], u.localToWorld(S.copy(U.R)), u.localToWorld(cel.copy(prawy)), F.set(-0.15, -0.25, -1).normalize().applyQuaternion(gq), P.set(-1, 0, 0).applyQuaternion(gq), lok.copy(U.lR).applyQuaternion(kq));
-    if (inst.pistol) { F.set(0.45, -0.1, -1); P.set(1, 0, 0.2); } else { F.set(0.55, 0.15, -0.8); P.set(0.15, 1, 0); }
-    ustaw(rece[1], u.localToWorld(S.copy(U.L)), u.localToWorld(cel.copy(lewy)), F.normalize().applyQuaternion(gq), P.applyQuaternion(gq), lok.copy(U.lL).applyQuaternion(kq));
+  function pose(inst, prawy, lewy, nat = 0) {
+    const u = root.parent, U = UKLAD[inst.id] || UKLAD[inst.pistol ? 'pistol' : 'rifle']; root.updateWorldMatrix(true, true); inst.group.getWorldQuaternion(gq); u.getWorldQuaternion(kq);
+    ulozDlon(B, false, inst, u.localToWorld(cel.copy(prawy)), gq, wrist, q); ustaw(rece[0], u.localToWorld(S.copy(U.R)), lok.copy(U.lR).applyQuaternion(kq), nat, !inst.pistol);
+    ulozDlon(B, true, inst, u.localToWorld(cel.copy(lewy)), gq, wrist, q, true); ustaw(rece[1], u.localToWorld(S.copy(U.L)), lok.copy(U.lL).applyQuaternion(kq), nat, false, U.ramL);
   }
-  return { root, pose, UKLAD };
+  return { root, pose, UKLAD, skin: (id) => ustawSkin(H, id) };
 }

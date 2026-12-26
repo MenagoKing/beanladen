@@ -1,4 +1,5 @@
-// Mapa TEST (tryb „Test”): mały, płaski, ogrodzony plac z jednym nieruchomym botem. Tylko w przeglądarce, bez serwera.
+// Dawny plac trybu „Test”: mały, płaski, ogrodzony. Tryb Test gra teraz na mapie Bagno (index.html: TEST_MAP, testZOazy),
+// a ten plac wczytuje się tylko z dopiskiem ?plac w adresie (pomiary ruchu postaci na równym terenie). Tylko w przeglądarce, bez serwera.
 // Kolizje i wygląd powstają z tych samych liczb: SCIANY i SKRZYNIE.
 export const HX = 12, HZ = 16;                                  // pół szerokości i pół długości placu
 const H = 3, G = 0.4;                                           // wysokość i grubość ogrodzenia
