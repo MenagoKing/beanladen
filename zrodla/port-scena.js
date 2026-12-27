@@ -205,7 +205,8 @@ function ivy(S, x, y, z, rand, { n = 7, sx = 0.5, sz = 0.3, hang = 0, dx = 0, dz
   }
 }
 function weeds(S, x, z, rand, n = 5) {
-  for (let i = 0; i < n; i++) { const a = rand() * 6.28, r = rand() * 0.32, h = 0.12 + rand() * 0.22; S.add('R', new THREE.ConeGeometry(0.05 + rand() * 0.05, h, 3), pick(rand, LEAF), M4(x + Math.cos(a) * r, h / 2, z + Math.sin(a) * r, (rand() - 0.5) * 0.7, rand() * 6, (rand() - 0.5) * 0.7)); }
+  const boisko = x > COURT.x0 - 0.3 && x < COURT.x1 + 0.3 && z > COURT.z0 - 0.3 && z < COURT.z1 + 0.3;   // na boisku nic nie rośnie
+  for (let i = 0; i < n; i++) { const a = rand() * 6.28, r = rand() * 0.32, h = 0.12 + rand() * 0.22; const k = [new THREE.ConeGeometry(0.05 + rand() * 0.05, h, 3), pick(rand, LEAF), M4(x + Math.cos(a) * r, h / 2, z + Math.sin(a) * r, (rand() - 0.5) * 0.7, rand() * 6, (rand() - 0.5) * 0.7)]; if (!boisko) S.add('R', ...k); }
 }
 
 // ---------------- rekwizyty ----------------
@@ -431,13 +432,13 @@ function paint(rand) {
   for (const s of [1, -1]) {
     const pal = PAL[s], R = (x0, z0, x1, z1, y, c, w, cell) => (s > 0 ? P.rect(x0, z0, x1, z1, y, c, w, cell) : P.rect(-x1, -z1, -x0, -z0, y, c, w, cell)), ring = (x, z, r0, r1, a0, a1, y, c, w) => P.ring(s * x, s * z, r0, r1, s > 0 ? a0 : a0 + PI, s > 0 ? a1 : a1 + PI, y, c, w);
     const { x0, x1, z0, z1, hoopZ: hz } = COURT, L = '#f3ead9', y1 = 0.008, y2 = 0.014, bx = x0 + 0.75;                 // kosz od strony barierki
-    R(x0, z0, x1, z1, y1, pal.court, 0.06, 0.34); R(bx, hz - 1.85, bx + 4.6, hz + 1.85, 0.011, pal.key, 0.05, 0.3);
-    const line = (a, b, c, d) => R(a, b, c, d, y2, L, 0.08, 0.35); line(x0, z0, x1, z0 + 0.09); line(x0, z1 - 0.09, x1, z1); line(x0, z0, x0 + 0.09, z1); line(x1 - 0.09, z0, x1, z1);
+    R(x0, z0, x1, z1, y1, pal.court, 0, 0.34); R(bx, hz - 1.85, bx + 4.6, hz + 1.85, 0.011, pal.key, 0, 0.3);   // boisko bez ubytków farby
+    const line = (a, b, c, d) => R(a, b, c, d, y2, L, 0, 0.35); line(x0, z0, x1, z0 + 0.09); line(x0, z1 - 0.09, x1, z1); line(x0, z0, x0 + 0.09, z1); line(x1 - 0.09, z0, x1, z1);
     line(bx, hz - 1.85, bx + 4.6, hz - 1.77); line(bx, hz + 1.77, bx + 4.6, hz + 1.85); line(bx + 4.52, hz - 1.85, bx + 4.6, hz + 1.85); line(bx, hz - 1.85, bx + 0.08, hz + 1.85);
     ring(bx + 4.6, hz, 1.24, 1.32, 0, PI * 2, y2, L, 0.06); ring(bx + 0.9, hz, 4.55, 4.63, -H2, H2, y2 + 0.002, L, 0.08); ring(bx + 0.9, hz, 0.82, 0.88, -H2, H2, y2, L, 0.05);
     // żółte linie placu: droga dla ciężarówek, miejsce startu, przejście pod mostem
     const Y = '#efb93c', yl = (a, b, c, d, w = 0.24) => R(a, b, c, d, 0.01, Y, w, 0.28);
-    yl(9.0, -9.6, 9.14, 9.6); yl(13.7, -9.6, 13.84, 9.6); yl(-3.9, -9, -3.76, -3.2); yl(3.76, -9, 3.9, -3.2, 0.3); yl(-2.6, -26.2, 2.6, -26.06); yl(-2.6, -22.0, 2.6, -21.86); yl(-2.6, -26.2, -2.46, -21.86); yl(2.46, -26.2, 2.6, -21.86);
+    yl(9.0, -9.6, 9.14, 6.1); yl(13.7, -9.6, 13.84, 6.1); yl(-3.9, -9, -3.76, -3.2); yl(3.76, -9, 3.9, -3.2, 0.3); yl(-2.6, -26.2, 2.6, -26.06); yl(-2.6, -22.0, 2.6, -21.86); yl(-2.6, -26.2, -2.46, -21.86); yl(2.46, -26.2, 2.6, -21.86);
     for (let i = 0; i < 6; i++) { const a = -3.4 + i * 1.25, pts = [[a, -4.4], [a + 0.55, -4.4], [a + 0.15, -3.4], [a - 0.4, -3.4]].map(([p, q]) => [p * s, q * s]); if (a < 3.4) P.poly(pts, 0.01, Y, pts[0]); }
   }
   for (let i = 0; i < 46; i++) { const x = (rand() * 2 - 1) * HX, z = (rand() * 2 - 1) * HZ; P.crack(x, z, rand() * 6.28, 0.8 + rand() * 3, rand, 0.022 + rand() * 0.03, 0.018); }
