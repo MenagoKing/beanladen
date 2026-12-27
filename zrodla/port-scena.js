@@ -6,7 +6,7 @@
 // Niebo, morze, światło, statki, mewy, ruch na ulicy i kołyszący się ładunek suwnicy: themePort w zrodla/klimaty.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { szablon, wrzuta, tag, emblemat, gwiazdka } from './graffiti.js';
+import { szablon, wrzuta, tag, znak, zamalowane, puszka, gwiazdka } from './graffiti.js';
 import { Kit, M4, V3, between, jitter, rng, mats } from './klimaty.js';
 import { HX, HZ, CW, CH, CL, WALL, CONT, BAR, BRIDGE, STAIRS, TRUCK, COURT, PROPS, AC, TABLE, STOOLS, LADDERS, MAP } from './port-data.js';
 
@@ -49,22 +49,22 @@ function atlas() {
   const fit = (x, s, cx0, y, px, max, w = 900) => { x.font = F(px, w); const k = Math.min(1, max / x.measureText(s).width); x.save(); x.translate(cx0, y); x.scale(k, 1); x.fillText(s, 0, 0); x.restore(); };
   // --- wrzuty, tagi, emblematy ---
   const thr = (name, slowo, o) => cell(name, 660, 330, (x, w, h) => wrzuta(x, w, h, slowo, o));
-  thr('wFala', 'FALA', { fill: ['#e8fbff', '#5fd8f2', '#1f7fe0'], halo: '#ffffff', kontur: '#16233f', blok: '#16233f', wzor: 'rgba(255,255,255,.4)', seed: 5 });
-  thr('wRush', 'RUSH', { fill: ['#ffe36a', '#ff8a3a', '#f2386e'], halo: '#fff6e0', kontur: '#2a1234', blok: '#2a1234', wzor: 'rgba(255,240,150,.45)', seed: 9 });
-  thr('wDoks', 'DOKS', { fill: ['#f4ff9a', '#a5e63a', '#1fae6a'], halo: '#ffffff', kontur: '#10231c', blok: '#10231c', wzor: 'rgba(255,255,190,.5)', seed: 14 });
-  thr('wSmok', 'SMOK', { fill: ['#ffc6ec', '#c86cf0', '#6a3fd0'], halo: '#fffaf0', kontur: '#24123f', blok: '#24123f', wzor: 'rgba(255,220,255,.4)', seed: 21 });
-  thr('wKran', 'KRAN', { fill: ['#ffffff', '#c9d3de', '#8d9aac'], halo: '#ff4f5e', kontur: '#17181f', blok: '#17181f', seed: 31 });
+  thr('wFala', 'FALA', { fill: '#cdd3d8', kontur: '#17181f', seed: 5, blik: '#ffffff' });             // srebro i czerń – klasyczny szybki throw-up
+  thr('wRush', 'RUSH', { kontur: '#f3efe6', seed: 9 });                                                // sam kontur
+  thr('wDoks', 'DOKS', { fill: '#ecd98e', kontur: '#a32a22', seed: 14, luki: 0.62 });
+  thr('wSmok', 'SMOK', { fill: '#d9799f', kontur: '#3a1830', seed: 21, blik: '#fbe9ee' });
+  thr('wKran', 'KRAN', { fill: '#8fc3cf', kontur: '#1b2a52', cien: '#1b2a52', seed: 33, luki: 0.4 });
+  cell('lata', 420, 200, (x, w, h) => zamalowane(x, w, h, '#8b8e93'));                                 // ślad po zamalowanym graffiti
   const napis = (name, txt, w, h, px, col) => cell(name, w, h, (x) => { x.globalAlpha = 0.95; szablon(x, txt, w / 2, h / 2, px, w - 12, col, 1); });
   napis('cargo', 'CARGO', 540, 150, 140, '#fff3e2'); napis('cold', 'COLD 77', 540, 120, 110, '#eef6f4');
-  for (const [name, slowo, col, o] of [['tRaz', 'RAZ', '#f7f3ea', { korona: 1, seed: 4 }], ['tZef', 'ZEF', '#1d1c2b', { gwiazdy: 1, seed: 8 }], ['tNox', 'NOX', '#ff5f9a', { korona: 1, seed: 12 }], ['tMiko', 'MIKO', '#1d1c2b', { seed: 17 }], ['tRoz', 'ROZ', '#ffe25a', { gwiazdy: 1, seed: 23 }], ['tLex', 'LEX', '#7ff0e0', { korona: 1, seed: 29 }]])
+  for (const [name, slowo, col, o] of [['tRaz', 'RAZ', '#efeae0', { korona: 1, seed: 4 }], ['tZef', 'ZEF', '#17181f', { strzalka: 1, seed: 8, marker: 1 }], ['tNox', 'NOX', '#d8477c', { korona: 1, seed: 12 }], ['tMiko', 'MIKO', '#17181f', { seed: 17 }], ['tRoz', 'ROZ', '#e6c63f', { strzalka: 1, seed: 23 }], ['tLex', 'LEX', '#d9e4e2', { korona: 1, seed: 29, marker: 1 }]])
     cell(name, 330, 190, (x, w, h) => tag(x, w, h, slowo, col, o));
-  const emb = (name, rodzaj, o = {}) => cell(name, 250, 250, (x, w, h) => emblemat(x, w, h, rodzaj, o));
-  emb('eKorona', 'korona'); emb('eKotwica', 'kotwica', { fill: ['#c9f7ff', '#35b6e6', '#2566c9'] }); emb('ePiorun', 'piorun', { fill: ['#fff59a', '#ffd21f', '#ff8a1f'], mgla: 'rgba(255,79,123,.35)' }); emb('eGwiazda', 'gwiazda', { fill: ['#ffd0e6', '#ff5f9a', '#c22d7a'] });
+  for (const [name, rodzaj, o] of [['eKorona', 'korona', { fill: '#efe6cf' }], ['eKotwica', 'kotwica', { kontur: '#efeae0', grub: 0.065 }], ['ePiorun', 'piorun', { fill: '#e6cf4a' }], ['eGwiazda', 'gwiazda', { kontur: '#d8477c', grub: 0.06 }]])
+    cell(name, 250, 250, (x, w, h) => znak(x, w, h, rodzaj, o));
   // --- plakaty i kartki (rysunki, bez napisów) ---
   const paper = (name, bg, fn) => cell(name, 170, 220, (x, w, h) => { x.fillStyle = bg; x.beginPath(); x.moveTo(6, 8); x.lineTo(w - 9, 3); x.lineTo(w - 4, h - 12); x.lineTo(w - 26, h - 4); x.lineTo(4, h - 9); x.fill(); fn(x, w, h); });
   paper('pap1', '#f0cf8e', (x, w) => { x.fillStyle = '#8a5a2e'; for (let i = 0; i < 7; i++) x.fillRect(24, 40 + i * 22, w - 50 - (i * 37) % 50, 7); });
-  paper('pap2', '#f7e3b4', (x, w) => { x.translate(8, 32); emblemat(x, w - 16, w - 16, 'puszka', { fill: ['#7ff0e0', '#2fb3b6', '#1f6f9a'] }); });
-  paper('pap3', '#c9b9e0', (x, w) => { x.translate(12, 34); emblemat(x, w - 24, w - 24, 'piorun', { fill: ['#fff59a', '#ffb21f'] }); });
+  paper('pap2', '#f7e3b4', (x, w, h) => { x.translate(6, 8); puszka(x, w - 12, h - 22); });
   paper('pap4', '#f6e3c8', (x) => { x.strokeStyle = '#3f6fb0'; x.lineWidth = 6; x.beginPath(); x.moveTo(24, 160); x.lineTo(60, 80); x.lineTo(92, 130); x.lineTo(140, 50); x.stroke(); });
   // --- szyldy ---
   const sign = (name, txt, bg, col, w = 512, h = 112, px = 84) => cell(name, w, h, (x) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = col; fit(x, txt, w / 2, h * 0.54, px, w - 44); x.strokeStyle = col; x.lineWidth = 5; x.strokeRect(9, 9, w - 18, h - 18); });
@@ -82,7 +82,7 @@ function atlas() {
   cell('strzalki', 160, 100, (x) => { x.fillStyle = '#6b3d1c'; x.globalAlpha = 0.85; for (const k of [44, 116]) { x.beginPath(); x.moveTo(k, 8); x.lineTo(k + 32, 44); x.lineTo(k + 11, 44); x.lineTo(k + 11, 84); x.lineTo(k - 11, 84); x.lineTo(k - 11, 44); x.lineTo(k - 32, 44); x.fill(); } });
   for (const s of ['A', 'B', '07']) cell('st' + s, 170, 170, (x, w) => { x.globalAlpha = 0.9; szablon(x, s, w / 2, w / 2, 150, w - 14, '#f4c03a', 1); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  ATLAS = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  ATLAS = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.4, polygonOffsetUnits: -4 });
   return ATLAS;
 }
 
@@ -135,12 +135,13 @@ class Side {
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); g.applyMatrix4(this.T.clone().multiply(m)); DEC.push(g);
   }
   // farba na ścianie z S.wall (te same a, b, face, at, pitch, L): idzie po grzbietach i wgłębieniach blachy; u: przesunięcie w prawo od środka ściany, y: wysokość środka
-  mural(name, w, u, y, a, b, face, at, pitch = 0.36, L = null) {
-    const [u0, v0, u1, v1, asp] = CELLS[name], h = w * asp, len = b - a, n = Math.max(1, Math.round(len / pitch)), p = len / n, x0 = Math.max(-len / 2, u - w / 2), x1 = Math.min(len / 2, u + w / 2), D = 0.055, P = [], U = [], K2 = [];
+  // wew = true: ta sama blacha malowana od środka (prawo i lewo liczone od strony patrzącego)
+  mural(name, w, u, y, a, b, face, at, pitch = 0.36, L = null, wew = false) {
+    let [u0, v0, u1, v1, asp] = CELLS[name]; if (wew) { u = -u; [u0, u1] = [u1, u0]; } const h = w * asp, len = b - a, n = Math.max(1, Math.round(len / pitch)), p = len / n, x0 = Math.max(-len / 2, u - w / 2), x1 = Math.min(len / 2, u + w / 2), D = 0.055, P = [], U = [], K2 = [];
     for (let i = 0; i < n; i++) for (const [q0, z0, q1, z1] of [[0, 0, 0.42, 0], [0.42, 0, 0.54, -D], [0.54, -D, 0.88, -D], [0.88, -D, 1, 0]]) {
       const xa = -len / 2 + (i + q0) * p, xb = -len / 2 + (i + q1) * p, s = Math.max(xa, x0), e = Math.min(xb, x1); if (e - s < 1e-4) continue;
-      const Z = (x) => z0 + ((z1 - z0) * (x - xa)) / (xb - xa) + 0.004, tx = (x) => u0 + ((u1 - u0) * (x - (u - w / 2))) / w, k = q0 === 0 ? 1 : 0.84;
-      for (const [x, t] of [[s, 0], [e, 0], [e, 1], [s, 0], [e, 1], [s, 1]]) { P.push(x, y - h / 2 + t * h, Z(x)); U.push(tx(x), t ? v1 : v0); K2.push(k, k, k); }
+      const Z = (x) => z0 + ((z1 - z0) * (x - xa)) / (xb - xa) + (wew ? -0.004 : 0.004), tx = (x) => u0 + ((u1 - u0) * (x - (u - w / 2))) / w, k = (q0 === 0) !== wew ? 1 : 0.84;
+      for (const [x, t] of wew ? [[e, 0], [s, 0], [s, 1], [e, 0], [s, 1], [e, 1]] : [[s, 0], [e, 0], [e, 1], [s, 0], [e, 1], [s, 1]]) { P.push(x, y - h / 2 + t * h, Z(x)); U.push(tx(x), t ? v1 : v0); K2.push(k, k, k); }
     }
     const g = new THREE.BufferGeometry(), mid = (a + b) / 2, m = face[0] === 'z' ? M4(mid, 0, at, 0, YAW[face]) : M4(at, 0, mid, 0, YAW[face]);
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K2, 3));
@@ -186,7 +187,7 @@ function container(S, k, x, y, z, yaw, col, o = {}) {
     const lz = s * (W / 2 - 0.03);
     if (o.code === s) S.decal('code', 0.95, 0.175, M(s * (L / 2 - 0.85), H - 0.38, lz, 0, ry));
   }
-  for (const [name, w, u, yy, s] of o.art || []) S.mural(name, w, u, yy, -L / 2 + 0.17, L / 2 - 0.17, s > 0 ? 'z+' : 'z-', s * (W / 2 - 0.035), pitch, LM);   // [co, szerokość, w prawo od środka, wysokość, ściana ±1]
+  for (const [name, w, u, yy, s, wew] of o.art || []) S.mural(name, w, u, yy, -L / 2 + 0.17, L / 2 - 0.17, s > 0 ? 'z+' : 'z-', s * (W / 2 - 0.035), pitch, LM, wew);   // [co, szerokość, w prawo od środka, wysokość, ściana ±1, od środka?]
 }
 // zacieki i rdza na blasze: wąskie pionowe smugi od górnej ramy (osobne, płaskie, bez cienia)
 function streaks(S, x0, x1, y1, face, at, rand, n = 6) {
@@ -315,12 +316,12 @@ function bar(S, rand) {
   if (coffee) { S.cham('D', 0.4, 0.42, 0.55, '#c9ccd2', M4(x1 - 0.45, 1.21, 0.75), 0.05); S.box('D', 0.05, 0.1, 0.4, RED, M4(x1 - 0.67, 1.3, 0.75)); for (let i = 0; i < 6; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.038, 0.12, 7), WHITE, M4(x1 - 0.5 + (i % 2) * 0.14, 1.06, -0.75 + Math.floor(i / 2) * 0.17)); }
   else { S.box('D', 0.46, 0.05, 0.9, '#33363e', M4(x1 - 0.45, 1.02, 0.7)); for (let i = 0; i < 4; i++) S.add('D', new THREE.CylinderGeometry(0.09, 0.09, 0.045, 8), '#6b3d26', M4(x1 - 0.54 + (i % 2) * 0.22, 1.065, 0.5 + Math.floor(i / 2) * 0.3)); for (let i = 0; i < 2; i++) burger(S, 'D', x1 - 0.42, 1.0, -0.75 + i * 0.32, 0.13); }
   for (const yy of [1.5, 1.9]) { S.box('D', 0.24, 0.035, 2.2, WOOD[0], M4(x1 - t - 0.13, yy, 0.2)); for (let i = 0; i < 8; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.055, 0.2 + hash(i, yy) * 0.08, 6), pick(rand, [RED, YELLOW, TEAL, WHITE, ORANGE, '#7a4a34']), M4(x1 - t - 0.13, yy + 0.13, -0.75 + i * 0.27)); }
-  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); S.decal(coffee ? 'tNox' : 'tLex', 1.5, 0.86, M4(cx, 1.5, z0 + 0.09));
+  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); S.mural(coffee ? 'tNox' : 'tLex', 1.6, 0, 1.5, x0 + 0.17, x1 - 0.17, 'z-', z0 + 0.02, 0.36, null, true);
   for (const zz of [-1.7, 0.5, 2.2]) { S.box('R', 0.9, 0.05, 0.14, '#ffe2ae', M4(cx, h - 0.19, zz), 'glow'); }
   // markiza z szyldem nad okienkiem, tablica i szyld od strony boku
   awning(S, x0 + 0.02, 2.5, w0 - 0.1, w1 + 0.1, 0.85, 0.3, [S.P.stripe, WHITE]);
   S.cham('D', 0.07, 0.34, 2.0, coffee ? '#17646a' : '#c93a2c', M4(x0 - 0.86, 2.42, (w0 + w1) / 2), 0.03); for (const s of [-1, 1]) S.decal(coffee ? 'coffee' : 'burger', 1.75, 0.337, M4(x0 - 0.86 + s * 0.038, 2.42, (w0 + w1) / 2, 0, s * H2));
-  const bok = (n, w, u, y) => S.mural(n, w, u, y, z0 + 0.17, z1 - 0.17, 'x+', x1 - 0.02); bok(coffee ? 'wDoks' : 'wFala', 3.1, 1.05, 1.32); bok(coffee ? 'tRoz' : 'tRaz', 1.35, -1.75, 0.95);
+  const bok = (n, w, u, y) => S.mural(n, w, u, y, z0 + 0.17, z1 - 0.17, 'x+', x1 - 0.02); bok('lata', 2.0, -1.4, 1.5); bok(coffee ? 'wSmok' : 'wFala', 3.7, 0.75, 1.2); bok(coffee ? 'tRoz' : 'tRaz', 1.6, -1.75, 0.95);
   streaks(S, z0 + 0.4, z1 - 0.4, h - 0.16, 'x+', x1 - 0.008, rand, 5);
 }
 function burger(S, k, x, y, z, r) {                                          // burger: bułka, sałata, mięso, ser, bułka z sezamem
@@ -347,7 +348,7 @@ function bridge(S, rand) {
       x = w1 + 0.02;
     }
     for (const xx of [x0 + 0.1, x1 - 0.1]) S.cham('H', 0.2, h + 0.1, 0.2, FRAME, M4(xx, y + h / 2, sz * (W / 2 - 0.1)), 0.035);
-    S.mural(sz > 0 ? 'eKorona' : 'eKotwica', 1.3, 0, y + 1.42, -0.98, 0.98, face, at); for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
+    S.mural(sz > 0 ? 'eKorona' : 'eKotwica', 1.3, 0, y + 1.42, -0.98, 0.98, face, at); if (sz > 0) S.mural('tRaz', 1.3, 0, y + 1.4, -0.98, 0.98, face, at, 0.36, null, true); for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
     S.mural(sz > 0 ? 'tZef' : 'tMiko', 1.35, 0, y + 0.54, sz * -1.95 - 0.97, sz * -1.95 + 0.97, face, at);
     streaks(S, x0 + 0.4, x1 - 0.4, y + h - 0.16, face, sz * (W / 2 - 0.008), rand, 7);
     // kable z żarówkami pod mostem i nad tarasem
@@ -356,7 +357,7 @@ function bridge(S, rand) {
   slab(S, x0, z0 + 0.14, x1, z1 - 0.14, y + f, 0.08, '#b98a58', 9, 'H'); S.box('H', x1 - x0, 0.14, W - 0.3, '#98a0b4', M4(0, y - 0.06, 0)); S.box('H', x1 - x0 - 0.1, 0.08, W - 0.12, shade(c, 0.95), M4(0, y + h - 0.05, 0));
   for (let i = -3; i <= 3; i++) S.box('D', 0.1, 0.1, W - 0.3, FRAME, M4(i * 1.2, y - 0.16, 0));
   for (const xx of [-2.2, 2.2]) { S.box('R', 0.14, 0.04, 1.2, '#ffe2ae', M4(xx, y + h - 0.17, 0), 'glow'); S.box('R', 0.5, 0.04, 0.16, '#ffe9c2', M4(xx, y - 0.23, 0), 'glow'); }
-  for (const [n, xx, zz, ry, w] of [['tRaz', 0, z1 - 0.1, PI, 1.3], ['pap2', 0.35, z0 + 0.1, 0, 0.42], ['pap4', -0.4, z0 + 0.1, 0, 0.4]]) S.decal(n, w, w * CELLS[n][4], M4(xx, y + 1.4, zz, 0, ry, 0.05));
+  for (const [n, xx, zz, ry, w] of [['pap2', 0.35, z0 + 0.1, 0, 0.42], ['pap4', -0.4, z0 + 0.1, 0, 0.4]]) S.decal(n, w, w * CELLS[n][4], M4(xx, y + 1.4, zz, 0, ry, 0.05));
   ivy(S, -3.2, y + h, 1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: 1 }); ivy(S, 3.2, y + h, -1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: -1 });
 }
 function stairs(S) {
@@ -455,19 +456,19 @@ function cable(S, pts, r = 0.032, c = '#3a3d47') { const cu = new THREE.CatmullR
 function side(s, rand) {
   const S = new Side(s), P = S.P, byId = Object.fromEntries(CONT.map((c) => [c.id, c])), mid = (c) => [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2];
   // zasłona przed spawnem: dwa kontenery
-  { const [x, z] = mid(byId.tarcza); const A = s > 0; container(S, 'H', x, 0, z, 0, P.main, { art: [[A ? 'wFala' : 'wRush', 4.0, 0.35, 1.28, 1], [A ? 'tZef' : 'tRoz', 1.25, -2.1, 0.9, 1], [A ? 'wDoks' : 'wSmok', 4.1, -0.2, 1.28, -1]] }); container(S, 'H', x, CH, z, PI, P.alt, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], [A ? 'tLex' : 'tRaz', 1.5, 1.5, 1.2, -1]] }); for (const f of [1, -1]) { streaks(S, -2.6, 2.6, CH - 0.16, f > 0 ? 'z+' : 'z-', z + f * (CW / 2 - 0.028), rand, 6); }
+  { const [x, z] = mid(byId.tarcza); const A = s > 0; container(S, 'H', x, 0, z, 0, P.main, { art: [[A ? 'wFala' : 'wRush', 4.5, 0.45, 1.2, 1], [A ? 'tZef' : 'tLex', 1.5, -1.9, 0.85, 1], ['lata', 2.3, A ? 1.5 : -1.5, 1.45, -1], [A ? 'wRush' : 'wFala', 4.4, A ? -0.35 : 0.3, 1.2, -1], [A ? 'tMiko' : 'tNox', 1.3, A ? 2.05 : -2.0, 0.75, -1]] }); container(S, 'H', x, CH, z, PI, P.alt, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], [A ? 'tLex' : 'tRaz', 1.5, 1.5, 1.2, -1]] }); for (const f of [1, -1]) { streaks(S, -2.6, 2.6, CH - 0.16, f > 0 ? 'z+' : 'z-', z + f * (CW / 2 - 0.028), rand, 6); }
     ivy(S, -2.5, CH * 2, -17.95, rand, { n: 8, sx: 0.45, sz: 0.2, hang: 6, dz: 1 }); ivy(S, 2.7, 0.05, -17.6, rand, { n: 6, sx: 0.35, sz: 0.15, size: 0.18 }); }
   // ściana placu: jasny kontener z rysunkami i kartkami
-  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080', art: [[s > 0 ? 'wSmok' : 'wDoks', 4.0, 0.55, 1.3, -1], ['tMiko', 1.3, -1.95, 1.5, -1], [s > 0 ? 'wKran' : 'wFala', 3.3, -0.9, 1.3, 1], ['eGwiazda', 1.35, 1.75, 1.35, 1]] }); S.decal('pap2', 0.42, 0.55, M4(x - 2.35, 0.72, -17.815, 0, 0, -0.08));
+  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080', art: [[s > 0 ? 'wSmok' : 'wFala', 4.4, 0.6, 1.2, -1], ['tMiko', 1.5, -1.8, 1.65, -1], ['lata', 2.2, 1.6, 1.5, 1], [s > 0 ? 'wKran' : 'wDoks', 4.0, -0.75, 1.18, 1], ['eGwiazda', 1.2, 1.75, 1.35, 1]] }); S.decal('pap2', 0.42, 0.55, M4(x - 2.35, 0.72, -17.815, 0, 0, -0.08));
     pallet(S, 'D', 1.25, 1.1, M4(x + 2.0, 0.6, -20.62, H2 - 0.2)); ivy(S, x - 2.5, CH, -18.0, rand, { n: 8, sx: 0.5, sz: 0.25, hang: 5, dz: 1 }); streaks(S, x - 2.6, x + 2.6, CH - 0.16, 'z+', -17.828, rand, 5);
     for (const [dx, dz, c] of [[-1.2, 0.3, 0], [-0.6, -0.4, 1]]) barrel(S, x + dx, z + dz, c ? BLUE : WHITE, 'D', 1.05, 0.4, CH); woodCrate(S, 'D', x + 1.2, CH, z, 1.3, 0.9, 1.1, rand); }
   // między środkiem a labiryntem
-  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { code: 1, art: [['cold', 2.4, 0, 1.45, 1], [s > 0 ? 'wRush' : 'wKran', 3.7, -0.3, 1.25, -1], [s > 0 ? 'tRoz' : 'tLex', 1.2, 2.05, 0.85, -1]] }); streaks(S, byId.srodek.z0 + 0.4, byId.srodek.z1 - 0.4, CH - 0.16, 'x-', byId.srodek.x0 + 0.028, rand, 6);
+  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { code: 1, art: [['cold', 2.4, 0, 1.45, 1], [s > 0 ? 'wDoks' : 'wKran', 4.3, -0.4, 1.2, -1], [s > 0 ? 'tRoz' : 'tLex', 1.2, 2.05, 0.85, -1]] }); streaks(S, byId.srodek.z0 + 0.4, byId.srodek.z1 - 0.4, CH - 0.16, 'x-', byId.srodek.x0 + 0.028, rand, 6);
     acUnit(S, 'D', x, CH, z - 1.6, 1.3, 0.85, 1.0, H2); ivy(S, x - 1.1, CH, z + 2.4, rand, { n: 9, sx: 0.3, sz: 0.6, hang: 6, dx: -1 }); }
   // tunel na wylot i kontener na nim
-  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { open: true, art: [[s > 0 ? 'wDoks' : 'wFala', 2.9, 0, 1.25, 1], [s > 0 ? 'wKran' : 'wSmok', 2.9, 0, 1.25, -1]] }); container(S, 'H', x, CH, z, -H2, P.main, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], ['eKotwica', 1.7, 1.2, 1.3, -1], [s > 0 ? 'tMiko' : 'tNox', 1.8, -1.0, 1.25, -1]] });
+  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { open: true, art: [[s > 0 ? 'wFala' : 'wSmok', 3.6, 0.2, 1.15, 1], [s > 0 ? 'wRush' : 'wKran', 3.7, -0.1, 1.15, -1], ['tNox', 1.9, 1.3, 1.35, -1, true], ['ePiorun', 1.3, -1.1, 1.3, -1, true], ['wRush', 3.2, 0.6, 1.25, 1, true], ['tRaz', 1.6, -1.8, 1.15, 1, true]] }); container(S, 'H', x, CH, z, -H2, P.main, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], ['eKotwica', 1.7, 1.2, 1.3, -1], [s > 0 ? 'tMiko' : 'tNox', 1.8, -1.0, 1.25, -1]] });
     slab(S, c.x0 + 0.12, c.z0 + 0.02, c.x1 - 0.12, c.z1 - 0.02, 0.1, 0.09, '#b98a58', 12, 'H'); S.box('R', CW - 0.3, 0.02, CL - 0.3, shade(P.alt, 1.5), M4(x, CH - 0.15, z)); for (const dz of [-1.8, 0, 1.8]) S.box('R', 0.9, 0.05, 0.12, '#ffe2ae', M4(x, CH - 0.18, z + dz), 'glow');
-    for (const [n, w, dz, y, q] of [['tNox', 1.9, -1.3, 1.35, 1], ['ePiorun', 1.3, 1.1, 1.3, 1], ['wRush', 2.6, 0.7, 1.3, -1], ['tRaz', 1.5, -1.7, 1.2, -1], ['pap1', 0.42, 2.35, 1.4, -1]]) S.decal(n, w, w * CELLS[n][4], M4(q > 0 ? c.x0 + 0.1 : c.x1 - 0.1, y, z + dz, 0, q * H2));
+    for (const [n, w, dz, y, q] of [['pap1', 0.42, 2.35, 1.4, -1]]) S.decal(n, w, w * CELLS[n][4], M4(q > 0 ? c.x0 + 0.1 : c.x1 - 0.1, y, z + dz, 0, q * H2));
     ivy(S, c.x1 - 0.2, CH * 2, c.z0 + 0.8, rand, { n: 9, sx: 0.25, sz: 0.7, hang: 7, dx: 1 }); ivy(S, c.x0 + 0.1, 0.05, c.z1 + 0.15, rand, { n: 5, sx: 0.2, sz: 0.15, size: 0.16 }); }
   bar(S, rand); stairs(S); truck(S, rand); hoop(S);
   acUnit(S, 'H', AC.x, CH, AC.z, AC.w, AC.h, AC.d);
@@ -564,7 +565,7 @@ function street(S, rand) {                                                   // 
 // zaplecze za spawnem: rzędy kontenerów, hala i żuraw wieżowy (dla obu stron podobne, inne kolory)
 function backyard(S, rand) {
   const cols = [ORANGE, BLUE, CREAM, GREY, TEAL, RED, NAVY, '#8f97a8', '#d9a441'], hs = [2, 3, 2, 3, 2];
-  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; const q = f ? 1 : -1, v = (i * 3 + l * 5 + (S.s > 0 ? 0 : 2)) % 7, art = v === 0 ? [[c === CREAM ? 'wKran' : 'cargo', c === CREAM ? 4 : 2.8, 0, 1.35, q]] : v < 4 ? [[WRZUTY[(i * 2 + l + (S.s > 0 ? 0 : 3)) % 5], 4.1, (rand() - 0.5) * 0.8, 1.28, q]] : v === 4 ? [[pick(rand, ZNAKI), 1.8, -1.1, 1.3, q], [pick(rand, TAGI), 1.9, 1.1, 1.25, q]] : v === 5 ? [[pick(rand, TAGI), 2.0, (rand() - 0.5) * 2, 1.2, q]] : []; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { art, only: q, detail: i === 0 || i === 4 }); }
+  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; const q = f ? 1 : -1, v = (i * 3 + l * 5 + (S.s > 0 ? 0 : 2)) % 7, art = v === 0 ? [[c === CREAM ? 'wKran' : 'cargo', c === CREAM ? 4 : 2.8, 0, 1.35, q]] : v < 4 ? [[WRZUTY[(i * 2 + l + (S.s > 0 ? 0 : 3)) % 5], 4.4, (rand() - 0.5) * 0.8, 1.2, q], [pick(rand, TAGI), 1.5, (rand() < 0.5 ? -1 : 1) * 1.9, 0.75 + rand() * 0.9, q]] : v === 4 ? [[pick(rand, ZNAKI), 1.8, -1.1, 1.3, q], [pick(rand, TAGI), 1.9, 1.1, 1.25, q]] : v === 5 ? [[pick(rand, TAGI), 2.0, (rand() - 0.5) * 2, 1.2, q]] : []; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { art, only: q, detail: i === 0 || i === 4 }); }
   for (const [x, z, sc] of [[-6.1, -27.42, 0], [7.4, -27.42, 0]]) ivy(S, x, CH * (x < 0 ? 3 : 3), z, rand, { n: 8, sx: 0.6, sz: 0.15, hang: 7, dz: 1 }), void sc;
   for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { const n = 1 + Math.floor(rand() * 4) + (j > 0 ? 1 : 0); for (let l = 0; l < n; l++) if (j === 0 || l >= n - 2) container(S, 'D', -18 + i * 6.5 + (j % 2) * 2, l * CH, -34.5 - j * 3.4, 0, pick(rand, cols), { far: true }); }
   // hala z wielkimi płytami i bramą

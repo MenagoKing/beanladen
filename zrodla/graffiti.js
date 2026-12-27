@@ -1,8 +1,11 @@
 // Graffiti i szablonowe napisy „cargo” rysowane w kodzie (canvas 2D) – bez fontów i obrazków z zewnątrz, więc wyglądają wszędzie tak samo.
 //  • szablon()  – napis z blaszanego szablonu jak na kontenerach: proste litery ze ściętymi rogami i przerwami na mostki,
-//  • wrzuta()   – bąbelkowy „throw-up”: poświata, blok 3D, kontur, wypełnienie, połysk i zacieki,
-//  • tag()      – podpis markerem ze ściętą końcówką: pochylone litery, podkreślenie, korona, strzałka,
-//  • emblemat() – korona, kotwica, piorun, gwiazda i puszka sprayu w tym samym stylu co wrzuty.
+//  • wrzuta()   – uliczny „throw-up”: szybkie wypełnienie jednym kolorem z prześwitami, kontur z ręki, zacieki,
+//  • tag()      – podpis sprayem albo szerokim markerem,
+//  • znak()     – korona, kotwica, piorun i gwiazda machnięte sprayem,
+//  • zamalowane() – łata farby z wałka po starym graffiti,
+//  • puszka()   – drukowany plakat z puszką sprayu.
+// Kształty powstają jako maski, a potem przechodzą przez spray(): drżenie ręki, miękka ziarnista krawędź, mgiełka i kropki farby, nierówne krycie, starcia.
 // Każda funkcja maluje w prostokącie 0..w × 0..h podanego kontekstu.
 const PI = Math.PI;
 const los = (s) => () => { s = (s * 16807) % 2147483647; return (s & 0xfffffff) / 0x10000000; };
@@ -76,77 +79,94 @@ function sciezka(g, kreski, f) {
     for (let i = 0; i + 1 < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[i], d = p[i + 1], e = p[Math.min(p.length - 1, i + 2)]; g.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, ...d); }
   }
 }
-const okragle = (g) => { g.lineCap = g.lineJoin = 'round'; };
-function mgla(x, cx, cy, rx, ry, col, r, n = 26) {                            // miękki obłok sprayu i kropki dookoła
-  x.save(); x.fillStyle = col; for (let i = 0; i < n; i++) { const a = r() * PI * 2, q = 0.55 + r() * 0.45, R = Math.min(rx, ry) * (0.25 + r() * 0.3); const g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); x.save(); x.translate(cx + Math.cos(a) * rx * q * 0.8, cy + Math.sin(a) * ry * q * 0.7); x.fillStyle = g; x.fillRect(-R, -R, R * 2, R * 2); x.restore(); }
-  x.restore();
-}
-function zaciek(x, a, b, l, w, col) { x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + l); x.stroke(); x.fillStyle = col; x.beginPath(); x.ellipse(a, b + l, w * 0.72, w * 0.95, 0, 0, PI * 2); x.fill(); }
-
-// wspólne warstwy: maluj(g, grubość dodatkowa) rysuje kształt powiększony o podaną liczbę pikseli z każdej strony
-function warstwy(x, w, h, ksztalty, o, r) {
-  const { halo = '#ffffff', kontur = '#1d1c2b', blok = '#1d1c2b', fill = ['#ffd23e', '#ff7a3a'], ol = 6, out = 7, gl = [9, 12] } = o;
-  okragle(x);
-  for (const [dx, dy] of [[0, 0], [gl[0] / 2, gl[1] / 2], gl]) { x.save(); x.translate(dx, dy); x.strokeStyle = x.fillStyle = halo; for (const k of ksztalty) k.maluj(x, ol + out); x.restore(); }
-  const n = Math.ceil(Math.max(...gl.map(Math.abs)) / 2); for (let i = n; i >= 0; i--) { x.save(); x.translate((gl[0] * i) / n, (gl[1] * i) / n); x.strokeStyle = x.fillStyle = blok; for (const k of ksztalty) k.maluj(x, ol); x.restore(); }
-  for (const k of ksztalty) {
-    x.strokeStyle = x.fillStyle = kontur; k.maluj(x, ol);
-    const c = plotno(w, h), g = c.getContext('2d'); okragle(g); g.strokeStyle = g.fillStyle = '#fff'; k.maluj(g, 0);
-    g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, h * 0.12, 0, h * 0.86); fill.forEach((q, i) => gr.addColorStop(i / Math.max(1, fill.length - 1), q)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    if (o.wzor) { g.fillStyle = o.wzor; for (let i = 0; i < 26; i++) { const q = r(); g.beginPath(); g.arc(r() * w, h * (0.45 + q * 0.5), (0.012 + q * 0.03) * h, 0, PI * 2); g.fill(); } }
-    k.polysk(g); x.drawImage(c, 0, 0);
-  }
-}
-// ---------------- wrzuta ----------------
-export function wrzuta(x, w, h, slowo, o = {}) {
-  const r = los(o.seed || 7), n = slowo.length, H = h * 0.56, gruby = H * 0.35, lw = Math.min((w * 0.84) / (n * 0.86 + 0.14), H * 1.15), X0 = w / 2 - (lw * (n * 0.86 + 0.14)) / 2, Y0 = h * 0.17, gl = [w * 0.014, h * 0.05];
-  if (o.mgla) mgla(x, w / 2, h / 2, w * 0.46, h * 0.44, o.mgla, r);
-  const L = [...slowo].map((ch, i) => {
-    const kat = (i % 2 ? 1 : -1) * (0.05 + r() * 0.07), sk = 1 + (r() - 0.5) * 0.12, dy = (i % 2 ? 0.05 : -0.03) * H, cx = X0 + lw * (0.5 + i * 0.86), cy = Y0 + H / 2 + dy, iw = lw - gruby * 0.86, ih = H * sk - gruby * 0.7, c = Math.cos(kat), s = Math.sin(kat);
-    const f = ([a, b]) => { const u = (a - 0.5) * iw * (1 + (b - 0.5) * 0.12), v = (b - 0.5) * ih; return [cx + u * c - v * s, cy + u * s + v * c]; };
-    const gr = ch === 'S' ? gruby * 0.8 : gruby;                               // S cieńsze, żeby nie zlewało się w ósemkę
-    return { cx, dno: cy + ih / 2 + gruby / 2, maluj: (g, e) => { g.lineWidth = gr + e * 2; sciezka(g, S[ch], f); g.stroke(); },
-      polysk: (g) => { g.save(); g.translate(-gruby * 0.2, -gruby * 0.22); g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = gruby * 0.11; g.setLineDash([gruby * 0.9, gruby * 0.34, gruby * 0.12, gruby * 9]); sciezka(g, S[ch], f); g.stroke(); g.restore(); } };
-  });
-  warstwy(x, w, h, L, { ...o, gl, ol: h * 0.02, out: h * 0.022 }, r);
-  const f1 = (o.fill || ['#ffd23e', '#ff7a3a']).at(-1); for (const l of L) if (r() < 0.75) { const a = l.cx + (r() - 0.5) * lw * 0.5, q = h * (0.05 + r() * 0.11); zaciek(x, a, l.dno - h * 0.04, q, h * 0.026, o.kontur || '#1d1c2b'); zaciek(x, a, l.dno - h * 0.06, q, h * 0.013, f1); }
-  gwiazdka(x, w * 0.075, h * 0.24, h * 0.075, o.halo || '#fff'); gwiazdka(x, w * 0.925, h * 0.2, h * 0.05, o.halo || '#fff'); gwiazdka(x, w * 0.9, h * 0.86, h * 0.045, o.halo || '#fff');
-}
+const maska = (w, h) => { const c = plotno(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#fff'; return g; };
 export function gwiazdka(x, a, b, r, col) { x.fillStyle = col; x.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.26 : r, t = (i * PI) / 4 - PI / 2; x[i ? 'lineTo' : 'moveTo'](a + Math.cos(t) * q, b + Math.sin(t) * q); } x.fill(); }
+
+// ---------------- spray: maska → farba na blasze ----------------
+const N = 64, SZUM = (() => { const r = los(4711), a = new Float32Array(N * N); for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
+function szum(x, y) { let i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); i &= 63; j &= 63; const k = (i + 1) & 63, l = (j + 1) & 63, a = SZUM[j * N + i], b = SZUM[j * N + k], c = SZUM[l * N + i], d = SZUM[l * N + k]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function rozmyj(a, w, h, r) {                                                 // rozmycie pudełkowe w obu osiach (suma krocząca)
+  const t = new Float32Array(a.length), o = new Float32Array(a.length), k = 1 / (2 * r + 1);
+  for (let y = 0; y < h; y++) { let s = 0; const q = y * w; for (let x = -r; x <= r; x++) s += a[q + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[q + x] = s * k; s += a[q + Math.min(w - 1, x + r + 1)] - a[q + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { o[y * w + x] = s * k; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+  return o;
+}
+const schodek = (a, b, v) => { const t = v <= a ? 0 : v >= b ? 1 : (v - a) / (b - a); return t * t * (3 - 2 * t); };
+// o: drzenie (px), miek (px krawędzi), mgla (px zasięgu), gestosc mgły, pasy (gęstość machnięć wypełnienia, 0 = pełne krycie), kat pasów, luki (0..1), alfa, starte (0..1), seed
+function spray(x, g, col, o = {}) {
+  const c = g.canvas, w = c.width, h = c.height, src = g.getImageData(0, 0, w, h).data, { drzenie = 2.5, miek = 2, mgla = 12, gestosc = 0.5, pasy = 0, kat = 1.1, luki = 0.5, alfa = 0.93, starte = 0.25, seed = 1 } = o, S1 = seed * 7.31, S2 = seed * 3.77;
+  const A = new Float32Array(w * h), fr = 1 / 46;
+  const gw = (w >> 2) + 1, DX = new Float32Array(gw * ((h >> 2) + 1)), DY = new Float32Array(DX.length);   // drżenie ręki liczone co 4 px – taniej, a różnicy nie widać
+  for (let y = 0, i = 0; y <= h >> 2; y++) for (let q = 0; q < gw; q++, i++) { const a = q * 4 * fr, b = y * 4 * fr; DX[i] = (szum(a + S1, b + S2) - 0.5) * 2 * drzenie + (szum(a * 3 + S2, b * 3) - 0.5) * drzenie * 0.7; DY[i] = (szum(a + S2 + 9, b + S1 + 5) - 0.5) * 2 * drzenie; }
+  for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const e = (y >> 2) * gw + (q >> 2), i = Math.round(q + DX[e]), j = Math.round(y + DY[e]); if (i >= 0 && j >= 0 && i < w && j < h) A[y * w + q] = src[(j * w + i) * 4 + 3] / 255; }
+  const B = rozmyj(A, w, h, Math.max(1, Math.round(miek))), M = rozmyj(rozmyj(A, w, h, mgla), w, h, Math.round(mgla * 0.6)), out = new ImageData(w, h), d = out.data, r = los(seed * 131 + 7), n = parseInt(col.slice(1), 16), R = n >> 16, Gg = (n >> 8) & 255, Bb = n & 255, ck = Math.cos(kat), sk = Math.sin(kat);
+  for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) {
+    const i = y * w + q, b = B[i], z = r(); let a = b <= 0 ? 0 : schodek(0.3, 0.68, b + (z - 0.5) * 1.5 * b * (1 - b) * 2);
+    if (a > 0) {
+      if (pasy) {                                                             // szybkie machanie tam i z powrotem: między pasami prześwituje blacha
+        const e = q * ck + y * sk, f = -q * sk + y * ck, t = e / pasy + (szum(f / 130 + S1, e / 150) - 0.5) * 1.5 + (szum(e / 34 + S2, 3) - 0.5) * 0.9, p = Math.abs((t - Math.floor(t)) * 2 - 1), dziury = luki * schodek(0.36, 0.78, szum(q / 85 + S2, y / 60 + S1)) * 1.7;
+        a *= 1 - schodek(1 - dziury * 0.7, 1.12 - dziury * 0.3, p + (z - 0.5) * 0.4) * 0.82;
+      }
+      a *= 0.86 + szum(q / 9 + S2, y / 14) * 0.2;                             // nierówne krycie
+      const luska = szum(q / 5 + S1, y / 7 + S2) * 0.6 + szum(q / 23, y / 40 + S1) * 0.55; if (starte) a *= 1 - schodek(1.02 - starte * 0.42, 1.08 - starte * 0.36, luska) * 0.95;   // odpryski
+    }
+    const m = M[i] * (1 - b); let ex = m * 0.2 * gestosc; if (r() < m * 0.2 * gestosc) ex = 0.35 + r() * 0.5;   // mgiełka i kropki
+    a = Math.min(1, Math.max(a, ex)) * alfa; if (a <= 0.004) continue;
+    const t = 0.93 + szum(q / 30 + S1, y / 26 + S2) * 0.14, k = i * 4; d[k] = Math.min(255, R * t); d[k + 1] = Math.min(255, Gg * t); d[k + 2] = Math.min(255, Bb * t); d[k + 3] = a * 255;
+  }
+  const t = plotno(w, h); t.getContext('2d').putImageData(out, 0, 0); x.drawImage(t, 0, 0);
+}
+const zaciek = (g, a, b, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b + l); g.stroke(); g.beginPath(); g.ellipse(a, b + l, w * 0.75, w * 1.15, 0, 0, PI * 2); g.fill(); };
+
+// ---------------- wrzuta: { fill, kontur, pasy, luki, cien, blik } ; fill = null → sam kontur ----------------
+export function wrzuta(x, w, h, slowo, o = {}) {
+  const r = los(o.seed || 7), n = slowo.length, H = h * 0.63, gruby = H * 0.33, zak = 0.8, lw = Math.min((w * 0.86) / (n * zak + 1 - zak), H * 1.05), X0 = w / 2 - (lw * (n * zak + 1 - zak)) / 2, ol = h * 0.017;
+  const L = [...slowo].map((ch, i) => {                                      // litery różnej wielkości, każda inaczej przechylona, zachodzą na siebie
+    const kat = (i % 2 ? 1 : -1) * (0.05 + r() * 0.1) - 0.02, sk = (i === 0 ? 1.12 : 0.92 + r() * 0.2), cx = X0 + lw * (0.5 + i * zak), cy = h * 0.47 + (i % 2 ? 0.05 : -0.03) * H + (r() - 0.5) * H * 0.07, gr = ch === 'S' ? gruby * 0.8 : gruby * (0.94 + r() * 0.12), iw = lw * 1.02 - gr * 0.8, ih = H * sk - gr, c = Math.cos(kat), s = Math.sin(kat);
+    const f = ([a, b]) => { const u = (a - 0.5) * iw * (1 + (b - 0.5) * 0.18) - (b - 0.5) * ih * 0.08, v = (b - 0.5) * ih; return [cx + u * c - v * s, cy + u * s + v * c]; };
+    return { cx, cy, gr, dno: cy + (ih + gr) / 2, gora: cy - (ih + gr) / 2, rysuj: (g, e) => { g.lineWidth = gr + e * 2; sciezka(g, S[ch], f); g.stroke(); } };
+  });
+  const seed = o.seed || 7;
+  if (o.cien) { const g = maska(w, h); g.translate(h * 0.03, h * 0.035); for (const l of L) l.rysuj(g, ol * 0.6); spray(x, g, o.cien, { seed: seed + 3, drzenie: 3, alfa: 0.8, mgla: 14, starte: 0.3 }); }
+  if (o.fill) { const g = maska(w, h); g.translate(h * 0.006, -h * 0.004); for (const l of L) l.rysuj(g, -ol * 0.1); spray(x, g, o.fill, { seed, drzenie: 4, miek: 4, mgla: 16, gestosc: 0.7, pasy: o.pasy || h * 0.085, luki: o.luki ?? 0.5, kat: o.kat ?? 1.05, alfa: 0.94, starte: o.starte ?? 0.3 }); }
+  // kontur: każda następna litera zasłania linie poprzedniej
+  const k = maska(w, h); for (const l of L) { k.globalCompositeOperation = 'destination-out'; l.rysuj(k, 0); const p = maska(w, h); l.rysuj(p, ol); p.globalCompositeOperation = 'destination-out'; l.rysuj(p, -ol); k.globalCompositeOperation = 'source-over'; k.drawImage(p.canvas, 0, 0); }
+  for (const l of L) for (let i = 0; i < 2; i++) if (r() < 0.62) zaciek(k, l.cx + (r() - 0.5) * lw * 0.62, l.dno - h * 0.02, h * (0.04 + r() * r() * 0.2), h * (0.006 + r() * 0.005));
+  spray(x, k, o.kontur || '#17181f', { seed: seed + 1, drzenie: 3.2, miek: 2, mgla: 11, gestosc: 0.8, alfa: 0.96, starte: (o.starte ?? 0.3) * 0.8 });
+  if (o.blik) { const b = maska(w, h); for (const l of L) { b.lineWidth = h * 0.02; b.beginPath(); b.arc(l.cx - l.gr * 0.2, l.gora + l.gr * 0.95, l.gr * 0.55, PI * (1.05 + r() * 0.1), PI * (1.4 + r() * 0.12)); b.stroke(); } spray(x, b, o.blik, { seed: seed + 2, mgla: 6, gestosc: 0.5, alfa: 0.9 }); }
+}
 
 // ---------------- tag ----------------
 export function tag(x, w, h, slowo, col, o = {}) {
-  const r = los(o.seed || 3), n = slowo.length, nib = h * 0.045, kr = 9, H = h * 0.43, lw = (w * 0.66) / n, X0 = w * 0.13, Y0 = h * 0.29; x.save(); x.strokeStyle = col; okragle(x); x.lineWidth = h * 0.017;
-  const pisz = (kreski, f) => { for (let k = -kr; k <= kr; k++) { const q = (k / kr) * nib; sciezka(x, kreski, (p) => { const [a, b] = f(p); return [a + q * 0.8, b - q * 0.55]; }); x.stroke(); } };
-  [...slowo].forEach((ch, i) => { const sk = i === 0 ? 1.28 : i === n - 1 ? 1.14 : 0.92 + r() * 0.14, dy = (r() - 0.5) * H * 0.14 + (n / 2 - i) * H * 0.045; pisz(S[ch], ([a, b]) => [X0 + i * lw + a * lw * 0.96 + (1 - b) * H * 0.26, Y0 + dy + H * (1 - sk) * 0.6 + b * H * sk]); });
-  // zamaszyste podkreślenie ze strzałką
-  pisz([['c', [0.88, 0.8], [0.5, 0.79], [0.14, 0.86], [0.3, 0.92], [0.6, 0.88], [0.94, 0.87]], [[0.885, 0.81], [0.95, 0.868], [0.88, 0.93]]], ([a, b]) => [a * w, b * h]);
-  if (o.korona) pisz([[[0, 1], [-0.06, 0.1], [0.28, 0.62], [0.5, 0], [0.72, 0.62], [1.06, 0.1], [1, 1], [0, 1]]], ([a, b]) => [w * 0.6 + a * w * 0.12 + (1 - b) * 5, h * 0.05 + b * h * 0.1]);
-  if (o.gwiazdy) for (const [a, b] of [[0.93, 0.2], [0.97, 0.42]]) gwiazdka(x, a * w, b * h, h * 0.065, col);
-  for (let i = 0; i < 4; i++) { const a = w * (0.2 + r() * 0.6); zaciek(x, a, h * 0.62, h * (0.08 + r() * 0.22), h * 0.012, col); }
-  x.fillStyle = col; for (let i = 0; i < 46; i++) { x.globalAlpha = 0.25 + r() * 0.5; x.beginPath(); x.arc(w * (0.06 + r() * 0.88), h * (0.1 + r() * 0.8), 0.6 + r() * h * 0.008, 0, PI * 2); x.fill(); } x.restore();
+  const r = los(o.seed || 3), n = slowo.length, g = maska(w, h), nib = o.marker ? h * 0.034 : 0, kr = 6, H = h * 0.42, lw = (w * 0.68) / n, X0 = w * 0.12, Y0 = h * 0.28; g.lineWidth = o.marker ? h * 0.018 : h * 0.042;
+  const pisz = (kreski, f) => { for (let k = -kr; k <= kr; k++) { const q = (k / kr) * nib; sciezka(g, kreski, (p) => { const [a, b] = f(p); return [a + q * 0.8, b - q * 0.55]; }); g.stroke(); if (!nib) break; } };
+  [...slowo].forEach((ch, i) => { const sk = i === 0 ? 1.34 : i === n - 1 ? 1.2 : 0.86 + r() * 0.2, dy = (r() - 0.5) * H * 0.2 + (n / 2 - i) * H * 0.07; pisz(S[ch], ([a, b]) => [X0 + i * lw + a * lw * 1.04 + (1 - b) * H * 0.28, Y0 + dy + H * (1 - sk) * 0.6 + b * H * sk]); });
+  pisz([['c', [0.9, 0.79], [0.46, 0.8], [0.12, 0.87], [0.34, 0.91], [0.64, 0.86], [0.95, 0.84]]], ([a, b]) => [a * w, b * h]);      // zamaszyste podkreślenie
+  if (o.korona) pisz([[[0, 1], [-0.08, 0.1], [0.28, 0.62], [0.5, -0.1], [0.72, 0.62], [1.08, 0.1], [1, 1], [0, 1]]], ([a, b]) => [w * 0.58 + a * w * 0.12 + (1 - b) * 5, h * 0.06 + b * h * 0.1]);
+  if (o.strzalka) pisz([[[0.88, 0.76], [0.955, 0.84], [0.87, 0.92]]], ([a, b]) => [a * w, b * h]);
+  for (let i = 0; i < 5; i++) if (r() < 0.8) zaciek(g, w * (0.18 + r() * 0.6), h * 0.64, h * (0.05 + r() * r() * 0.3), h * 0.009);
+  spray(x, g, col, { seed: o.seed || 3, drzenie: 2, miek: o.marker ? 1 : 2, mgla: o.marker ? 5 : 9, gestosc: o.marker ? 0.25 : 0.9, alfa: 0.94, starte: 0.3 });
 }
 
-// ---------------- emblematy ----------------
-const wielokat = (p, ox, oy, k, zaokr) => ({ dno: 0, maluj: (g, e) => { g.beginPath(); p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](ox + a * k, oy + b * k)); g.closePath(); g.lineWidth = zaokr + e * 2; g.fill(); g.stroke(); } });
-export function emblemat(x, w, h, rodzaj, o = {}) {
-  const r = los(o.seed || 11), s = Math.min(w, h), ox = w / 2, oy = h * 0.46, k = s * 0.36, gl = [s * 0.03, s * 0.045], kontur = o.kontur || '#1d1c2b', fill = o.fill || ['#ffe25a', '#ff9a2e']; let L;
-  if (o.mgla) mgla(x, ox, oy, w * 0.42, h * 0.42, o.mgla, r);
-  const kreska = (a, g, lw, col = 'rgba(255,255,255,.92)') => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); a.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](ox + u * k, oy + v * k)); g.stroke(); };
-  if (rodzaj === 'korona') {
-    const kr = wielokat([[-0.82, 0.62], [-1.0, -0.5], [-0.46, 0.02], [0, -0.86], [0.46, 0.02], [1.0, -0.5], [0.82, 0.62]], ox, oy, k, s * 0.04), kule = [[-1.0, -0.6], [0, -0.96], [1.0, -0.6]].map(([a, b]) => ({ maluj: (g, e) => { g.beginPath(); g.arc(ox + a * k, oy + b * k, s * 0.045 + e, 0, PI * 2); g.fill(); }, polysk: () => {} }));
-    kr.polysk = (g) => { kreska([[-0.74, 0.34], [0.74, 0.34]], g, s * 0.022, kontur); kreska([[-0.82, -0.12], [-0.72, 0.16]], g, s * 0.028); kreska([[-0.08, -0.5], [-0.26, -0.12]], g, s * 0.028); for (const a of [-0.42, 0, 0.42]) { g.fillStyle = a ? '#35c3d6' : '#ff4f7b'; g.beginPath(); g.arc(ox + a * k, oy + 0.1 * k + Math.abs(a) * 0.12 * k, s * 0.034, 0, PI * 2); g.fill(); } };
-    L = [kr, ...kule];
-  } else if (rodzaj === 'piorun') { const p = wielokat([[0.3, -1.05], [-0.62, 0.14], [-0.08, 0.14], [-0.34, 1.02], [0.64, -0.22], [0.1, -0.22]], ox, oy, k, s * 0.03); p.polysk = (g) => kreska([[0.12, -0.72], [-0.36, -0.08]], g, s * 0.03); L = [p]; }
-  else if (rodzaj === 'gwiazda') { const p = wielokat(Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? 0.44 : 1.02, t = (i * PI) / 5 - PI / 2 + 0.12; return [Math.cos(t) * q, Math.sin(t) * q]; }), ox, oy, k, s * 0.05); p.polysk = (g) => { kreska([[0.0, -0.66], [-0.22, -0.28], [-0.52, -0.24]], g, s * 0.03); }; L = [p]; }
-  else if (rodzaj === 'kotwica') {
-    const lw = s * 0.105, P = [[[0, -0.5], [0, 0.86]], [[-0.44, -0.3], [0.44, -0.3]], ['c', [-0.86, 0.18], [-0.72, 0.62], [0, 0.94], [0.72, 0.62], [0.86, 0.18]], [[-1.02, 0.42], [-0.86, 0.14], [-0.62, 0.36]], [[1.02, 0.42], [0.86, 0.14], [0.62, 0.36]], ['c', [0, -1.0], [0.22, -0.78], [0, -0.56], [-0.22, -0.78], [0, -1.0]]], f = ([a, b]) => [ox + a * k, oy + b * k];
-    L = [{ maluj: (g, e) => { g.lineWidth = lw + e * 2; sciezka(g, P, f); g.stroke(); }, polysk: (g) => { g.save(); g.translate(-lw * 0.2, -lw * 0.2); kreska([[0, -0.34], [0, 0.3]], g, lw * 0.18); kreska([[-0.78, 0.44], [-0.5, 0.7]], g, lw * 0.18); g.restore(); } }];
-  } else {                                                                     // puszka sprayu
-    const p = wielokat([[-0.42, -0.36], [-0.3, -0.52], [0.3, -0.52], [0.42, -0.36], [0.42, 0.98], [-0.42, 0.98]], ox, oy, k, s * 0.05), gora = wielokat([[-0.17, -0.84], [0.17, -0.84], [0.2, -0.58], [-0.2, -0.58]], ox, oy, k, s * 0.03);
-    p.polysk = (g) => { g.fillStyle = kontur; g.fillRect(ox - k, oy - 0.2 * k, k * 2, s * 0.02); g.fillRect(ox - k, oy + 0.72 * k, k * 2, s * 0.02); g.fillStyle = '#fff6df'; g.beginPath(); g.arc(ox, oy + 0.26 * k, 0.3 * k, 0, PI * 2); g.fill(); gwiazdka(g, ox, oy + 0.26 * k, 0.28 * k, '#ff4f7b'); kreska([[-0.32, -0.02], [-0.32, 0.56]], g, s * 0.025); }; gora.polysk = () => {};
-    mgla(x, ox + k * 0.78, oy - k * 0.78, k * 0.62, k * 0.4, o.chmura || 'rgba(255,79,123,.5)', r, 16); L = [gora, p];
-  }
-  warstwy(x, w, h, L, { ...o, fill, gl, ol: s * 0.024, out: s * 0.024 }, r);
-  if (rodzaj !== 'puszka') for (const a of [-0.5, 0.06, 0.44]) { const b = oy + k * (rodzaj === 'korona' ? 0.7 : rodzaj === 'kotwica' ? 0.84 - Math.abs(a) * 0.4 : 0.5); if (rodzaj === 'piorun' && a !== 0.06) continue; zaciek(x, ox + a * k, b, s * (0.07 + r() * 0.1), s * 0.03, kontur); zaciek(x, ox + a * k, b - s * 0.02, s * (0.05 + r() * 0.06), s * 0.014, fill.at(-1)); }
+// ---------------- znaki machnięte sprayem ----------------
+export function znak(x, w, h, rodzaj, o = {}) {
+  const s = Math.min(w, h), ox = w / 2, oy = h * 0.46, k = s * 0.36, f = ([a, b]) => [ox + a * k, oy + b * k], seed = o.seed || 11, r = los(seed), K = {
+    korona: [[[-0.8, 0.62], [-1.02, -0.56], [-0.44, 0.06], [0.02, -0.9], [0.46, 0.04], [1.04, -0.5], [0.84, 0.64], [-0.86, 0.6]], [[-0.72, 0.34], [0.8, 0.36]]],
+    piorun: [[[0.32, -1.05], [-0.62, 0.14], [-0.06, 0.12], [-0.36, 1.04], [0.66, -0.24], [0.1, -0.22], [0.34, -1.08]]],
+    gwiazda: [[[-0.62, 0.92], [0.02, -1.02], [0.6, 0.94], [-0.98, -0.28], [1.0, -0.32], [-0.68, 0.96]]],
+    kotwica: [[[0, -0.55], [0.02, 0.9]], [[-0.46, -0.3], [0.46, -0.34]], ['c', [-0.9, 0.16], [-0.72, 0.64], [0, 0.94], [0.74, 0.62], [0.9, 0.12]], [[-1.06, 0.42], [-0.9, 0.12], [-0.62, 0.36]], [[1.08, 0.38], [0.9, 0.08], [0.62, 0.34]], ['c', [0, -1.04], [0.24, -0.8], [0, -0.56], [-0.24, -0.8], [0.03, -1.05]]] }[rodzaj];
+  if (o.fill) { const g = maska(w, h); sciezka(g, [K[0]], f); g.fill(); spray(x, g, o.fill, { seed, drzenie: 5, miek: 5, mgla: 14, pasy: s * 0.1, luki: 0.6, kat: 0.9 }); }
+  const g = maska(w, h); g.lineWidth = s * (o.grub || 0.055); sciezka(g, K, f); g.stroke();
+  for (const a of [-0.6, 0.1, 0.5]) if (r() < 0.85) zaciek(g, ox + a * k, oy + k * (rodzaj === 'kotwica' ? 0.86 - a * a * 0.6 : 0.62), s * (0.05 + r() * 0.16), s * 0.012);
+  spray(x, g, o.kontur || '#17181f', { seed: seed + 1, drzenie: 3, miek: 2, mgla: 10, gestosc: 0.9, starte: 0.25 });
+}
+// łata po zamalowanym graffiti: prostokąt z wałka z postrzępionymi brzegami
+export function zamalowane(x, w, h, col, seed = 5) {
+  const r = los(seed), g = maska(w, h), n = 9; g.lineCap = 'butt'; g.lineWidth = (h * 0.84) / n * 1.25; for (let i = 0; i < n; i++) { const y = h * 0.08 + ((i + 0.5) * h * 0.84) / n; g.beginPath(); g.moveTo(w * (0.03 + r() * 0.08), y); g.lineTo(w * (0.97 - r() * 0.09), y + (r() - 0.5) * 6); g.stroke(); }
+  spray(x, g, col, { seed, drzenie: 2, miek: 2, mgla: 4, gestosc: 0.15, pasy: h * 0.13, luki: 0.22, kat: PI / 2, alfa: 0.8, starte: 0.35 });
+}
+// plakat: puszka sprayu (druk, więc równe krawędzie)
+export function puszka(x, w, h) {
+  const c = '#2b2a38', B = (a, b, d, e, q, col) => { x.fillStyle = col; x.beginPath(); x.roundRect ? x.roundRect(a * w, b * h, d * w, e * h, q) : x.rect(a * w, b * h, d * w, e * h); x.fill(); };
+  B(0.3, 0.26, 0.4, 0.68, 8, c); B(0.33, 0.29, 0.34, 0.62, 6, '#2fa6a8'); B(0.33, 0.44, 0.34, 0.3, 0, '#f6ecd4'); B(0.36, 0.16, 0.28, 0.12, 5, c); B(0.43, 0.06, 0.14, 0.11, 3, c); gwiazdka(x, w * 0.5, h * 0.59, w * 0.13, '#e0503c'); x.fillStyle = 'rgba(224,80,60,.75)'; const r = los(77); for (let i = 0; i < 40; i++) { const t = r(); x.beginPath(); x.arc(w * (0.6 + t * 0.34), h * (0.1 + (r() - 0.5) * t * 0.22), w * (0.006 + r() * 0.014), 0, PI * 2); x.fill(); }
 }
