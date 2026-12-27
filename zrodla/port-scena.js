@@ -217,7 +217,8 @@ function ivy(S, x, y, z, rand, { n = 7, sx = 0.5, sz = 0.3, hang = 0, dx = 0, dz
 const naBoisku = (x, z, m = 0.3) => x > COURT.x0 - m && x < COURT.x1 + m && z > COURT.z0 - m && z < COURT.z1 + m;
 function weeds(S, x, z, rand, n = 5) {
   const boisko = naBoisku(x, z);                                               // na boisku nic nie rośnie
-  if (!boisko) zTypem(TKANINA, () => { for (const q of [0.6, 0.4]) S.add('R', trawa(rand, Math.round(n * 2.6 * q), 0.12 + n * 0.035), pick(rand, LEAF), M4(x, 0, z)); });
+  const T = CONT.find((c) => c.open), podloga = (c) => x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35;   // ani przez podłogę tunelu i barów
+  if (!boisko) zTypem(TKANINA, () => { for (const q of [0.6, 0.4]) { const g = trawa(rand, Math.round(n * 2.6 * q), 0.12 + n * 0.035), c = pick(rand, LEAF); if (!podloga(T) && !podloga(BAR) && !podloga({ x0: -BAR.x1, x1: -BAR.x0, z0: BAR.z0, z1: BAR.z1 })) S.add('R', g, c, M4(x, 0, z)); } });
 }
 
 // ---------------- rekwizyty ----------------
