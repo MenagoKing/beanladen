@@ -6,6 +6,7 @@
 // Niebo, morze, światło, statki, mewy, ruch na ulicy i kołyszący się ładunek suwnicy: themePort w zrodla/klimaty.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { szablon, wrzuta, tag, emblemat, gwiazdka } from './graffiti.js';
 import { Kit, M4, V3, between, jitter, rng, mats } from './klimaty.js';
 import { HX, HZ, CW, CH, CL, WALL, CONT, BAR, BRIDGE, STAIRS, TRUCK, COURT, PROPS, AC, TABLE, STOOLS, LADDERS, MAP } from './port-data.js';
 
@@ -29,72 +30,59 @@ const PAL = {
   [-1]: { main: BLUE, alt: ORANGE, cab: '#3f86c9', court: '#3f6fb0', key: '#d9693c', stripe: '#2f9ab0', bar: TEAL },
 };
 
-// ---------------- atlas naklejek (napisy, plakaty, rysunki kredą, znaki) – jedna tekstura dla całej mapy ----------------
+// ---------------- atlas naklejek (graffiti, szyldy, plakaty, znaki) – jedna tekstura dla całej mapy ----------------
+// Napisów jest celowo mało: „CARGO” z szablonu na kilku kontenerach, szyldy barów i sklepów; resztę ścian zajmują wrzuty, tagi i emblematy (graffiti.js).
 const CELLS = {};
 let ATLAS = null;
 const F = (px, w = 900) => `${w} ${px}px Impact, "Arial Black", "Barlow Condensed", sans-serif`;
-function bean(x, cx, cy, r, body, eye = '#23272d') {                         // fasolka (postać z gry) na plakacie i emblemacie
-  x.save(); x.translate(cx, cy); x.rotate(0.25); x.fillStyle = body; x.beginPath(); x.ellipse(0, 0, r * 0.62, r, 0, 0, PI * 2); x.fill();
-  x.fillStyle = eye; x.beginPath(); x.ellipse(-r * 0.2, -r * 0.3, r * 0.1, r * 0.17, 0, 0, PI * 2); x.ellipse(r * 0.2, -r * 0.3, r * 0.1, r * 0.17, 0, 0, PI * 2); x.fill(); x.restore();
-}
+const WRZUTY = ['wFala', 'wRush', 'wDoks', 'wSmok', 'wKran'], TAGI = ['tRaz', 'tZef', 'tNox', 'tMiko', 'tRoz', 'tLex'], ZNAKI = ['eKorona', 'eKotwica', 'ePiorun', 'eGwiazda'];
 function atlas() {
   if (ATLAS) return ATLAS;
   const W = 2048, cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d');
   let cx = 0, cy = 0, row = 0;
   const cell = (name, w, h, draw) => {
     if (cx + w > W) { cx = 0; cy += row + 4; row = 0; }
+    if (cy + h > W) console.warn('Port: atlas naklejek pełny –', name);
     g.save(); g.beginPath(); g.rect(cx, cy, w, h); g.clip(); g.translate(cx, cy); g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g, w, h); g.restore();
-    CELLS[name] = [(cx + 1) / W, 1 - (cy + h - 1) / W, (cx + w - 1) / W, 1 - (cy + 1) / W]; cx += w + 4; row = Math.max(row, h);
+    CELLS[name] = [(cx + 1) / W, 1 - (cy + h - 1) / W, (cx + w - 1) / W, 1 - (cy + 1) / W, h / w]; cx += w + 4; row = Math.max(row, h);
   };
   const fit = (x, s, cx0, y, px, max, w = 900) => { x.font = F(px, w); const k = Math.min(1, max / x.measureText(s).width); x.save(); x.translate(cx0, y); x.scale(k, 1); x.fillText(s, 0, 0); x.restore(); };
-  // --- loga armatorów na bokach kontenerów ---
-  const logo = (name, txt, sub, col, icon) => cell(name, 760, 200, (x, w, h) => {
-    x.globalAlpha = 0.94; x.fillStyle = col; if (icon) icon(x, 88, h / 2, 70);
-    const l = icon ? 176 : 10, m = (l + w - 10) / 2; fit(x, txt, m, h * 0.4, 128, w - l - 14);
-    x.fillRect(l + 6, h * 0.735, w - l - 22, 5); fit(x, sub, m, h * 0.87, 34, w - l - 30, 700);
-    x.globalCompositeOperation = 'destination-out'; const r = rng(txt.length * 97 + 5);        // starta farba
-    for (let i = 0; i < 90; i++) { x.globalAlpha = 0.25 + r() * 0.6; x.fillRect(r() * w, r() * h, 1 + r() * 14, 1 + r() * 2.5); }
-  });
-  const line = (x, c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; for (const q of p) { x.beginPath(); q.forEach(([u, v], i) => (i ? x.lineTo(u, v) : x.moveTo(u, v))); x.stroke(); } };
-  const anchor = (c) => (x, a, b, r) => { line(x, c, 13, [[a, b - r * 0.5], [a, b + r * 0.86]], [[a - r * 0.42, b - r * 0.16], [a + r * 0.42, b - r * 0.16]], [[a - r * 0.92, b + r * 0.2], [a - r * 0.8, b + r * 0.42]], [[a + r * 0.92, b + r * 0.2], [a + r * 0.8, b + r * 0.42]]); x.beginPath(); x.arc(a, b - r * 0.74, r * 0.2, 0, PI * 2); x.stroke(); x.beginPath(); x.arc(a, b + r * 0.06, r * 0.82, 0.12 * PI, 0.88 * PI); x.stroke(); };
-  const crate = (c) => (x, a, b, r) => { const w = r * 0.86, h = r * 0.5; line(x, c, 11, [[a - w, b - h], [a, b - r], [a + w, b - h], [a + w, b + h], [a, b + r], [a - w, b + h], [a - w, b - h], [a, b], [a + w, b - h]], [[a, b], [a, b + r]]); };
-  logo('lines', 'CARGO LINES', 'OCEAN FREIGHT · WORLDWIDE', '#fff3e2', anchor('#fff3e2'));
-  logo('heavy', 'HEAVY CARGO', 'INDUSTRIAL TRANSPORT CO.', '#f6ead2', null);
-  logo('king', 'KING CARGO', 'SHIPPING & STORAGE', '#ffd75e', (x, a, b, r) => { crate('#ffd75e')(x, a, b + 26, r * 0.72); x.fillStyle = '#ffd75e'; x.beginPath(); x.moveTo(a - 40, b - 42); x.lineTo(a - 46, b - 84); x.lineTo(a - 20, b - 62); x.lineTo(a, b - 90); x.lineTo(a + 20, b - 62); x.lineTo(a + 46, b - 84); x.lineTo(a + 40, b - 42); x.fill(); });
-  logo('freight', 'FREIGHT 24', 'SEA & LAND LOGISTICS', '#3d4557', crate('#3d4557'));
-  logo('cold', 'COLD·77', 'REFRIGERATED UNIT', '#eef6f4', null);
-  // --- szyldy ---
-  const sign = (name, txt, bg, col, w = 512, h = 112, px = 84) => cell(name, w, h, (x) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = col; fit(x, txt, w / 2, h * 0.54, px, w - 44); x.strokeStyle = col; x.lineWidth = 5; x.strokeRect(9, 9, w - 18, h - 18); });
-  sign('burger', 'DOCK BURGER', '#c93a2c', '#ffe9c4', 640, 120, 92); sign('coffee', 'HARBOR COFFEE', '#17646a', '#fff0d4', 640, 120, 92);
-  sign('hotel', 'HOTEL', '#e9dcc3', '#7a4a34', 384); sign('barber', 'BARBER SHOP', '#3a2b25', '#f6ead2'); sign('market', 'SUPERMARKET', '#e2493a', '#ffffff');
-  sign('police', 'POLICE', '#2f7fd0', '#ffffff', 384); sign('bank', 'BANK', '#f3efe6', '#b98a24', 300); sign('burgers', 'BURGERS', '#d9402f', '#fff3dc', 420); sign('office', 'OFFICE', '#2c313c', '#d8dde6', 340); sign('express', 'CARGO EXPRESS', '#f3efe6', '#e0632f', 640, 120, 92);
-  for (const [n, ti, rows, c] of [['menuA', 'MENU', ['BURGER 5', 'DOUBLE 8', 'FRIES 3', 'COLA 2'], '#ffb347'], ['menuB', 'COFFEE', ['ESPRESSO 3', 'LATTE 4', 'MOCHA 5', 'BAGEL 3'], '#7fe0d6']])
-    cell(n, 220, 260, (x, w, h) => { x.fillStyle = '#26292f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8753f'; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14); x.fillStyle = c; fit(x, ti, w / 2, 48, 46, w - 50); x.fillStyle = '#f3efe6'; rows.forEach((s, i) => fit(x, s, w / 2, 102 + i * 38, 28, w - 56, 700)); });
-  // --- znaki i drobne napisy ---
-  cell('hazard', 128, 128, (x, w) => { x.fillStyle = '#f4b62b'; x.fillRect(0, 0, w, w); x.fillStyle = '#23262e'; for (const o of [-w, -w / 2, 0, w / 2, w]) { x.beginPath(); x.moveTo(o, w); x.lineTo(o + w / 4, w); x.lineTo(o + w * 1.25, 0); x.lineTo(o + w, 0); x.fill(); } });
-  cell('warn', 128, 128, (x, w) => { x.lineJoin = 'round'; x.strokeStyle = '#23262e'; x.fillStyle = '#f4b62b'; x.lineWidth = 12; x.beginPath(); x.moveTo(w / 2, 14); x.lineTo(w - 12, w - 18); x.lineTo(12, w - 18); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#23262e'; x.fillRect(w / 2 - 6, 44, 12, 36); x.beginPath(); x.arc(w / 2, 94, 7, 0, PI * 2); x.fill(); });
-  cell('two', 128, 128, (x, w) => { x.fillStyle = '#f6f3ea'; x.strokeStyle = '#2c313c'; x.lineWidth = 9; x.beginPath(); x.arc(w / 2, w / 2, 54, 0, PI * 2); x.fill(); x.stroke(); x.fillStyle = '#2c313c'; x.font = F(84); x.fillText('2', w / 2, w / 2 + 4); });
-  cell('badge', 150, 128, (x, w, h) => { x.fillStyle = '#23262e'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd23e'; x.beginPath(); x.moveTo(20, 18); x.lineTo(w - 20, 18); x.lineTo(w - 12, 58); x.lineTo(w / 2, h - 12); x.lineTo(12, 58); x.fill(); bean(x, w / 2, 58, 32, '#23262e', '#ffd23e'); });
-  cell('code', 260, 92, (x) => { x.fillStyle = '#f6efe2'; x.globalAlpha = 0.9; x.textAlign = 'left'; x.font = '800 36px Arial, sans-serif'; x.fillText('CRGU 240771', 6, 26, 246); x.font = '800 26px Arial, sans-serif'; x.fillText('22G1  MAX 30480 KG', 6, 66, 246); });
-  cell('fragile', 200, 128, (x, w) => { x.fillStyle = '#6b3d1c'; x.globalAlpha = 0.85; fit(x, 'FRAGILE', w / 2, 96, 46, w - 16); for (const k of [60, 140]) { x.beginPath(); x.moveTo(k, 8); x.lineTo(k + 24, 36); x.lineTo(k + 8, 36); x.lineTo(k + 8, 64); x.lineTo(k - 8, 64); x.lineTo(k - 8, 36); x.lineTo(k - 24, 36); x.fill(); } });
-  for (const s of ['A', 'B', '07', '21']) cell('st' + s, 200, 200, (x, w) => { x.fillStyle = '#f4c03a'; x.globalAlpha = 0.88; fit(x, s, w / 2, w * 0.54, 210, w - 20); x.globalCompositeOperation = 'destination-out'; const r = rng(s.charCodeAt(0) * 31); for (let i = 0; i < 70; i++) { x.globalAlpha = r(); x.beginPath(); x.arc(r() * w, r() * w, r() * 9, 0, 7); x.fill(); } });
-  // --- plakaty i kartki ---
+  // --- wrzuty, tagi, emblematy ---
+  const thr = (name, slowo, o) => cell(name, 660, 330, (x, w, h) => wrzuta(x, w, h, slowo, o));
+  thr('wFala', 'FALA', { fill: ['#e8fbff', '#5fd8f2', '#1f7fe0'], halo: '#ffffff', kontur: '#16233f', blok: '#16233f', wzor: 'rgba(255,255,255,.4)', seed: 5 });
+  thr('wRush', 'RUSH', { fill: ['#ffe36a', '#ff8a3a', '#f2386e'], halo: '#fff6e0', kontur: '#2a1234', blok: '#2a1234', wzor: 'rgba(255,240,150,.45)', seed: 9 });
+  thr('wDoks', 'DOKS', { fill: ['#f4ff9a', '#a5e63a', '#1fae6a'], halo: '#ffffff', kontur: '#10231c', blok: '#10231c', wzor: 'rgba(255,255,190,.5)', seed: 14 });
+  thr('wSmok', 'SMOK', { fill: ['#ffc6ec', '#c86cf0', '#6a3fd0'], halo: '#fffaf0', kontur: '#24123f', blok: '#24123f', wzor: 'rgba(255,220,255,.4)', seed: 21 });
+  thr('wKran', 'KRAN', { fill: ['#ffffff', '#c9d3de', '#8d9aac'], halo: '#ff4f5e', kontur: '#17181f', blok: '#17181f', seed: 31 });
+  const napis = (name, txt, w, h, px, col) => cell(name, w, h, (x) => { x.globalAlpha = 0.95; szablon(x, txt, w / 2, h / 2, px, w - 12, col, 1); });
+  napis('cargo', 'CARGO', 540, 150, 140, '#fff3e2'); napis('cold', 'COLD 77', 540, 120, 110, '#eef6f4');
+  for (const [name, slowo, col, o] of [['tRaz', 'RAZ', '#f7f3ea', { korona: 1, seed: 4 }], ['tZef', 'ZEF', '#1d1c2b', { gwiazdy: 1, seed: 8 }], ['tNox', 'NOX', '#ff5f9a', { korona: 1, seed: 12 }], ['tMiko', 'MIKO', '#1d1c2b', { seed: 17 }], ['tRoz', 'ROZ', '#ffe25a', { gwiazdy: 1, seed: 23 }], ['tLex', 'LEX', '#7ff0e0', { korona: 1, seed: 29 }]])
+    cell(name, 330, 190, (x, w, h) => tag(x, w, h, slowo, col, o));
+  const emb = (name, rodzaj, o = {}) => cell(name, 250, 250, (x, w, h) => emblemat(x, w, h, rodzaj, o));
+  emb('eKorona', 'korona'); emb('eKotwica', 'kotwica', { fill: ['#c9f7ff', '#35b6e6', '#2566c9'] }); emb('ePiorun', 'piorun', { fill: ['#fff59a', '#ffd21f', '#ff8a1f'], mgla: 'rgba(255,79,123,.35)' }); emb('eGwiazda', 'gwiazda', { fill: ['#ffd0e6', '#ff5f9a', '#c22d7a'] });
+  // --- plakaty i kartki (rysunki, bez napisów) ---
   const paper = (name, bg, fn) => cell(name, 170, 220, (x, w, h) => { x.fillStyle = bg; x.beginPath(); x.moveTo(6, 8); x.lineTo(w - 9, 3); x.lineTo(w - 4, h - 12); x.lineTo(w - 26, h - 4); x.lineTo(4, h - 9); x.fill(); fn(x, w, h); });
   paper('pap1', '#f0cf8e', (x, w) => { x.fillStyle = '#8a5a2e'; for (let i = 0; i < 7; i++) x.fillRect(24, 40 + i * 22, w - 50 - (i * 37) % 50, 7); });
-  paper('pap2', '#f7f0e2', (x, w) => { x.fillStyle = '#cf4b36'; fit(x, 'WANTED', w / 2, 34, 44, w - 30); bean(x, w / 2, 112, 48, '#efb440'); x.fillStyle = '#3a3330'; fit(x, '1 000 SOL', w / 2, 188, 32, w - 40); });
-  paper('pap3', '#c9b9e0', (x, w) => { x.fillStyle = '#5b4a86'; x.beginPath(); x.arc(w / 2, 92, 46, 0, 7); x.fill(); x.fillStyle = '#ffd98a'; fit(x, 'DOCK FEST', w / 2, 172, 36, w - 28); });
-  paper('pap4', '#f6e3c8', (x, w) => { x.strokeStyle = '#3f6fb0'; x.lineWidth = 6; x.beginPath(); x.moveTo(24, 150); x.lineTo(60, 80); x.lineTo(92, 130); x.lineTo(140, 50); x.stroke(); x.fillStyle = '#3f6fb0'; fit(x, 'TIDE TABLE', w / 2, 186, 28, w - 34); });
-  // --- rysunki kredą i farbą (jak na zdjęciu z kontenerami) ---
-  const doodle = (name, col, lw, fn, w = 250, h = 250) => cell(name, w, h, (x) => { x.strokeStyle = x.fillStyle = col; x.lineWidth = lw; x.lineCap = x.lineJoin = 'round'; x.globalAlpha = 0.86; fn(x, w, h); });
-  const path = (x, p) => { x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
-  doodle('face', '#4a63b8', 7, (x) => { x.beginPath(); x.ellipse(78, 66, 26, 38, 0.2, 0, 7); x.stroke(); x.beginPath(); x.ellipse(168, 74, 24, 36, -0.2, 0, 7); x.stroke(); path(x, [[42, 22], [92, 34]]); path(x, [[152, 40], [206, 24]]); path(x, [[52, 226], [78, 132], [172, 134], [204, 224], [176, 200], [150, 224], [124, 202], [98, 226], [76, 204], [52, 226]]); });
-  doodle('cat', '#3a3330', 7, (x) => { x.beginPath(); x.arc(125, 140, 74, 0, 7); x.stroke(); path(x, [[64, 98], [58, 32], [104, 70]]); path(x, [[146, 70], [194, 32], [186, 98]]); x.beginPath(); x.arc(98, 130, 9, 0, 7); x.arc(152, 130, 9, 0, 7); x.fill(); path(x, [[125, 150], [116, 166], [125, 172], [136, 166]]); for (const s of [-1, 1]) for (const k of [-10, 6, 22]) path(x, [[125 + s * 40, 158 + k * 0.5], [125 + s * 104, 150 + k]]); });
-  doodle('hand', '#c8d2f2', 24, (x) => { path(x, [[125, 214], [125, 150]]); for (const [a, b] of [[60, 74], [96, 38], [132, 30], [170, 50]]) path(x, [[125, 156], [a, b]]); path(x, [[128, 180], [204, 132]]); x.beginPath(); x.arc(126, 172, 34, 0, 7); x.fill(); });
-  doodle('tag', '#2c2a33', 9, (x) => { const r = rng(19); x.beginPath(); x.moveTo(16, 120); for (let i = 1; i < 22; i++) x.lineTo(16 + i * 16, 30 + r() * 100); x.stroke(); path(x, [[30, 150], [360, 128]]); }, 390, 170);
-  doodle('gg', '#e0503c', 14, (x) => { x.font = F(150); x.lineWidth = 10; x.strokeStyle = '#fff3e2'; const k = Math.min(1, 350 / x.measureText('CARGO').width); x.translate(195, 92); x.scale(k, 1); x.strokeText('CARGO', 0, 0); x.fillText('CARGO', 0, 0); }, 390, 180);
-  doodle('pine', '#8d7a5c', 7, (x) => { x.beginPath(); x.ellipse(125, 160, 44, 66, 0, 0, 7); x.stroke(); for (const k of [-26, 0, 26]) { path(x, [[88, 160 + k - 20], [162, 160 + k + 20]]); path(x, [[162, 160 + k - 20], [88, 160 + k + 20]]); } for (const a of [84, 106, 128, 148, 168]) path(x, [[125, 94], [a, 30 + Math.abs(a - 126) * 0.6]]); });
+  paper('pap2', '#f7e3b4', (x, w) => { x.translate(8, 32); emblemat(x, w - 16, w - 16, 'puszka', { fill: ['#7ff0e0', '#2fb3b6', '#1f6f9a'] }); });
+  paper('pap3', '#c9b9e0', (x, w) => { x.translate(12, 34); emblemat(x, w - 24, w - 24, 'piorun', { fill: ['#fff59a', '#ffb21f'] }); });
+  paper('pap4', '#f6e3c8', (x) => { x.strokeStyle = '#3f6fb0'; x.lineWidth = 6; x.beginPath(); x.moveTo(24, 160); x.lineTo(60, 80); x.lineTo(92, 130); x.lineTo(140, 50); x.stroke(); });
+  // --- szyldy ---
+  const sign = (name, txt, bg, col, w = 512, h = 112, px = 84) => cell(name, w, h, (x) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = col; fit(x, txt, w / 2, h * 0.54, px, w - 44); x.strokeStyle = col; x.lineWidth = 5; x.strokeRect(9, 9, w - 18, h - 18); });
+  const blacha = (name, txt, bg, col) => cell(name, 540, 104, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); szablon(x, txt, w / 2, h / 2, 74, w - 50, col); });
+  blacha('burger', 'BURGER', '#c93a2c', '#ffe9c4'); blacha('coffee', 'COFFEE', '#17646a', '#fff0d4');
+  sign('hotel', 'HOTEL', '#e9dcc3', '#7a4a34', 384); sign('barber', 'BARBER SHOP', '#3a2b25', '#f6ead2'); sign('market', 'SUPERMARKET', '#e2493a', '#ffffff');
+  sign('police', 'POLICE', '#2f7fd0', '#ffffff', 384); sign('bank', 'BANK', '#f3efe6', '#b98a24', 300); sign('burgers', 'BURGERS', '#d9402f', '#fff3dc', 420); sign('office', 'OFFICE', '#2c313c', '#d8dde6', 340);
+  // tablica z menu: kreda, same kreski i rysunek
+  for (const [n, c] of [['menuA', '#ffb347'], ['menuB', '#7fe0d6']]) cell(n, 200, 236, (x, w, h) => { x.fillStyle = '#26292f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8753f'; x.lineWidth = 14; x.strokeRect(7, 7, w - 14, h - 14); gwiazdka(x, w / 2, 54, 26, c); x.fillStyle = '#e9e4d8'; for (let i = 0; i < 4; i++) { x.fillRect(30, 98 + i * 30, 80 + ((i * 29) % 36), 7); x.fillRect(w - 52, 98 + i * 30, 22, 7); } });
+  // --- znaki ---
+  cell('hazard', 128, 128, (x, w) => { x.fillStyle = '#f4b62b'; x.fillRect(0, 0, w, w); x.fillStyle = '#23262e'; for (const o of [-w, -w / 2, 0, w / 2, w]) { x.beginPath(); x.moveTo(o, w); x.lineTo(o + w / 4, w); x.lineTo(o + w * 1.25, 0); x.lineTo(o + w, 0); x.fill(); } });
+  cell('warn', 128, 128, (x, w) => { x.lineJoin = 'round'; x.strokeStyle = '#23262e'; x.fillStyle = '#f4b62b'; x.lineWidth = 12; x.beginPath(); x.moveTo(w / 2, 14); x.lineTo(w - 12, w - 18); x.lineTo(12, w - 18); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#23262e'; x.fillRect(w / 2 - 6, 44, 12, 36); x.beginPath(); x.arc(w / 2, 94, 7, 0, PI * 2); x.fill(); });
+  cell('two', 128, 128, (x, w) => { x.fillStyle = '#f6f3ea'; x.strokeStyle = '#2c313c'; x.lineWidth = 9; x.beginPath(); x.arc(w / 2, w / 2, 54, 0, PI * 2); x.fill(); x.stroke(); szablon(x, '2', w / 2, w / 2, 62, 80, '#2c313c'); });
+  cell('code', 260, 48, (x, w, h) => szablon(x, 'CRGU 240771', w / 2, h / 2, 34, w - 8, '#f6efe2'));
+  cell('strzalki', 160, 100, (x) => { x.fillStyle = '#6b3d1c'; x.globalAlpha = 0.85; for (const k of [44, 116]) { x.beginPath(); x.moveTo(k, 8); x.lineTo(k + 32, 44); x.lineTo(k + 11, 44); x.lineTo(k + 11, 84); x.lineTo(k - 11, 84); x.lineTo(k - 11, 44); x.lineTo(k - 32, 44); x.fill(); } });
+  for (const s of ['A', 'B', '07']) cell('st' + s, 170, 170, (x, w) => { x.globalAlpha = 0.9; szablon(x, s, w / 2, w / 2, 150, w - 14, '#f4c03a', 1); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  ATLAS = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  ATLAS = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   return ATLAS;
 }
 
@@ -141,10 +129,22 @@ class Side {
     const [g0, g1] = corrugated(b - a, y1 - y0, pitch), mid = (a + b) / 2, m = face[0] === 'z' ? M4(mid, y0, at, 0, YAW[face]) : M4(at, y0, mid, 0, YAW[face]), n = L ? L.clone().multiply(m) : m;
     this.add(k, g0, c, n); this.add(k, g1, shade(c, 0.8), n);
   }
-  decal(name, w, h, m) {
-    const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, [u0, v0, u1, v1] = CELLS[name];
-    for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
-    g.applyMatrix4(this.T.clone().multiply(m)); DEC.push(g);
+  decal(name, w, h, m) {                                                       // płaska naklejka
+    const g = new THREE.PlaneGeometry(w, h).toNonIndexed(), uv = g.attributes.uv, [u0, v0, u1, v1] = CELLS[name];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); g.applyMatrix4(this.T.clone().multiply(m)); DEC.push(g);
+  }
+  // farba na ścianie z S.wall (te same a, b, face, at, pitch, L): idzie po grzbietach i wgłębieniach blachy; u: przesunięcie w prawo od środka ściany, y: wysokość środka
+  mural(name, w, u, y, a, b, face, at, pitch = 0.36, L = null) {
+    const [u0, v0, u1, v1, asp] = CELLS[name], h = w * asp, len = b - a, n = Math.max(1, Math.round(len / pitch)), p = len / n, x0 = Math.max(-len / 2, u - w / 2), x1 = Math.min(len / 2, u + w / 2), D = 0.055, P = [], U = [], K2 = [];
+    for (let i = 0; i < n; i++) for (const [q0, z0, q1, z1] of [[0, 0, 0.42, 0], [0.42, 0, 0.54, -D], [0.54, -D, 0.88, -D], [0.88, -D, 1, 0]]) {
+      const xa = -len / 2 + (i + q0) * p, xb = -len / 2 + (i + q1) * p, s = Math.max(xa, x0), e = Math.min(xb, x1); if (e - s < 1e-4) continue;
+      const Z = (x) => z0 + ((z1 - z0) * (x - xa)) / (xb - xa) + 0.004, tx = (x) => u0 + ((u1 - u0) * (x - (u - w / 2))) / w, k = q0 === 0 ? 1 : 0.84;
+      for (const [x, t] of [[s, 0], [e, 0], [e, 1], [s, 0], [e, 1], [s, 1]]) { P.push(x, y - h / 2 + t * h, Z(x)); U.push(tx(x), t ? v1 : v0); K2.push(k, k, k); }
+    }
+    const g = new THREE.BufferGeometry(), mid = (a + b) / 2, m = face[0] === 'z' ? M4(mid, 0, at, 0, YAW[face]) : M4(at, 0, mid, 0, YAW[face]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K2, 3));
+    g.applyMatrix4(this.T.clone().multiply(L ? L.clone().multiply(m) : m)); DEC.push(g);
   }
 }
 
@@ -179,15 +179,14 @@ function container(S, k, x, y, z, yaw, col, o = {}) {
     for (const dx of [0.2, 0.75]) S.box('D', 0.045, H - 0.4, 0.045, STEEL, M(sx * (L / 2 - 0.2 - dx), H / 2, s * (W / 2 + 0.09)));
   }
   if (dt) for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const yy of [0.09, H - 0.09]) S.cham(k, 0.22, 0.18, 0.22, DARK, M(sx * (L / 2 - 0.1), yy, sz * (W / 2 - 0.1)), 0.03);
-  // naklejki: pasy ostrzegawcze na narożnikach, numer, logo
+  // naklejki: pasy ostrzegawcze na narożnikach, numer; farba na bokach (art)
   for (const s of only ? [only] : [1, -1]) {
     const zz = s * (W / 2 + 0.004), ry = s > 0 ? 0 : PI;
     for (const sx of [-1, 1]) S.decal('hazard', 0.15, 0.34, M(sx * (L / 2 - 0.09), H - 0.42, zz, 0, ry));
     const lz = s * (W / 2 - 0.03);
-    const lw = L * (o.open ? 0.5 : 0.62); if (o.logo) S.decal(o.logo, lw, lw * 0.263, M(s * -0.15, H * 0.53, lz, 0, ry));
-    if (o.code !== false) S.decal('code', 0.95, 0.34, M(s * (L / 2 - 0.85), H - 0.42, lz, 0, ry));
+    if (o.code === s) S.decal('code', 0.95, 0.175, M(s * (L / 2 - 0.85), H - 0.38, lz, 0, ry));
   }
-  if (o.badge) S.decal('badge', 0.42, 0.36, M(L / 2 - 0.45, H - 0.48, W / 2 - 0.025));
+  for (const [name, w, u, yy, s] of o.art || []) S.mural(name, w, u, yy, -L / 2 + 0.17, L / 2 - 0.17, s > 0 ? 'z+' : 'z-', s * (W / 2 - 0.035), pitch, LM);   // [co, szerokość, w prawo od środka, wysokość, ściana ±1]
 }
 // zacieki i rdza na blasze: wąskie pionowe smugi od górnej ramy (osobne, płaskie, bez cienia)
 function streaks(S, x0, x1, y1, face, at, rand, n = 6) {
@@ -217,7 +216,7 @@ function woodCrate(S, k, x, y, z, w, h, d, rand, mark = true, yaw = 0) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.box(k, b, h - 2 * b, b, e, M(sx * (w / 2 - b / 2), h / 2, sz * (d / 2 - b / 2)));
   for (const s of [-1, 1]) { const l = Math.hypot(w - 2 * b, h - 2 * b); S.box(k, l, b * 0.9, 0.035, shade(c, 1.04), M(0, h / 2, s * (d / 2 - 0.025), 0, 0, s * Math.atan2(h - 2 * b, w - 2 * b))); }
   for (let i = 0; i < 4; i++) S.box('R', w - 2 * b - 0.02, 0.014, (d - 2 * b) / 4 - 0.03, shade(c, 0.96 + (i % 2) * 0.08), M(0, h - 0.018, -d / 2 + b + ((i + 0.5) * (d - 2 * b)) / 4));
-  if (mark) S.decal('fragile', Math.min(0.62, w * 0.6), Math.min(0.62, w * 0.6) * 0.64, M(w * 0.12, h * 0.55, d / 2 + 0.002));
+  if (mark) S.decal('strzalki', Math.min(0.5, w * 0.45), Math.min(0.5, w * 0.45) * 0.625, M(w * 0.16, h * 0.55, d / 2 + 0.002));
 }
 function metalCrate(S, x, y, z, w, h, d, col = '#6d7a99') {
   S.cham('H', w - 0.06, h - 0.04, d - 0.06, shade(col, 0.86), M4(x, y + h / 2, z), 0.04);
@@ -267,7 +266,7 @@ function truck(S, rand) {
   S.box('H', w - 0.3, 0.75, z1 - z0 - 0.25, '#2a2c33', M4(cx, 0.42, (z0 + z1) / 2));                                  // rama i spód (zasłania widok pod autem, jak kolizja)
   S.cham('H', w, h - 0.72, zc - z0 - 0.06, CREAM, M4(cx, 0.72 + (h - 0.72) / 2, (z0 + zc) / 2 - 0.02), 0.07);          // skrzynia
   for (const s of [-1, 1]) {
-    const xx = cx + s * (w / 2 + 0.003), ry = s * H2; S.decal('express', 2.9, 0.54, M4(xx, 1.95, (z0 + zc) / 2, 0, ry));
+    const xx = cx + s * (w / 2 + 0.003), ry = s * H2; if (s > 0) S.decal('cargo', 2.3, 0.64, M4(xx, 2.02, (z0 + zc) / 2, 0, ry)); else S.decal('wKran', 2.5, 1.25, M4(xx, 1.98, (z0 + zc) / 2, 0, ry));
     S.box('D', 0.02, 0.2, zc - z0 - 0.3, S.P.main, M4(xx, 1.28, (z0 + zc) / 2)); S.box('D', 0.02, 0.07, zc - z0 - 0.3, S.P.alt, M4(xx, 1.1, (z0 + zc) / 2));
     for (const zz of [z0 + 0.12, zc - 0.18]) S.box('D', 0.04, h - 0.9, 0.08, '#b9ae98', M4(xx, 0.72 + (h - 0.72) / 2, zz));
   }
@@ -316,12 +315,12 @@ function bar(S, rand) {
   if (coffee) { S.cham('D', 0.4, 0.42, 0.55, '#c9ccd2', M4(x1 - 0.45, 1.21, 0.75), 0.05); S.box('D', 0.05, 0.1, 0.4, RED, M4(x1 - 0.67, 1.3, 0.75)); for (let i = 0; i < 6; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.038, 0.12, 7), WHITE, M4(x1 - 0.5 + (i % 2) * 0.14, 1.06, -0.75 + Math.floor(i / 2) * 0.17)); }
   else { S.box('D', 0.46, 0.05, 0.9, '#33363e', M4(x1 - 0.45, 1.02, 0.7)); for (let i = 0; i < 4; i++) S.add('D', new THREE.CylinderGeometry(0.09, 0.09, 0.045, 8), '#6b3d26', M4(x1 - 0.54 + (i % 2) * 0.22, 1.065, 0.5 + Math.floor(i / 2) * 0.3)); for (let i = 0; i < 2; i++) burger(S, 'D', x1 - 0.42, 1.0, -0.75 + i * 0.32, 0.13); }
   for (const yy of [1.5, 1.9]) { S.box('D', 0.24, 0.035, 2.2, WOOD[0], M4(x1 - t - 0.13, yy, 0.2)); for (let i = 0; i < 8; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.055, 0.2 + hash(i, yy) * 0.08, 6), pick(rand, [RED, YELLOW, TEAL, WHITE, ORANGE, '#7a4a34']), M4(x1 - t - 0.13, yy + 0.13, -0.75 + i * 0.27)); }
-  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); S.decal('pap2', 0.36, 0.46, M4(cx + 0.4, 1.55, z0 + 0.09)); S.decal('pap3', 0.34, 0.44, M4(cx - 0.35, 1.5, z0 + 0.09, 0, 0, 0.08));
+  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); S.decal(coffee ? 'tNox' : 'tLex', 1.5, 0.86, M4(cx, 1.5, z0 + 0.09));
   for (const zz of [-1.7, 0.5, 2.2]) { S.box('R', 0.9, 0.05, 0.14, '#ffe2ae', M4(cx, h - 0.19, zz), 'glow'); }
   // markiza z szyldem nad okienkiem, tablica i szyld od strony boku
   awning(S, x0 + 0.02, 2.5, w0 - 0.1, w1 + 0.1, 0.85, 0.3, [S.P.stripe, WHITE]);
-  S.cham('D', 0.07, 0.34, 2.0, coffee ? '#17646a' : '#c93a2c', M4(x0 - 0.86, 2.42, (w0 + w1) / 2), 0.03); for (const s of [-1, 1]) S.decal(coffee ? 'coffee' : 'burger', 1.75, 0.33, M4(x0 - 0.86 + s * 0.038, 2.42, (w0 + w1) / 2, 0, s * H2));
-  S.decal(coffee ? 'coffee' : 'burger', 2.7, 0.5, M4(x1 - 0.012, 1.95, -1.15, 0, H2)); S.decal(coffee ? 'pine' : 'cat', 0.95, 0.95, M4(x1 - 0.012, 1.0, -1.5, 0, H2)); S.decal('pap4', 0.4, 0.52, M4(x1 - 0.01, 1.4, 2.1, 0, H2, 0.06));
+  S.cham('D', 0.07, 0.34, 2.0, coffee ? '#17646a' : '#c93a2c', M4(x0 - 0.86, 2.42, (w0 + w1) / 2), 0.03); for (const s of [-1, 1]) S.decal(coffee ? 'coffee' : 'burger', 1.75, 0.337, M4(x0 - 0.86 + s * 0.038, 2.42, (w0 + w1) / 2, 0, s * H2));
+  const bok = (n, w, u, y) => S.mural(n, w, u, y, z0 + 0.17, z1 - 0.17, 'x+', x1 - 0.02); bok(coffee ? 'wDoks' : 'wFala', 3.1, 1.05, 1.32); bok(coffee ? 'tRoz' : 'tRaz', 1.35, -1.75, 0.95);
   streaks(S, z0 + 0.4, z1 - 0.4, h - 0.16, 'x+', x1 - 0.008, rand, 5);
 }
 function burger(S, k, x, y, z, r) {                                          // burger: bułka, sałata, mięso, ser, bułka z sezamem
@@ -348,8 +347,8 @@ function bridge(S, rand) {
       x = w1 + 0.02;
     }
     for (const xx of [x0 + 0.1, x1 - 0.1]) S.cham('H', 0.2, h + 0.1, 0.2, FRAME, M4(xx, y + h / 2, sz * (W / 2 - 0.1)), 0.035);
-    S.decal('badge', 0.95, 0.82, M4(0, y + 1.42, sz * (W / 2 - 0.012), 0, sz > 0 ? 0 : PI)); for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
-    S.decal(sz > 0 ? 'gg' : 'tag', 1.7, 0.75, M4(sz * -1.95, y + 0.55, sz * (W / 2 - 0.012), 0, sz > 0 ? 0 : PI)); S.decal('hand', 0.6, 0.6, M4(sz * 3.4, y + 1.5, sz * (W / 2 - 0.012), 0, sz > 0 ? 0 : PI, 0.2));
+    S.mural(sz > 0 ? 'eKorona' : 'eKotwica', 1.3, 0, y + 1.42, -0.98, 0.98, face, at); for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
+    S.mural(sz > 0 ? 'tZef' : 'tMiko', 1.35, 0, y + 0.54, sz * -1.95 - 0.97, sz * -1.95 + 0.97, face, at);
     streaks(S, x0 + 0.4, x1 - 0.4, y + h - 0.16, face, sz * (W / 2 - 0.008), rand, 7);
     // kable z żarówkami pod mostem i nad tarasem
     for (let i = 0; i < 9; i++) { const xx = x0 + 0.5 + i * 0.875, sag = Math.sin((i / 8) * PI) * 0.12; S.add('R', new THREE.IcosahedronGeometry(0.05, 0), '#ffdf9a', M4(xx, y - 0.24 - sag, sz * (W / 2 + 0.03)), 'glow'); if (i) S.rod('R', V3(xx - 0.875, y - 0.19 - Math.sin(((i - 1) / 8) * PI) * 0.12, sz * (W / 2 + 0.03)), V3(xx, y - 0.19 - sag, sz * (W / 2 + 0.03)), 0.01, DARK, 3); }
@@ -357,7 +356,7 @@ function bridge(S, rand) {
   slab(S, x0, z0 + 0.14, x1, z1 - 0.14, y + f, 0.08, '#b98a58', 9, 'H'); S.box('H', x1 - x0, 0.14, W - 0.3, '#98a0b4', M4(0, y - 0.06, 0)); S.box('H', x1 - x0 - 0.1, 0.08, W - 0.12, shade(c, 0.95), M4(0, y + h - 0.05, 0));
   for (let i = -3; i <= 3; i++) S.box('D', 0.1, 0.1, W - 0.3, FRAME, M4(i * 1.2, y - 0.16, 0));
   for (const xx of [-2.2, 2.2]) { S.box('R', 0.14, 0.04, 1.2, '#ffe2ae', M4(xx, y + h - 0.17, 0), 'glow'); S.box('R', 0.5, 0.04, 0.16, '#ffe9c2', M4(xx, y - 0.23, 0), 'glow'); }
-  for (const [n, xx, zz, ry, w] of [['pap1', -0.5, z1 - 0.1, PI, 0.4], ['pap3', 0.1, z1 - 0.1, PI, 0.42], ['pap2', 0.4, z0 + 0.1, 0, 0.42], ['pap4', -0.4, z0 + 0.1, 0, 0.4], ['cat', 3.4, z1 - 0.1, PI, 0.6]]) S.decal(n, w, n === 'cat' ? w : w * 1.29, M4(xx, y + 1.4, zz, 0, ry, 0.05));
+  for (const [n, xx, zz, ry, w] of [['tRaz', 0, z1 - 0.1, PI, 1.3], ['pap2', 0.35, z0 + 0.1, 0, 0.42], ['pap4', -0.4, z0 + 0.1, 0, 0.4]]) S.decal(n, w, w * CELLS[n][4], M4(xx, y + 1.4, zz, 0, ry, 0.05));
   ivy(S, -3.2, y + h, 1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: 1 }); ivy(S, 3.2, y + h, -1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: -1 });
 }
 function stairs(S) {
@@ -456,20 +455,19 @@ function cable(S, pts, r = 0.032, c = '#3a3d47') { const cu = new THREE.CatmullR
 function side(s, rand) {
   const S = new Side(s), P = S.P, byId = Object.fromEntries(CONT.map((c) => [c.id, c])), mid = (c) => [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2];
   // zasłona przed spawnem: dwa kontenery
-  { const [x, z] = mid(byId.tarcza); container(S, 'H', x, 0, z, 0, P.main, { logo: 'lines', badge: true }); container(S, 'H', x, CH, z, PI, P.alt, { logo: 'king' }); for (const f of [1, -1]) { streaks(S, -2.6, 2.6, CH - 0.16, f > 0 ? 'z+' : 'z-', z + f * (CW / 2 - 0.028), rand, 6); }
-    ivy(S, -2.5, CH * 2, -17.95, rand, { n: 8, sx: 0.45, sz: 0.2, hang: 6, dz: 1 }); ivy(S, 2.7, 0.05, -17.6, rand, { n: 6, sx: 0.35, sz: 0.15, size: 0.18 }); S.decal('tag', 1.6, 0.7, M4(1.7, 0.75, -17.822, 0, 0, 0.04)); }
+  { const [x, z] = mid(byId.tarcza); const A = s > 0; container(S, 'H', x, 0, z, 0, P.main, { art: [[A ? 'wFala' : 'wRush', 4.0, 0.35, 1.28, 1], [A ? 'tZef' : 'tRoz', 1.25, -2.1, 0.9, 1], [A ? 'wDoks' : 'wSmok', 4.1, -0.2, 1.28, -1]] }); container(S, 'H', x, CH, z, PI, P.alt, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], [A ? 'tLex' : 'tRaz', 1.5, 1.5, 1.2, -1]] }); for (const f of [1, -1]) { streaks(S, -2.6, 2.6, CH - 0.16, f > 0 ? 'z+' : 'z-', z + f * (CW / 2 - 0.028), rand, 6); }
+    ivy(S, -2.5, CH * 2, -17.95, rand, { n: 8, sx: 0.45, sz: 0.2, hang: 6, dz: 1 }); ivy(S, 2.7, 0.05, -17.6, rand, { n: 6, sx: 0.35, sz: 0.15, size: 0.18 }); }
   // ściana placu: jasny kontener z rysunkami i kartkami
-  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080', code: false }); S.decal('freight', 2.9, 0.76, M4(x - 1.0, 1.75, -17.822)); S.decal('face', 1.45, 1.45, M4(x + 1.75, 1.2, -17.82)); S.decal('hand', 0.7, 0.7, M4(x + 0.3, 0.75, -17.82)); S.decal('pap1', 0.42, 0.55, M4(x - 2.4, 0.95, -17.815, 0, 0, -0.08)); S.decal('pap3', 0.42, 0.55, M4(x - 1.85, 0.9, -17.815, 0, 0, 0.1));
-    S.decal('gg', 2.5, 1.15, M4(x + 0.8, 1.3, -20.382, 0, PI)); S.decal('cat', 1.1, 1.1, M4(x - 1.6, 1.2, -20.38, 0, PI)); S.decal('pap2', 0.42, 0.55, M4(x + 2.5, 1.3, -20.386, 0, PI));
+  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080', art: [[s > 0 ? 'wSmok' : 'wDoks', 4.0, 0.55, 1.3, -1], ['tMiko', 1.3, -1.95, 1.5, -1], [s > 0 ? 'wKran' : 'wFala', 3.3, -0.9, 1.3, 1], ['eGwiazda', 1.35, 1.75, 1.35, 1]] }); S.decal('pap2', 0.42, 0.55, M4(x - 2.35, 0.72, -17.815, 0, 0, -0.08));
     pallet(S, 'D', 1.25, 1.1, M4(x + 2.0, 0.6, -20.62, H2 - 0.2)); ivy(S, x - 2.5, CH, -18.0, rand, { n: 8, sx: 0.5, sz: 0.25, hang: 5, dz: 1 }); streaks(S, x - 2.6, x + 2.6, CH - 0.16, 'z+', -17.828, rand, 5);
     for (const [dx, dz, c] of [[-1.2, 0.3, 0], [-0.6, -0.4, 1]]) barrel(S, x + dx, z + dz, c ? BLUE : WHITE, 'D', 1.05, 0.4, CH); woodCrate(S, 'D', x + 1.2, CH, z, 1.3, 0.9, 1.1, rand); }
   // między środkiem a labiryntem
-  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { logo: 'cold' }); streaks(S, byId.srodek.z0 + 0.4, byId.srodek.z1 - 0.4, CH - 0.16, 'x-', byId.srodek.x0 + 0.028, rand, 6); S.decal('pap4', 0.42, 0.54, M4(x - CW / 2 + 0.01, 1.35, z + 2.1, 0, -H2, 0.07)); S.decal('pap2', 0.42, 0.54, M4(x + CW / 2 - 0.01, 1.4, z - 2.0, 0, H2, -0.05));
+  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { code: 1, art: [['cold', 2.4, 0, 1.45, 1], [s > 0 ? 'wRush' : 'wKran', 3.7, -0.3, 1.25, -1], [s > 0 ? 'tRoz' : 'tLex', 1.2, 2.05, 0.85, -1]] }); streaks(S, byId.srodek.z0 + 0.4, byId.srodek.z1 - 0.4, CH - 0.16, 'x-', byId.srodek.x0 + 0.028, rand, 6);
     acUnit(S, 'D', x, CH, z - 1.6, 1.3, 0.85, 1.0, H2); ivy(S, x - 1.1, CH, z + 2.4, rand, { n: 9, sx: 0.3, sz: 0.6, hang: 6, dx: -1 }); }
   // tunel na wylot i kontener na nim
-  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { logo: 'heavy', open: true }); container(S, 'H', x, CH, z, -H2, P.main, { logo: 'lines', badge: true });
+  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { open: true, art: [[s > 0 ? 'wDoks' : 'wFala', 2.9, 0, 1.25, 1], [s > 0 ? 'wKran' : 'wSmok', 2.9, 0, 1.25, -1]] }); container(S, 'H', x, CH, z, -H2, P.main, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], ['eKotwica', 1.7, 1.2, 1.3, -1], [s > 0 ? 'tMiko' : 'tNox', 1.8, -1.0, 1.25, -1]] });
     slab(S, c.x0 + 0.12, c.z0 + 0.02, c.x1 - 0.12, c.z1 - 0.02, 0.1, 0.09, '#b98a58', 12, 'H'); S.box('R', CW - 0.3, 0.02, CL - 0.3, shade(P.alt, 1.5), M4(x, CH - 0.15, z)); for (const dz of [-1.8, 0, 1.8]) S.box('R', 0.9, 0.05, 0.12, '#ffe2ae', M4(x, CH - 0.18, z + dz), 'glow');
-    S.decal('gg', 1.9, 0.87, M4(c.x0 + 0.1, 1.35, z - 0.8, 0, H2)); S.decal('cat', 0.9, 0.9, M4(c.x0 + 0.1, 1.2, z + 1.4, 0, H2)); S.decal('face', 1.0, 1.0, M4(c.x1 - 0.1, 1.25, z + 0.9, 0, -H2)); S.decal('pap1', 0.42, 0.54, M4(c.x1 - 0.1, 1.45, z - 1.2, 0, -H2));
+    for (const [n, w, dz, y, q] of [['tNox', 1.9, -1.3, 1.35, 1], ['ePiorun', 1.3, 1.1, 1.3, 1], ['wRush', 2.6, 0.7, 1.3, -1], ['tRaz', 1.5, -1.7, 1.2, -1], ['pap1', 0.42, 2.35, 1.4, -1]]) S.decal(n, w, w * CELLS[n][4], M4(q > 0 ? c.x0 + 0.1 : c.x1 - 0.1, y, z + dz, 0, q * H2));
     ivy(S, c.x1 - 0.2, CH * 2, c.z0 + 0.8, rand, { n: 9, sx: 0.25, sz: 0.7, hang: 7, dx: 1 }); ivy(S, c.x0 + 0.1, 0.05, c.z1 + 0.15, rand, { n: 5, sx: 0.2, sz: 0.15, size: 0.16 }); }
   bar(S, rand); stairs(S); truck(S, rand); hoop(S);
   acUnit(S, 'H', AC.x, CH, AC.z, AC.w, AC.h, AC.d);
@@ -489,7 +487,7 @@ function side(s, rand) {
   S.add('D', jitter(chamfer(0.85, 0.26, 0.5, 0.11).clone(), 0.05, rand), '#cfd9e4', M4(-10.9, 0.12, -11.6, 0.08, 0.7)); stool(S, 0, 0, '#5aa6c4', 'D', M4(3.35, 0.2, 2.75, 0, 0.5, H2)); S.add('D', new THREE.IcosahedronGeometry(0.13, 1), '#e8823a', M4(-12.3, 0.13, -13.6));
   for (let i = 0; i < 26; i++) { const x = (rand() * 2 - 1) * 15.6, z = -rand() * 26.6, r = contact(x, z); if (r < 0.98) continue; if (rand() < 0.55) S.box('R', 0.16 + rand() * 0.12, 0.008, 0.12 + rand() * 0.1, pick(rand, ['#f4ecdc', '#e9d9b4', '#d8d2cc']), M4(x, 0.02, z, 0, rand() * 6)); else S.add('R', new THREE.CylinderGeometry(0.035, 0.035, 0.12, 6), pick(rand, [RED, TEAL, YELLOW]), M4(x, 0.04, z, 0, rand() * 6, H2)); }
   for (let i = 0; i < 34; i++) { const gx = rand() < 0.5, x = gx ? Math.round(((rand() * 2 - 1) * 15) / 3.4) * 3.4 : (rand() * 2 - 1) * 15.7, z = gx ? -rand() * 26.5 : -Math.round((rand() * 26) / 3) * 3; if (Math.abs(x) < 15.8 && !SOLIDS.some((c) => x * s > c[0] && x * s < c[3] && z * s > c[2] && z * s < c[5])) weeds(S, x, z, rand, 3 + Math.floor(rand() * 4)); }
-  S.decal(s > 0 ? 'stA' : 'stB', 2.0, 2.0, M4(0, 0.022, -24, -H2, PI)); S.decal('st07', 1.5, 1.5, M4(11.1, 0.022, -8.2, -H2, PI)); S.decal('st21', 1.5, 1.5, M4(-9.6, 0.022, -23.2, -H2, PI));
+  S.decal(s > 0 ? 'stA' : 'stB', 2.0, 2.0, M4(0, 0.022, -24, -H2, PI)); S.decal('st07', 1.5, 1.5, M4(11.1, 0.022, -8.2, -H2, PI));
 }
 
 // ---------------- otoczenie (poza polem gry): nabrzeże, uliczka, stosy kontenerów, magazyny, żurawie ----------------
@@ -545,7 +543,7 @@ function street(S, rand) {                                                   // 
   const L = [
     [-43, { w: 9, d: 7, h: 3.4, wall: '#efe6d6', rim: '#e2493a', name: 'market', sw: 5.2, ac: 4 }], [-33.2, { w: 7, d: 6, h: 9.3, floors: 3, wall: '#e6d3b4', rim: '#cfae84', name: 'hotel', sw: 3.6, asp: 3.43 }],
     [-24.6, { w: 6.4, d: 5.6, h: 3.4, wall: '#f0e7da', rim: '#3a2b25', name: 'barber', sw: 4.2 }], [-14.8, { w: 8.6, d: 6, h: 3.5, wall: '#f4efe6', rim: '#d9402f', name: 'burgers', sw: 4.0, asp: 3.75, cols: RW, ac: 3 }],
-    [-4.8, { w: 6.6, d: 5.6, h: 3.5, wall: '#eadfce', rim: '#2f8fc0', name: 'coffee', sw: 4.6, asp: 5.33, cols: BW }], [4.2, { w: 5.4, d: 5.4, h: 6.3, floors: 2, wall: '#f3f0ea', rim: '#2f7fd0', name: 'police', sw: 3.6, asp: 3.43, cols: ['#2f7fd0', WHITE] }],
+    [-4.8, { w: 6.6, d: 5.6, h: 3.5, wall: '#eadfce', rim: '#2f8fc0', name: 'coffee', sw: 4.4, asp: 5.19, cols: BW }], [4.2, { w: 5.4, d: 5.4, h: 6.3, floors: 2, wall: '#f3f0ea', rim: '#2f7fd0', name: 'police', sw: 3.6, asp: 3.43, cols: ['#2f7fd0', WHITE] }],
     [13.6, { w: 8.2, d: 6.4, h: 6.4, floors: 2, wall: '#f3efe6', rim: '#d8cfbf', name: 'bank', sw: 3.2, asp: 2.68, ac: 3 }], [23.6, { w: 7, d: 6, h: 3.4, wall: '#f2c690', rim: '#c9402f', name: 'market', sw: 4.6, cols: CW2 }],
     [33.2, { w: 8, d: 7, h: 9.4, floors: 3, wall: '#4a4f5e', rim: '#2c313c', name: 'office', sw: 3.4, asp: 3.03, ac: 4 }], [43, { w: 7.4, d: 6, h: 3.4, wall: '#efe6d6', rim: '#2f9a9c', name: 'barber', sw: 4.2, cols: ['#2f9a9c', WHITE] }],
   ];
@@ -565,8 +563,8 @@ function street(S, rand) {                                                   // 
 }
 // zaplecze za spawnem: rzędy kontenerów, hala i żuraw wieżowy (dla obu stron podobne, inne kolory)
 function backyard(S, rand) {
-  const cols = [ORANGE, BLUE, CREAM, GREY, TEAL, RED, NAVY, '#8f97a8', '#d9a441'], logos = ['lines', 'heavy', 'king', 'cold'], hs = [2, 3, 2, 3, 2];
-  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { logo: c === CREAM ? 'freight' : pick(rand, logos), only: f ? 1 : -1, detail: i === 0 || i === 4 }); if (rand() < 0.5) S.decal(pick(rand, ['face', 'cat', 'hand', 'pine']), 1.3, 1.3, M4(x + (rand() - 0.5) * 3, l * CH + 1.2, -28.75 + CW / 2 - 0.018)); }
+  const cols = [ORANGE, BLUE, CREAM, GREY, TEAL, RED, NAVY, '#8f97a8', '#d9a441'], hs = [2, 3, 2, 3, 2];
+  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; const q = f ? 1 : -1, v = (i * 3 + l * 5 + (S.s > 0 ? 0 : 2)) % 7, art = v === 0 ? [[c === CREAM ? 'wKran' : 'cargo', c === CREAM ? 4 : 2.8, 0, 1.35, q]] : v < 4 ? [[WRZUTY[(i * 2 + l + (S.s > 0 ? 0 : 3)) % 5], 4.1, (rand() - 0.5) * 0.8, 1.28, q]] : v === 4 ? [[pick(rand, ZNAKI), 1.8, -1.1, 1.3, q], [pick(rand, TAGI), 1.9, 1.1, 1.25, q]] : v === 5 ? [[pick(rand, TAGI), 2.0, (rand() - 0.5) * 2, 1.2, q]] : []; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { art, only: q, detail: i === 0 || i === 4 }); }
   for (const [x, z, sc] of [[-6.1, -27.42, 0], [7.4, -27.42, 0]]) ivy(S, x, CH * (x < 0 ? 3 : 3), z, rand, { n: 8, sx: 0.6, sz: 0.15, hang: 7, dz: 1 }), void sc;
   for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { const n = 1 + Math.floor(rand() * 4) + (j > 0 ? 1 : 0); for (let l = 0; l < n; l++) if (j === 0 || l >= n - 2) container(S, 'D', -18 + i * 6.5 + (j % 2) * 2, l * CH, -34.5 - j * 3.4, 0, pick(rand, cols), { far: true }); }
   // hala z wielkimi płytami i bramą
@@ -586,7 +584,7 @@ function gantry(S) {
   const { x0, x1, z, h } = GANTRY, Y = '#e8a236', B = '#465273', c = (w, hh, d, col, x, y, zz, rx = 0, rz = 0) => S.cham('D', w, hh, d, col, M4(x, y, zz, rx, 0, rz), 0.08);
   for (const x of [x0, x1]) { for (const s of [-1, 1]) { c(0.75, h - 1.2, 0.75, Y, x, (h - 1.2) / 2 + 1, s * z); c(1.1, 0.9, 2.6, B, x, 0.62, s * z); for (const k of [-0.8, 0.8]) S.add('D', new THREE.CylinderGeometry(0.36, 0.36, 0.4, 10), '#2c2d34', M4(x, 0.36, s * z + k, 0, 0, H2)); S.decal('hazard', 0.7, 1.5, M4(x + (x < 0 ? 0.38 : -0.38), 2.4, s * z, 0, x < 0 ? H2 : -H2)); } c(0.6, 0.7, 2 * z, Y, x, h * 0.45, 0); c(0.8, 0.9, 2 * z + 1.4, Y, x, h, 0); for (const s of [-1, 1]) S.rod('D', V3(x, h * 0.45, 0), V3(x, h - 0.3, s * (z - 0.3)), 0.13, Y, 5); }
   for (const s of [-1, 1]) { c(x1 - x0 + 18, 0.95, 0.6, Y, (x0 + x1) / 2 - 7, h + 0.9, s * 1.7); S.box('D', x1 - x0 + 18, 0.06, 0.8, '#6d7a9c', M4((x0 + x1) / 2 - 7, h + 1.42, s * 2.4)); for (const q of [0.5, 1]) S.box('D', x1 - x0 + 18, 0.04, 0.04, '#6d7a9c', M4((x0 + x1) / 2 - 7, h + 1.42 + q, s * 2.78)); }
-  for (let x = x0 - 15; x < x1 + 2; x += 3) S.box('D', 0.3, 0.3, 3.4, shade(Y, 0.85), M4(x, h + 0.9, 0)); S.rod('D', V3(x0, h + 0.5, 0), V3(x0, h + 7, 0), 0.24, Y, 6); S.rod('D', V3(x0, h + 7, 0), V3(x0 - 15, h + 1.4, 0), 0.07, Y, 4); S.rod('D', V3(x0, h + 7, 0), V3(x1 - 4, h + 1.4, 0), 0.07, Y, 4); c(3, 2.3, 3, WHITE, x1 - 3.4, h + 2.5, 0); S.decal('king', 2.6, 0.7, M4(x1 - 4.92, h + 2.6, 0, 0, -H2)); S.decal('lines', 7, 1.0, M4(6.5, h + 0.92, -2.01, 0, PI)); S.decal('lines', 7, 1.0, M4(-6.5, h + 0.92, 2.01));
+  for (let x = x0 - 15; x < x1 + 2; x += 3) S.box('D', 0.3, 0.3, 3.4, shade(Y, 0.85), M4(x, h + 0.9, 0)); S.rod('D', V3(x0, h + 0.5, 0), V3(x0, h + 7, 0), 0.24, Y, 6); S.rod('D', V3(x0, h + 7, 0), V3(x0 - 15, h + 1.4, 0), 0.07, Y, 4); S.rod('D', V3(x0, h + 7, 0), V3(x1 - 4, h + 1.4, 0), 0.07, Y, 4); c(3, 2.3, 3, WHITE, x1 - 3.4, h + 2.5, 0); for (const q of [1, -1]) S.decal('cargo', 3.2, 0.89, M4(q * -6.5, h + 0.92, q * 2.01, 0, q > 0 ? 0 : PI));
 }
 // ruchome części dla themePort: ładunek suwnicy (wózek, liny, kontener), burger i kubek kręcące się nad mostem
 function movingParts(root) {
