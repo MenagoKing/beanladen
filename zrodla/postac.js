@@ -90,7 +90,7 @@ export function ubierz(root, gasnie, skin) {
   const p = { pos: V(), vel: V(), yaw: 0, pitch: 0, stepOff: 0, slide: 0, slideK: 0, air: 0, onGround: true, crouch: 0, land: 0, ads: 0, walkPhase: 0, tvr: 25, tvx: 0, tvz: 0 }, byla = V(), v = V(); let jest = false, czas = 0;
   ud.predkosc = () => (performance.now() - czas < 250 ? p.vel : null);   // pęd postaci w chwili śmierci (upadek.js)
   const lewa = (inst) => (uk, out) => { out.copy(inst.gripLTP || inst.gripL); inst.group.localToWorld(out); return uk.worldToLocal(out); };
-  // o: {gun, pitch, crouch, air, slide, celuje, y, z, rx, rz}
+  // o: {gun, pitch, crouch, air, slide, celuje, y, z, rx, rz, dod}
   ud.ruch = (o, dt) => {
     if (!(dt > 0) || !o.gun) return; const g = o.gun.group, t = performance.now(); if (g.parent !== H.holder) H.holder.add(g);
     p.pos.copy(root.position).divideScalar(SKALA); v.copy(p.pos).sub(byla).divideScalar(dt); if (!jest || t - czas > 400 || p.pos.distanceTo(byla) > 1.2) { v.set(0, 0, 0); p.vel.set(0, 0, 0); jest = true; } byla.copy(p.pos); czas = t;
@@ -99,7 +99,8 @@ export function ubierz(root, gasnie, skin) {
     p.tvx = staje ? 0 : p.vel.x; p.tvz = staje ? 0 : p.vel.z; p.yaw = root.rotation.y; p.pitch = clamp(o.pitch || 0, -1.2, 1.2); p.crouch = o.crouch || 0; p.slideK = o.slide || 0; p.slide = p.slideK > 0.5 ? 1 : 0; p.ads = damp(p.ads, o.celuje ? 0.6 : 0, 8, dt);
     // poza liczy się w świecie bez skali i bez rodzica (metry modelu), potem wraca pod szkielet postaci
     const rodzic = H.root.parent; H.root.parent = null; tilt.position.set(0, 0, 0); tilt.quaternion.identity(); B.pelvis.position.copy(pel0);
-    H.pose(p, { inst: o.gun, celuje: !!o.celuje, x: 0, y: o.y || 0, z: o.z || 0, rx: o.rx || 0, rz: o.rz || 0 }, lewa(o.gun), dt); H.root.parent = rodzic; H.root.position.set(0, 0, 0); H.root.rotation.set(0, 0, 0);
+    const lz = lewa(o.gun), dod = o.dod;   // dod: oglądanie broni u innego gracza (index.html inspPoza)
+    H.pose(p, { inst: o.gun, celuje: !!o.celuje, x: 0, y: o.y || 0, z: o.z || 0, rx: o.rx || 0, rz: o.rz || 0, po: dod && dod.po }, dod ? (uk, out) => dod.lewa(uk, out, lz) : lz, dt); H.root.parent = rodzic; H.root.position.set(0, 0, 0); H.root.rotation.set(0, 0, 0);
     const h = ud.hr; if (h && h.on) { tilt.rotation.set(h.x * 0.5, h.y * 0.5, h.z * 0.5); tilt.position.y = -h.dip * 0.5; }   // szarpnięcie po trafieniu (ragdoll.js)
     ud.tryb = byl = 'ruch';
   };

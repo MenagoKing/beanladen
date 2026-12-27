@@ -10,6 +10,8 @@ const zgiecie = (z, k) => Q().setFromAxisAngle(new THREE.Vector3(0, 0, 1), z * k
 // dłoń luźna i otwarta (do puszczania i łapania); k = 1 prawa, -1 lewa
 const poza = (t) => [1, -1].map((k) => [...t.flat().map((z) => zgiecie(z, k)), Q(), Q(), Q()]);
 const LUZNA = poza([[-0.30, -0.45, -0.28], [-0.38, -0.55, -0.32], [-0.46, -0.60, -0.35], [-0.52, -0.62, -0.36]]), OTWARTA = poza([[-0.10, -0.22, -0.14], [-0.12, -0.26, -0.16], [-0.16, -0.28, -0.18], [-0.20, -0.30, -0.20]]);
+// dłoń zwisająca przy udzie (ręka opuszczona przy oglądaniu broni, postać widziana z zewnątrz): palce tylko lekko ugięte
+const ZWIS = poza([[-0.13, -0.25, -0.15], [-0.16, -0.29, -0.17], [-0.20, -0.31, -0.19], [-0.25, -0.33, -0.21]]);
 const F0 = [1, -1].map((k) => new THREE.Vector3(0.72 * k, -0.694, 0).normalize()), P0 = [1, -1].map((k) => new THREE.Vector3(-0.694 * k, -0.72, 0).normalize());
 const M = new THREE.Matrix4(), M0 = new THREE.Matrix4(), zt = V(), a = V(), b = V(), q = Q(), q1 = Q(), baza = (m, F, P) => m.makeBasis(F, P, zt.crossVectors(F, P));
 const dekoduj = (d) => ({ p: V().fromArray(d.p), q: Q().fromArray(d.q), k: d.k.map((x) => Q().fromArray(x)) }), pam = new Map();
@@ -23,13 +25,15 @@ function wczytaj(out, D, inst, nazwa, cel, st) {
   const d = D[nazwa === 'grip' || nazwa === 'L' ? (OCZY && D.Lo ? 'Lo' : 'L') : nazwa];
   if (nazwa === 'rest' || !d) {                                         // luźna dłoń w kierunku podanym przez choreografię: n = od dłoni na zewnątrz, w = ku łokciowi
     a.fromArray(cel.w).negate().normalize(); b.fromArray(cel.n).negate(); b.addScaledVector(a, -b.dot(a)).normalize(); const j = 0.9 / (inst.pistol ? 0.816 : 0.75);
-    out.q.setFromRotationMatrix(baza(M, a, b).multiply(baza(M0, F0[1], P0[1]).transpose())); out.o.copy(a).multiplyScalar(-0.045 * j).addScaledVector(b, -0.024 * j); out.k.forEach((x, i) => x.copy(LUZNA[1][i])); return;
+    out.q.setFromRotationMatrix(baza(M, a, b).multiply(baza(M0, F0[1], P0[1]).transpose())); if (cel.nadg) out.o.set(0, 0, 0); else out.o.copy(a).multiplyScalar(-0.045 * j).addScaledVector(b, -0.024 * j);   // nadg: cel jest już nadgarstkiem (ręka zwisająca u postaci)
+    out.k.forEach((x, i) => x.copy((cel.nadg ? ZWIS : LUZNA)[1][i])); return;
   }
   out.o.copy(d.p); if (nazwa === 'M') out.o.sub(magPunkt(inst, a)); else if (nazwa === 'L' || nazwa === 'grip') out.o.sub(inst.gripL || out.o); else out.o.sub(a.fromArray(cel.p));
   out.q.copy(d.q); out.k.forEach((x, i) => x.copy(d.k[i])); if (nazwa === 'M' && st.rot) { q1.setFromAxisAngle(OX, st.rot); out.o.applyQuaternion(q1); out.q.premultiply(q1); }
 }
 // w połowie drogi między chwytami palce się otwierają, żeby nie przejść przez broń
-function zmieszaj(x, y, t) { x.o.lerp(y.o, t); x.q.slerp(y.q, t); const otw = Math.sin(Math.PI * t) ** 2 * 0.9; for (let i = 0; i < 15; i++) { x.k[i].slerp(y.k[i], gladko(t)); if (otw > 0.001) x.k[i].slerp(OTWARTA[1][i], otw); } }
+// tq: osobne tempo obrotu dłoni (ręka opuszczana u postaci: dłoń od razu układa się wzdłuż przedramienia, a do chwytu obraca się dopiero pod koniec drogi)
+function zmieszaj(x, y, t, tq = t) { x.o.lerp(y.o, t); x.q.slerp(y.q, tq); const otw = Math.sin(Math.PI * t) ** 2 * 0.9; for (let i = 0; i < 15; i++) { x.k[i].slerp(y.k[i], gladko(t)); if (otw > 0.001) x.k[i].slerp(OTWARTA[1][i], otw); } }
 
 // inst = broń, punkt = cel dłoni w świecie, gq = obrót broni w świecie; wynik: wrist i hq = nadgarstek i obrót dłoni w świecie, palce ustawione.
 // inst.dlonL (tylko lewa): {w: 0..1 ile dłoni jest na magazynku, rot: obrót magazynka, wo: 0..1 ile z choreografii oglądania, a, b, t: między którymi kotwicami, pa, pb: te kotwice}
@@ -52,7 +56,7 @@ export function ulozDlon(B, lewa, inst, punkt, gq, wrist, hq, oczy = false) {
   if (st.rack) { wrist.copy(punkt); hq.copy(gq).multiply(st.rack.q); for (let j = 0; j < 15; j++) B[NAZWY[j] + bok].quaternion.copy(st.rack.k[j]); return; }
   wczytaj(A, D, inst, 'L', null, st);
   if (st.w > 0) { wczytaj(B1, D, inst, 'M', null, st); zmieszaj(A, B1, st.w); }
-  if (st.wo > 0) { wczytaj(B1, D, inst, st.a, st.pa, st); if (st.a !== st.b && st.t > 0) { wczytaj(C, D, inst, st.b, st.pb, st); zmieszaj(B1, C, st.t); } if (st.wo < 1) zmieszaj(A, B1, st.wo); else { A.o.copy(B1.o); A.q.copy(B1.q); B1.k.forEach((x, i) => A.k[i].copy(x)); } }
+  if (st.wo > 0) { wczytaj(B1, D, inst, st.a, st.pa, st); if (st.a !== st.b && st.t > 0) { wczytaj(C, D, inst, st.b, st.pb, st); zmieszaj(B1, C, st.t, st.b === 'rest' && st.pb.nadg ? gladko(st.t * 1.7) : st.a === 'rest' && st.pa.nadg ? gladko((st.t - 0.4) / 0.6) : st.t); } if (st.wo < 1) zmieszaj(A, B1, st.wo); else { A.o.copy(B1.o); A.q.copy(B1.q); B1.k.forEach((x, i) => A.k[i].copy(x)); } }
   wrist.copy(A.o).multiplyScalar(s).applyQuaternion(gq).add(punkt); hq.copy(gq).multiply(A.q); for (let j = 0; j < 15; j++) B[NAZWY[j] + bok].quaternion.copy(A.k[j]);
 }
 const BRAK = { w: 0, wo: 0 };

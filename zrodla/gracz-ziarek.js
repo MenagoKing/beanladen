@@ -647,11 +647,23 @@ export function zbudujGracza(H) {
     const g = bron.inst.group, C = CHWYT[bron.inst.pistol ? 'pistol' : 'rifle'];
     B.upperarm_r.getWorldPosition(a); B.upperarm_l.getWorldPosition(b); holder.position.copy(tilt.worldToLocal(a.add(b).multiplyScalar(0.5))); holder.rotation.x = p.pitch * (1 - 0.6 * R.sprint);
     g.scale.setScalar(C.s); g.rotation.set(bron.rx, bron.ry, bron.rz, 'YXZ'); g.position.set(C.p.x + bron.x, C.p.y + bron.y, C.p.z + bron.z); holder.updateWorldMatrix(false, true);
-    const gq = g.getWorldQuaternion(new THREE.Quaternion()), rq = tilt.getWorldQuaternion(new THREE.Quaternion()), prawy = g.localToWorld(bron.inst.gripR.clone()), lewy = lewa(tilt, V()); tilt.localToWorld(lewy);
+    // oglądanie broni (F): dodatkowy ruch broni; gdy prawa dłoń by nie sięgnęła, broń wraca bliżej barku (dłoń nie odkleja się od chwytu)
+    if (bron.po) {
+      bron.po(g); g.updateWorldMatrix(false, true); ulozDlon(B, false, bron.inst, g.localToWorld(a.copy(bron.inst.gripR)), g.getWorldQuaternion(q), wrist, hq); B.upperarm_r.getWorldPosition(bark);
+      const nad = wrist.distanceTo(bark) - ZASIEG * 0.97; if (nad > 0) { d.copy(bark).sub(wrist).normalize().multiplyScalar(nad); g.getWorldPosition(a).add(d); g.position.copy(holder.worldToLocal(a)); }
+      g.updateWorldMatrix(false, true);
+    }
+    const gq = g.getWorldQuaternion(new THREE.Quaternion()), rq = tilt.getWorldQuaternion(new THREE.Quaternion()), prawy = g.localToWorld(bron.inst.gripR.clone()); const U = tilt.userData; tilt.worldToLocal(B.clavicle_l.getWorldPosition(U.obojL || (U.obojL = V())));
+    // wahanie zwisającej lewej ręki w rytm kroków: naprzeciw lewej nogi (lewa stopa z przodu = ręka z tyłu), wygładzone
+    U.mach = damp(U.mach || 0, clamp((cel[0].z - cel[1].z) * 0.13, -0.065, 0.065), 16, dt); const lewy = lewa(tilt, V()); tilt.localToWorld(lewy);
     ulozDlon(B, false, bron.inst, prawy, gq, wrist, hq); reka(rece[0], V(0.75, -1, 0.25).applyQuaternion(rq));
     ulozDlon(B, true, bron.inst, lewy, gq, wrist, hq);
     const dl = bron.inst.dlonL, naMag = dl ? dl.w : 0; oś.set(0, 0, 1).applyQuaternion(gq);
-    reka(rece[1], (bron.inst.pistol ? V(-0.5, -0.8, 0.35) : V(-0.7, -1, 0)).applyQuaternion(rq), 1 - naMag);   // pistolet: łokieć nisko i lekko z tyłu, więc nadgarstek jest prawie prosty
+    // ręka opuszczona przy oglądaniu broni (kotwica „rest”): łokieć zgina się do tyłu, jak w luźno zwisającej ręce
+    const wd = dl && dl.wo > 0 ? dl.wo * ((dl.a === 'rest' ? 1 - dl.t : 0) + (dl.b === 'rest' ? dl.t : 0)) : 0, lok = bron.inst.pistol ? V(-0.5, -0.8, 0.35) : V(-0.7, -1, 0); if (wd > 0) lok.lerp(a.set(-0.35, 0, 1), st(wd));
+    reka(rece[1], lok.applyQuaternion(rq), 1 - Math.max(naMag, wd));   // pistolet: łokieć nisko i lekko z tyłu, więc nadgarstek jest prawie prosty
+    // kierunek lewego przedramienia w układzie tułowia: po nim układa się zwisająca dłoń w następnej klatce (index.html inspLeft)
+    B.lowerarm_l.getWorldPosition(a); B.hand_l.getWorldPosition(b).sub(a).normalize(); (U.przedL || (U.przedL = V())).copy(b).applyQuaternion(q.copy(rq).invert());
     // magazynek trzymany w dłoni idzie za nią, gdy ręka nie sięga tak daleko, jak chce animacja przeładowania
     if (dl && dl.mag && naMag > 0 && bron.inst.mag.parent) { B.hand_l.getWorldPosition(a).sub(celD).applyQuaternion(q.copy(gq).invert()).divideScalar(g.scale.x); bron.inst.mag.position.addScaledVector(a, st((naMag - 0.6) / 0.4)); }
   };

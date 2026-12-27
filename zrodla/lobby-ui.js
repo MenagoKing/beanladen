@@ -33,7 +33,7 @@ const DICT = {
     'pm.title': 'Menu', 'pm.text': 'Gra toczy się dalej. Naciśnij Esc albo kliknij Wznów, aby wrócić.', 'pm.resume': 'WZNÓW', 'pm.lobby': 'Wróć do lobby', 'pm.back': 'Wróć', 'pm.tagQuit': 'OPUSZCZASZ MECZ', 'pm.soundOn': 'Dźwięk: wł. (M)', 'pm.soundOff': 'Dźwięk: wył. (M)', 'pm.sure': 'Na pewno?', 'pm.quitStake': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem i utratę stawki</b>. Tej operacji nie da się cofnąć.', 'pm.quitFree': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem</b>.', 'pm.lose': 'TRACISZ STAWKĘ', 'pm.stay': 'Zostań w meczu', 'pm.leave': 'Tak, wychodzę', 'pm.lock': 'Kliknij, aby sterować myszą', 'pm.soft': 'Mysz bez blokady: przesuń kursor do krawędzi, aby się obracać', 'hud.hits': 'Trafione cele', 'hud.bones': 'V – widok · B – pokaż kości',
     'set.bindHint': 'Kliknij akcję (albo klawisz na klawiaturze) i naciśnij nowy klawisz. Esc anuluje.', 'set.press': 'Naciśnij klawisz…', 'set.reset': 'Przywróć domyślne', 'set.mouse': 'Strzał: lewy przycisk myszy · Celowanie: prawy',
     'act.fwd': 'Do przodu', 'act.back': 'Do tyłu', 'act.left': 'W lewo', 'act.right': 'W prawo', 'act.sprint': 'Bieg', 'act.jump': 'Skok', 'act.crouch': 'Kucanie',
-    'act.reload': 'Przeładowanie', 'act.inspect': 'Oglądanie broni', 'act.prev': 'Poprzednia broń', 'act.view': 'Zmiana widoku', 'act.mute': 'Wycisz dźwięk',
+    'act.reload': 'Przeładowanie', 'act.inspect': 'Oglądanie broni', 'act.prev': 'Poprzednia broń', 'act.drop': 'Wyrzucenie broni', 'act.use': 'Podniesienie / zamiana', 'act.view': 'Zmiana widoku', 'act.mute': 'Wycisz dźwięk',
     'auth.title': 'Konto', 'auth.login': 'Logowanie', 'auth.register': 'Rejestracja', 'auth.user': 'Nazwa użytkownika', 'auth.pass': 'Hasło', 'auth.pass2': 'Powtórz hasło',
     'auth.doLogin': 'Zaloguj się', 'auth.doRegister': 'Załóż konto', 'auth.userRule': '3–16 znaków: litery, cyfry, _', 'auth.passRule': 'Minimum 10 znaków',
     'auth.errUser': 'Nazwa: 3–16 znaków (litery, cyfry, _)', 'auth.errPass': 'Hasło musi mieć minimum 10 znaków', 'auth.errMatch': 'Hasła się różnią', 'auth.errExists': 'Ta nazwa jest już zajęta',
@@ -66,7 +66,7 @@ const DICT = {
     'pm.title': 'Menu', 'pm.text': 'The game keeps running. Press Esc or click Resume to go back.', 'pm.resume': 'RESUME', 'pm.lobby': 'Back to lobby', 'pm.back': 'Back', 'pm.tagQuit': 'LEAVING THE MATCH', 'pm.soundOn': 'Sound: on (M)', 'pm.soundOff': 'Sound: off (M)', 'pm.sure': 'Are you sure?', 'pm.quitStake': 'Leaving during the match means <b>a forfeit loss and losing your stake</b>. This cannot be undone.', 'pm.quitFree': 'Leaving during the match means <b>a forfeit loss</b>.', 'pm.lose': 'YOU LOSE YOUR STAKE', 'pm.stay': 'Stay in the match', 'pm.leave': 'Yes, leave', 'pm.lock': 'Click to control with the mouse', 'pm.soft': 'Mouse not captured: move the cursor to the edge to keep turning', 'hud.hits': 'Targets hit', 'hud.bones': 'V – view · B – show bones',
     'set.bindHint': 'Click an action (or a key on the keyboard) and press a new key. Esc cancels.', 'set.press': 'Press a key…', 'set.reset': 'Restore defaults', 'set.mouse': 'Fire: left mouse button · Aim: right',
     'act.fwd': 'Forward', 'act.back': 'Back', 'act.left': 'Left', 'act.right': 'Right', 'act.sprint': 'Sprint', 'act.jump': 'Jump', 'act.crouch': 'Crouch',
-    'act.reload': 'Reload', 'act.inspect': 'Inspect weapon', 'act.prev': 'Previous weapon', 'act.view': 'Change view', 'act.mute': 'Mute sound',
+    'act.reload': 'Reload', 'act.inspect': 'Inspect weapon', 'act.prev': 'Previous weapon', 'act.drop': 'Drop weapon', 'act.use': 'Pick up / swap', 'act.view': 'Change view', 'act.mute': 'Mute sound',
     'auth.title': 'Account', 'auth.login': 'Log in', 'auth.register': 'Sign up', 'auth.user': 'Username', 'auth.pass': 'Password', 'auth.pass2': 'Repeat password',
     'auth.doLogin': 'Log in', 'auth.doRegister': 'Create account', 'auth.userRule': '3–16 characters: letters, digits, _', 'auth.passRule': 'At least 10 characters',
     'auth.errUser': 'Username: 3–16 characters (letters, digits, _)', 'auth.errPass': 'Password must be at least 10 characters', 'auth.errMatch': 'Passwords do not match', 'auth.errExists': 'This username is taken',
@@ -99,7 +99,7 @@ const DICT = {
     'pm.title': 'Меню', 'pm.text': 'Игра продолжается. Нажми Esc или «Продолжить», чтобы вернуться.', 'pm.resume': 'ПРОДОЛЖИТЬ', 'pm.lobby': 'Вернуться в лобби', 'pm.back': 'Назад', 'pm.tagQuit': 'ВЫХОД ИЗ МАТЧА', 'pm.soundOn': 'Звук: вкл. (M)', 'pm.soundOff': 'Звук: выкл. (M)', 'pm.sure': 'Точно?', 'pm.quitStake': 'Выход во время матча означает <b>техническое поражение и потерю ставки</b>. Это действие нельзя отменить.', 'pm.quitFree': 'Выход во время матча означает <b>техническое поражение</b>.', 'pm.lose': 'ТЫ ТЕРЯЕШЬ СТАВКУ', 'pm.stay': 'Остаться в матче', 'pm.leave': 'Да, выйти', 'pm.lock': 'Нажми, чтобы управлять мышью', 'pm.soft': 'Мышь не захвачена: веди курсор к краю, чтобы поворачиваться', 'hud.hits': 'Сбито целей', 'hud.bones': 'V – вид · B – показать кости',
     'set.bindHint': 'Нажми на действие (или клавишу на схеме) и выбери новую клавишу. Esc – отмена.', 'set.press': 'Нажми клавишу…', 'set.reset': 'Сбросить', 'set.mouse': 'Выстрел: левая кнопка мыши · Прицел: правая',
     'act.fwd': 'Вперёд', 'act.back': 'Назад', 'act.left': 'Влево', 'act.right': 'Вправо', 'act.sprint': 'Бег', 'act.jump': 'Прыжок', 'act.crouch': 'Присед / подкат',
-    'act.reload': 'Перезарядка', 'act.inspect': 'Осмотр оружия', 'act.prev': 'Предыдущее оружие', 'act.view': 'Смена вида', 'act.mute': 'Выключить звук',
+    'act.reload': 'Перезарядка', 'act.inspect': 'Осмотр оружия', 'act.prev': 'Предыдущее оружие', 'act.drop': 'Выбросить оружие', 'act.use': 'Поднять / сменить', 'act.view': 'Смена вида', 'act.mute': 'Выключить звук',
     'auth.title': 'Аккаунт', 'auth.login': 'Вход', 'auth.register': 'Регистрация', 'auth.user': 'Имя пользователя', 'auth.pass': 'Пароль', 'auth.pass2': 'Повтори пароль',
     'auth.doLogin': 'Войти', 'auth.doRegister': 'Создать аккаунт', 'auth.userRule': '3–16 символов: буквы, цифры, _', 'auth.passRule': 'Минимум 10 символов',
     'auth.errUser': 'Имя: 3–16 символов (буквы, цифры, _)', 'auth.errPass': 'Пароль – минимум 10 символов', 'auth.errMatch': 'Пароли не совпадают', 'auth.errExists': 'Это имя уже занято',
@@ -132,7 +132,7 @@ const DICT = {
     'pm.title': 'Menú', 'pm.text': 'La partida sigue. Pulsa Esc o haz clic en Reanudar para volver.', 'pm.resume': 'REANUDAR', 'pm.lobby': 'Volver al lobby', 'pm.back': 'Volver', 'pm.tagQuit': 'SALES DE LA PARTIDA', 'pm.soundOn': 'Sonido: activado (M)', 'pm.soundOff': 'Sonido: desactivado (M)', 'pm.sure': '¿Seguro?', 'pm.quitStake': 'Salir durante la partida supone <b>una derrota por abandono y la pérdida de la apuesta</b>. No se puede deshacer.', 'pm.quitFree': 'Salir durante la partida supone <b>una derrota por abandono</b>.', 'pm.lose': 'PIERDES LA APUESTA', 'pm.stay': 'Quedarme en la partida', 'pm.leave': 'Sí, salir', 'pm.lock': 'Haz clic para controlar con el ratón', 'pm.soft': 'Ratón sin capturar: lleva el cursor al borde para seguir girando', 'hud.hits': 'Objetivos abatidos', 'hud.bones': 'V – vista · B – ver huesos',
     'set.bindHint': 'Haz clic en una acción (o en una tecla del teclado) y pulsa una tecla nueva. Esc cancela.', 'set.press': 'Pulsa una tecla…', 'set.reset': 'Restablecer', 'set.mouse': 'Disparo: botón izquierdo · Apuntar: derecho',
     'act.fwd': 'Adelante', 'act.back': 'Atrás', 'act.left': 'Izquierda', 'act.right': 'Derecha', 'act.sprint': 'Correr', 'act.jump': 'Saltar', 'act.crouch': 'Agacharse / deslizar',
-    'act.reload': 'Recargar', 'act.inspect': 'Inspeccionar arma', 'act.prev': 'Arma anterior', 'act.view': 'Cambiar vista', 'act.mute': 'Silenciar',
+    'act.reload': 'Recargar', 'act.inspect': 'Inspeccionar arma', 'act.prev': 'Arma anterior', 'act.drop': 'Soltar arma', 'act.use': 'Recoger / cambiar', 'act.view': 'Cambiar vista', 'act.mute': 'Silenciar',
     'auth.title': 'Cuenta', 'auth.login': 'Iniciar sesión', 'auth.register': 'Registro', 'auth.user': 'Nombre de usuario', 'auth.pass': 'Contraseña', 'auth.pass2': 'Repite la contraseña',
     'auth.doLogin': 'Entrar', 'auth.doRegister': 'Crear cuenta', 'auth.userRule': '3–16 caracteres: letras, números, _', 'auth.passRule': 'Mínimo 10 caracteres',
     'auth.errUser': 'Nombre: 3–16 caracteres (letras, números, _)', 'auth.errPass': 'La contraseña debe tener al menos 10 caracteres', 'auth.errMatch': 'Las contraseñas no coinciden', 'auth.errExists': 'Ese nombre ya está en uso',
@@ -149,7 +149,8 @@ const DICT = {
     'stake.fee': 'Comisión (10%)', 'set.vMaster': 'Volumen general', 'set.vMasterD': 'Todos los sonidos', 'set.vMenu': 'Sonidos del menú', 'set.vMenuD': 'Clics, ventanas, sorteo del mapa', 'set.vMusic': 'Música', 'set.vMusicD': 'Música en el lobby', 'set.vGame': 'Sonidos del juego', 'set.vGameD': 'Disparos, impactos, recargas', 'set.preview': 'Escuchar', 'set.secView': 'Vista', 'set.secKeys': 'Teclas', 'set.fovD': 'Más ángulo = ves más, objetos más pequeños', 'tx.fee': 'comisión {a}', 'set.reserved': 'Esta tecla está reservada (armas 1–4 y Esc)', 'kb.move': 'Movimiento', 'kb.fight': 'Combate', 'kb.sys': 'Otros', 'kb.lmb': 'Clic izq.', 'kb.rmb': 'Clic der.', 'kb.mmb': 'Rueda', 'kb.fire': 'Disparo', 'kb.aim': 'Apuntar', 'kb.wheel': 'Cambiar arma', 'kb.weapons': 'Arma 1–4', 'kb.pause': 'Pausa', 'kb.alt': 'alternativa',
   },
 };
-export const LANGS = [{ id: 'pl', name: 'Polski' }, { id: 'en', name: 'English' }, { id: 'ru', name: 'Русский' }, { id: 'es', name: 'Español' }];
+// Polski zdjęty z wyboru języka (decyzja z 2026-12-27); teksty pl zostają w słownikach, ale nie da się ich włączyć.
+export const LANGS = [{ id: 'en', name: 'English' }, { id: 'ru', name: 'Русский' }, { id: 'es', name: 'Español' }];
 const FLAGS = {
   pl: '<svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#dc143c"/></svg>',
   en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="lbuk1"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="lbuk2"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#lbuk1)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#lbuk2)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
@@ -192,12 +193,12 @@ export const AUTH_TXT = {
     'auth.googleOff': 'El inicio con Google funciona cuando el juego está conectado al servidor.', 'auth.googleErr': 'No se pudo iniciar sesión con Google.', 'auth.pw1': 'Débil', 'auth.pw2': 'Regular', 'auth.pw3': 'Buena', 'auth.pw4': 'Fuerte' },
 };
 for (const l in AUTH_TXT) if (DICT[l]) Object.assign(DICT[l], AUTH_TXT[l]);   // zakładka Business w ustawieniach
-export function t(key, vars) { let s = (DICT[LANG] && DICT[LANG][key]) ?? DICT.pl[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s; }
+export function t(key, vars) { let s = (DICT[LANG] && DICT[LANG][key]) ?? DICT.en[key] ?? DICT.pl[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s; }
 
 // ---------------- sterowanie ----------------
 export const ACTIONS = [
   ['fwd', 'KeyW'], ['back', 'KeyS'], ['left', 'KeyA'], ['right', 'KeyD'], ['sprint', 'ShiftLeft'], ['jump', 'Space'], ['crouch', 'KeyC'],
-  ['reload', 'KeyR'], ['inspect', 'KeyF'], ['prev', 'KeyQ'], ['mute', 'KeyM'],
+  ['reload', 'KeyR'], ['inspect', 'KeyF'], ['prev', 'KeyQ'], ['drop', 'KeyG'], ['use', 'KeyE'], ['mute', 'KeyM'],
 ];
 const keyLabel = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', Tab: 'Tab', CapsLock: 'Caps',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' }[c]
@@ -356,7 +357,7 @@ export function initLobbyUI(ctx) {
   const defBinds = Object.fromEntries(ACTIONS);
   let S = { lang: 'en', volume: 80, vMenu: 70, vGame: 100, vMusic: 60, fov: 78, sens: 1, sensAds: 1, binds: { ...defBinds } };
   try { const v = JSON.parse(ls.get('fasolka-settings') || 'null'); if (v) S = { ...S, ...v, binds: { ...defBinds, ...(v.binds || {}) } }; } catch {}
-  if (!S.langPicked || !DICT[S.lang]) S.lang = 'en';
+  if (!S.langPicked || !LANGS.some(l => l.id === S.lang)) S.lang = 'en';
   S.fov = 78;   // pole widzenia stałe – takie samo dla wszystkich graczy (bez ustawienia)   // domyślnie angielski, dopóki gracz sam nie wybierze języka
   LANG = S.lang;
   let pushT = 0;
@@ -511,7 +512,7 @@ export function initLobbyUI(ctx) {
     renderSettings(); };
 
   // ---- ilustracja klawiatury 60% z podświetleniem klawiszy w użyciu ----
-  const CAT = { fwd: 'move', back: 'move', left: 'move', right: 'move', sprint: 'move', jump: 'move', crouch: 'move', reload: 'fight', inspect: 'fight', prev: 'fight', view: 'sys', mute: 'sys' };
+  const CAT = { fwd: 'move', back: 'move', left: 'move', right: 'move', sprint: 'move', jump: 'move', crouch: 'move', reload: 'fight', inspect: 'fight', prev: 'fight', drop: 'fight', use: 'fight', view: 'sys', mute: 'sys' };
   const FIXED = { Digit1: ['kb.weapons', 'fight'], Digit2: ['kb.weapons', 'fight'], Digit3: ['kb.weapons', 'fight'], Digit4: ['kb.weapons', 'fight'], Escape: ['kb.pause', 'sys'] };
   const ALT = { ControlLeft: 'crouch', ShiftRight: 'sprint' };      // zapasowe klawisze wbudowane w grę
   const RESERVED = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Escape']);

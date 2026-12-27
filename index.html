@@ -56,7 +56,7 @@
         small=Math.min(screen.width,screen.height)<600,phoneUA=/iPhone|iPod|Android.+Mobile|Windows Phone|Mobile Safari(?!.*iPad)/i.test(ua);
     if(!((coarse&&small)||phoneUA)||/[?&]desktop=1/.test(location.search))return;
     document.documentElement.classList.add('mobile-gate');window.__mobileGate=true;
-    var L='en';try{var st=JSON.parse(localStorage.getItem('fasolka-settings')||'null');if(st&&st.langPicked&&st.lang)L=st.lang}catch(e){}
+    var L='en';try{var st=JSON.parse(localStorage.getItem('fasolka-settings')||'null');if(st&&st.langPicked&&st.lang&&st.lang!='pl')L=st.lang}catch(e){}
     var T={pl:['Wersja mobilna','już wkrótce','BEANLADEN nie jest jeszcze dostępny na telefonach. Zagraj już teraz na komputerze lub laptopie w dowolnej przeglądarce.','Graj na PC'],
       ru:['Мобильная версия','скоро','BEANLADEN пока недоступен на телефонах. Играй прямо сейчас на компьютере или ноутбуке в любом браузере.','Играй на ПК'],
       es:['Versión móvil','muy pronto','BEANLADEN aún no está disponible en móviles. Juega ya en tu PC o portátil desde cualquier navegador.','Juega en PC']}[L];
@@ -104,7 +104,7 @@
   #dmgnums b.h::before{content:'';display:inline-block;width:4px;height:4px;margin:0 4px 0 0;vertical-align:.2em;background:currentColor;transform:rotate(45deg);box-shadow:0 0 2px rgba(0,0,0,.9)}
   #score b{font-size:20px;color:var(--accent)}
   #cross{left:50%;top:50%;width:0;height:0}
-  #cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000;transition:background .08s}
+  #cross i{position:absolute;background:#32fa32;box-shadow:0 0 1px rgba(0,0,0,.9);transition:background .08s}   /* klasyczny zielony celownik jak w CS:GO */
   #cross .h{width:9px;height:2px;top:-1px}#cross .v{width:2px;height:9px;left:-1px}
   #cross i.l{left:calc(-9px - var(--g,6px))}#cross i.r{left:var(--g,6px)}#cross i.t{top:calc(-9px - var(--g,6px))}#cross i.b{top:var(--g,6px)}
   #cross.ads{opacity:.0}
@@ -143,59 +143,47 @@
   :root{--hud-glass:rgba(10,22,48,.8);--hud-glass2:rgba(6,14,32,.86);--hud-ink:#f4f7ff;--hud-dim:rgba(207,224,255,.62);--hud-line:rgba(207,224,255,.28);
     --hud-gold:linear-gradient(180deg,#fff7a8,#ffd400 60%,#f5ad00);--hud-goldc:#ffd400;--hud-red:#ff5a48;--hud-redg:linear-gradient(180deg,#ff9a88,#e5432f);
     --hud-num:Anton,Oswald,Impact,"Arial Narrow",sans-serif;--hud-lbl:Rajdhani,Oswald,"Arial Narrow",sans-serif}
-  #hp,#ammo,#slots{color:var(--hud-ink);text-shadow:0 2px 6px rgba(0,0,0,.45)}
-  /* zdrowie: złoty blok z krzyżem + szklany panel z liczbą i segmentowym paskiem (biały „ślad” pokazuje świeże obrażenia) */
-  #hp{left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;align-items:stretch;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
-  #hp .ic{width:54px;display:grid;place-items:center;background:var(--hud-gold);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%);transition:background .2s}
-  #hp .ic svg{width:26px;height:26px;fill:#2a1c00;margin-right:6px}
-  #hp .col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:158px;margin-left:-5px;padding:7px 24px 9px 18px;background:var(--hud-glass);
-    clip-path:polygon(11px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
-  #hp .top{display:flex;align-items:baseline;gap:9px}
-  #hp em{font:400 40px/1 var(--hud-num);font-style:normal;letter-spacing:.02em;min-width:2.1ch}
-  #hp small{font:700 11px/1 var(--hud-lbl);letter-spacing:.24em;color:var(--hud-dim)}
-  #hp i{position:relative;display:block;height:7px;background:rgba(255,255,255,.12);transform:skewX(-20deg);overflow:hidden}
+  /* HUD w układzie CS:GO (własne rysunki i ogólnodostępny krój): życie i pancerz w lewym dolnym rogu, amunicja w prawym dolnym, nad nią lista broni.
+     --u: jeden piksel ekranu 1080p, więc HUD rośnie i maleje razem z wysokością okna */
+  :root{--u:max(.7px,calc(100vh / 1080));--cs-ink:#e9ebe0;--cs-dim:rgba(233,235,224,.5);--cs-red:#ff4b3a;--cs-num:Rajdhani,"Arial Narrow",sans-serif;
+    --cs-sh:0 0 calc(3*var(--u)) rgba(0,0,0,.75),0 calc(1*var(--u)) calc(2*var(--u)) rgba(0,0,0,.6)}
+  #hp,#ammo,#slots{color:var(--cs-ink);font-family:var(--cs-num);text-shadow:var(--cs-sh)}
+  #hp,#ammo{bottom:0;height:calc(54*var(--u));display:flex;align-items:center}
+  #hp{left:0;padding:0 calc(90*var(--u)) 0 calc(38*var(--u));gap:calc(40*var(--u));background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.34) 62%,transparent)}
+  #hp .v{display:flex;align-items:center;transition:opacity .2s}
+  #hp .v svg{width:calc(22*var(--u));height:calc(22*var(--u));fill:currentColor;opacity:.8;filter:drop-shadow(0 0 calc(2*var(--u)) rgba(0,0,0,.6))}
+  #hp em{font:700 calc(41*var(--u))/1 var(--cs-num);font-style:normal;min-width:calc(66*var(--u));text-align:right;margin:0 calc(9*var(--u)) 0 calc(3*var(--u))}
+  #hp i{position:relative;display:block;width:calc(82*var(--u));height:calc(10*var(--u));background:rgba(0,0,0,.42)}
   #hp i b,#hp i s{position:absolute;left:0;top:0;bottom:0;width:100%}
-  #hp i s{background:rgba(255,255,255,.8);transition:width .5s ease .35s}
-  #hp i b{background:linear-gradient(90deg,#3fd97a,#9dff73);transition:width .12s,background .2s}
-  #hp i::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),var(--hud-glass2) calc(10% - 2px) 10%)}
-  #hp.mid i b{background:linear-gradient(90deg,#ff9d2e,#ffd400)}
-  #hp.low em,#hp.low small{color:var(--hud-red)}#hp.low i b{background:var(--hud-red)}#hp.low .ic{background:var(--hud-redg)}#hp.low .ic svg{fill:#fff}
-  #hp.low .col{animation:hud-pulse 1s ease-in-out infinite}
-  @keyframes hud-pulse{50%{background:rgba(96,12,18,.78)}}
-  /* amunicja: nazwa broni złotem, duży magazynek, pasek pocisków, pasek przeładowania */
-  #ammo{right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:5px;
-    min-width:236px;padding:7px 20px 9px 30px;background:var(--hud-glass);clip-path:polygon(13px 0,100% 0,100% 100%,0 100%)}
-  #ammo::before{content:"";position:absolute;left:13px;right:0;top:0;height:2px;background:var(--hud-gold)}
-  #ammo small{display:block;min-height:13px;font:700 12px/13px var(--hud-lbl);letter-spacing:.22em;text-transform:uppercase;color:var(--hud-goldc)}
-  #ammo .row{display:flex;align-items:flex-end;gap:14px}
-  #bullets{display:flex;align-items:flex-end;gap:2px;height:24px;margin-bottom:5px}
-  #bullets i{display:block;width:3px;height:20px;transform:skewX(-14deg);background:var(--hud-ink);transition:background .15s}
-  #bullets i.e{background:rgba(255,255,255,.16)}
-  #ammo b{display:inline-block;font:400 46px/1 var(--hud-num);letter-spacing:.02em}
-  #ammo b.kick{animation:hud-kick .12s ease-out}
-  @keyframes hud-kick{40%{transform:translateY(-3px) scale(1.06)}}
-  #ammo .res{font:400 22px/1 var(--hud-num);color:var(--hud-dim);margin-bottom:4px}
+  #hp i s{background:var(--cs-red);transition:width .5s ease .35s}
+  #hp i b{background:currentColor;transition:width .12s}
+  #hp .ar.off svg,#hp .ar.off i{opacity:.4}
+  #hp.low .zd{color:var(--cs-red)}
+  /* amunicja: magazynek / zapas i pięć pochylonych nabojów (znikają przy ostatnich pięciu, przy strzale podskakują) */
+  #ammo{right:0;padding:0 calc(34*var(--u)) 0 calc(110*var(--u));background:linear-gradient(270deg,rgba(0,0,0,.5),rgba(0,0,0,.34) 60%,transparent)}
+  #ammo small,#ammo .rl{display:none}
+  #ammo .row{display:flex;align-items:baseline}
+  #ammo b{font:700 calc(43*var(--u))/1 var(--cs-num);min-width:2ch;text-align:right}
+  #ammo .res{font:600 calc(25*var(--u))/1 var(--cs-num);margin-left:calc(9*var(--u));min-width:3.1ch;opacity:.88}
   #ammo .res::before{content:"/ "}
-  #ammo .rl{display:block;align-self:stretch;height:3px;background:rgba(255,255,255,.12);opacity:0;transition:opacity .15s}
-  #ammo .rl b{display:block;height:100%;width:0;background:var(--hud-gold)}
-  #ammo.reloading .rl{opacity:1}#ammo.reloading .rl b{animation:hud-rl var(--rl,2s) linear forwards}
-  @keyframes hud-rl{to{width:100%}}
-  #ammo.low b,#ammo.low .res{color:var(--hud-red)}#ammo.low #bullets i:not(.e){background:var(--hud-red)}
-  /* lista broni: szklane karty, numer klawisza w ramce; wybrana broń – złoty numer, złota linia i jasna ikona */
-  #slots{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 104px);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-  #slots .sl{position:relative;display:flex;align-items:center;justify-content:flex-end;width:172px;height:46px;padding:0 16px 0 40px;background:rgba(10,22,48,.62);
-    clip-path:polygon(11px 0,100% 0,100% 100%,0 100%);transition:width .15s,background .15s}
-  #slots .sl img{height:28px;max-width:116px;object-fit:contain;opacity:.55;filter:brightness(.85);transition:opacity .15s,filter .15s}
-  #slots .sl span{font:700 16px var(--hud-lbl);letter-spacing:.08em;color:var(--hud-dim)}
-  #slots .sl b{position:absolute;left:16px;top:50%;width:18px;height:18px;margin-top:-9px;display:grid;place-items:center;font:700 12px/1 var(--hud-lbl);color:var(--hud-dim);
-    border:1px solid var(--hud-line);text-shadow:none;transition:background .15s,color .15s}
-  #slots .sl::after{content:"";position:absolute;left:11px;right:0;bottom:0;height:2px;background:var(--hud-gold);transform:scaleX(0);transform-origin:right;transition:transform .18s}
-  #slots .sl.on{width:188px;background:var(--hud-glass)}
-  #slots .sl.on::after{transform:scaleX(1)}
-  #slots .sl.on img{opacity:1;filter:drop-shadow(0 0 6px rgba(255,236,160,.35))}
-  #slots .sl.on b{background:var(--hud-gold);color:#2a1c00;border-color:transparent}
-  #slots .sl.on span{color:var(--hud-ink)}
-  @media (prefers-reduced-motion:reduce){#hp.low .col,#ammo b.kick{animation:none}}
+  #bullets{display:flex;gap:calc(5*var(--u));align-self:center;margin-left:calc(9*var(--u))}
+  #bullets i{display:block;width:calc(5*var(--u));height:calc(17*var(--u));border-radius:calc(3*var(--u)) calc(3*var(--u)) 0 0;transform:skewX(-24deg);background:var(--cs-ink);box-shadow:0 0 calc(2*var(--u)) rgba(0,0,0,.6)}
+  #bullets i.e{opacity:.2}
+  #bullets.kick{animation:cs-kick .1s ease-out}
+  @keyframes cs-kick{0%{transform:translateX(calc(-9*var(--u)))}100%{transform:none}}
+  #ammo.low b{color:var(--cs-red)}#ammo.low #bullets i{background:var(--cs-red)}
+  /* lista broni: białe sylwetki przy prawej krawędzi, numer klawisza w rogu; wybrana jasna i podpisana, reszta przygaszona */
+  #slots{right:calc(8*var(--u));bottom:calc(84*var(--u));display:flex;flex-direction:column;align-items:flex-end;gap:calc(14*var(--u))}
+  #slots .sl{position:relative;display:flex;flex-direction:column;align-items:flex-end;padding-right:calc(24*var(--u))}
+  #slots .sl img{display:block;height:calc(54*var(--u));opacity:.5;filter:brightness(.82) drop-shadow(0 0 calc(2*var(--u)) rgba(0,0,0,.75));transition:opacity .15s,filter .15s}
+  #slots .sl.pi img{height:calc(40*var(--u))}
+  #slots .sl span{display:none;font:700 calc(19*var(--u))/1 var(--cs-num);margin-top:calc(1*var(--u))}
+  #slots .sl b{position:absolute;right:0;top:0;font:700 calc(16*var(--u))/1 var(--cs-num);opacity:.75}
+  #slots .sl.on img{opacity:1;filter:drop-shadow(0 0 calc(3*var(--u)) rgba(0,0,0,.8))}
+  #slots .sl.on span{display:block}#slots .sl.on b{opacity:1}
+  /* w CS:GO nie ma krzyżyka trafienia, liczb obrażeń ani paska zmęczenia */
+  #marker,#dmgnums,#fatigue{display:none}
+  @media (prefers-reduced-motion:reduce){#bullets.kick{animation:none}}
   /* menu pauzy: granatowe szkło, złota linia, krój Anton – jak tablica wyniku i HUD */
   #overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;cursor:default;
     background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(8,18,40,.38),rgba(3,7,18,.8))}
@@ -251,20 +239,20 @@
   <h2 class="ld-title" id="ld-title"></h2><div class="ld-sub" id="ld-sub"></div><div class="ld-row"><span class="ld-label" id="ld-label"></span><span class="ld-pct" id="ld-pct"></span></div>
   <div class="ld-tipbox"><span class="ld-tag" id="ld-tiptag"></span><span class="ld-tip" id="ld-tip"></span></div>
 </div>
-<script>(function(){try{var L='en',s=JSON.parse(localStorage.getItem('fasolka-settings')||'null');if(s&&s.langPicked&&s.lang)L=s.lang;var T={pl:['WSKAZÓWKA','WCZYTYWANIE','Strzał w głowę zadaje dużo więcej obrażeń.'],en:['TIP','LOADING','Headshots deal much more damage.'],ru:['СОВЕТ','ЗАГРУЗКА','Выстрел в голову наносит гораздо больше урона.'],es:['CONSEJO','CARGANDO','Los disparos a la cabeza hacen mucho más daño.']}[L];if(!T)return;document.getElementById('ld-tiptag').textContent=T[0];document.getElementById('ld-label').textContent=T[1];document.getElementById('ld-tip').textContent=T[2]}catch(e){}})()</script>
+<script>(function(){try{var L='en',s=JSON.parse(localStorage.getItem('fasolka-settings')||'null');if(s&&s.langPicked&&s.lang&&s.lang!='pl')L=s.lang;var T={pl:['WSKAZÓWKA','WCZYTYWANIE','Strzał w głowę zadaje dużo więcej obrażeń.'],en:['TIP','LOADING','Headshots deal much more damage.'],ru:['СОВЕТ','ЗАГРУЗКА','Выстрел в голову наносит гораздо больше урона.'],es:['CONSEJO','CARGANDO','Los disparos a la cabeza hacen mucho más daño.']}[L];if(!T)return;document.getElementById('ld-tiptag').textContent=T[0];document.getElementById('ld-label').textContent=T[1];document.getElementById('ld-tip').textContent=T[2]}catch(e){}})()</script>
 <div id="cross" class="hud"><i class="h l"></i><i class="h r"></i><i class="v t"></i><i class="v b"></i></div>
 <div id="dmgnums" class="hud"></div><div id="marker" class="hud"><svg viewBox="0 0 26 26" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg></div>
 <div id="vlabel" class="hud"></div>
 <div id="slots" class="hud"></div>
 <div id="score" class="hud">Trafione cele <b id="kills">0</b></div>
-<div id="hp" class="hud"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div><div class="col"><div class="top"><em id="hpnum">100</em><small>HP</small></div><i><s id="hpghost"></s><b id="hpbar"></b></i></div></div>
+<div id="hp" class="hud"><div class="v zd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"/></svg><em id="hpnum">100</em><i><s id="hpghost"></s><b id="hpbar"></b></i></div><div class="v ar off" id="arv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3h17v9.2c0 4.5-3.6 7.7-8.5 9.8-4.900-2.100-8.500-5.300-8.500-9.800z"/></svg><em id="arnum">0</em><i><b id="arbar" style="width:0"></b></i></div></div>
 <div id="dmg" class="hud"></div>
 <div id="lockHint" class="hud" hidden>Kliknij, aby sterować myszą</div>
 <div id="fatigue" class="hud"><i id="fatbar"></i></div>
 <div id="banner" class="hud"></div>
-<div id="ammo" class="hud"><small id="state"></small><div class="row"><div id="bullets"></div><b id="mag">30</b><span class="res" id="reserve">120</span></div><i class="rl"><b></b></i></div>
+<div id="ammo" class="hud"><small id="state"></small><div class="row"><b id="mag">30</b><span class="res" id="reserve">120</span><div id="bullets"></div></div><i class="rl"><b></b></i></div>
 <div id="overlay"><div id="pm" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><small class="pm-tag" id="pmTag">STRZELNICA</small><h1 id="ovTitle">Menu</h1><p id="ovText">Gra toczy się dalej. Naciśnij Esc albo kliknij Wznów, aby wrócić.</p><div class="pm-list" id="pmMenu"><button type="button" class="pm-btn pri" id="pmResume"><span id="ovGo">WZNÓW</span><kbd>ESC</kbd></button><button type="button" class="pm-btn" id="pmOpenSet"><span>Ustawienia</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><button type="button" class="pm-btn danger" id="toLobby"><span>Wróć do lobby</span></button></div><div id="pmSet" hidden><div class="pm-rows" id="pmRows"></div><button type="button" class="pm-btn ghost" id="pmBack"><span>‹&nbsp; Wróć</span></button></div><div id="pmQuit" hidden><h2>Na pewno?</h2><div class="pm-warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg><p id="pmQuitTxt"></p></div><div class="pm-loss" id="pmLoss"><small>TRACISZ STAWKĘ</small><b id="pmLossAmt"></b></div><div class="pm-list"><button type="button" class="pm-btn pri" id="pmStay"><span>Zostań w meczu</span><kbd>ESC</kbd></button><button type="button" class="pm-btn quit" id="pmQuitYes"><span>Tak, wychodzę</span></button></div></div></div></div>
-<link rel="modulepreload" href="gra/c-FEPHQ7GF.js"><link rel="modulepreload" href="gra/c-CTGVL3YR.js"><link rel="modulepreload" href="gra/c-JABO3BL5.js"><link rel="modulepreload" href="gra/c-P6MGIJ4F.js"><link rel="modulepreload" href="gra/c-PWN5V3QN.js"><link rel="modulepreload" href="gra/c-MAI7BC33.js"><link rel="modulepreload" href="gra/c-DPVERNGK.js"><link rel="modulepreload" href="gra/c-LG6E7XP3.js"><link rel="modulepreload" href="gra/c-X7VLRU4G.js"><link rel="modulepreload" href="gra/c-6ANUXLR3.js"><link rel="modulepreload" href="gra/c-JPQCGHAY.js"><script type="module" src="gra/gra-7EJFRHZU.js"></script>
+<link rel="modulepreload" href="gra/c-4SATSQDL.js"><link rel="modulepreload" href="gra/c-CTGVL3YR.js"><link rel="modulepreload" href="gra/c-JABO3BL5.js"><link rel="modulepreload" href="gra/c-P6MGIJ4F.js"><link rel="modulepreload" href="gra/c-PWN5V3QN.js"><link rel="modulepreload" href="gra/c-SEDWUAWI.js"><link rel="modulepreload" href="gra/c-DPVERNGK.js"><link rel="modulepreload" href="gra/c-LG6E7XP3.js"><link rel="modulepreload" href="gra/c-X7VLRU4G.js"><link rel="modulepreload" href="gra/c-6ANUXLR3.js"><link rel="modulepreload" href="gra/c-JPQCGHAY.js"><script type="module" src="gra/gra-C2WDIM2B.js"></script>
 
 
 </body></html>

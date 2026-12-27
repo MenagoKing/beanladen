@@ -12,6 +12,7 @@
 //  - widoczność: gracz dostaje pozycje tylko tych przeciwników, których może zobaczyć (wallhack nic nie pokaże).
 // Moduł nie zna WebSocketu ani bazy: serwer.mjs woła createRoom / handleMessage / tick / leave i wysyła to, co dostanie w out(pid, msg).
 import * as MECZ from './mecz.mjs';
+import * as BRON from './bron.mjs';
 
 // kolejność jak WEAPON_IDS w grze (zrodla/weaponry.js) – w paczkach ruchu broń to indeks w tej liście
 export const WIDS = ['ak47', 'm4a1s', 'glock', 'usps'];
@@ -216,7 +217,7 @@ function newPlayer(pid, info, cfg) {
 // drabinka: kolejna broń za coraz więcej zabójstw – 1. awans za 1 zabójstwo, 2. za kolejne 2, 3. za kolejne 3 itd. (lk = zabójstwa od ostatniego awansu)
 // Ekwipunek: drabinka pomija bronie, których gracz nie ma odblokowanych (p.guns; null = wszystkie)
 const hasLevel = (p, l) => l <= 0 || !p.guns || p.guns.has(DM_GUNS[l]);
-// p.all: otwarty serwer Test – wszystkie bronie od razu, bez drabinki i z zapasem amunicji bez końca; p.npc: postać sterowana przez serwer (test-postacie.mjs)
+// p.all: otwarty serwer Test – karabin i pistolet jak w CS:GO (wyrzucanie i podnoszenie: bron.mjs), bez drabinki i z zapasem amunicji bez końca; p.npc: postać sterowana przez serwer (test-postacie.mjs)
 const nextLevel = (p) => { if (p.all) return DM_GUNS.length; let nl = p.level + 1; while (nl < DM_GUNS.length && !hasLevel(p, nl)) nl++; return nl; };
 const prevLevel = (p) => { let l = p.level - 1; while (l > 0 && !hasLevel(p, l)) l--; return Math.max(0, l); };
 // śmierć cofa o jedną broń (p.back = gracz odzyskuje broń straconą przy śmierci); odzyskanie kosztuje zawsze tyle zabójstw
@@ -224,7 +225,7 @@ export const RECOVER_KILLS = 3;
 const killsNeed = (p) => (p.back ? RECOVER_KILLS : p.level + 1);
 // broń gracza na danym poziomie drabinki
 const gunOf = (p, level = p.level) => p.all ? 'ak47' : DM_GUNS[Math.min(DM_GUNS.length - 1, Math.max(0, level))] || PISTOL;
-const ownedFor = (level, p) => p && p.all ? new Set(DM_GUNS) : new Set([PISTOL, gunOf(p, level)]);
+const ownedFor = (level, p) => p && p.all ? new Set(BRON.ZESTAW) : new Set([PISTOL, gunOf(p, level)]);
 function refillOwned(p, cfg) { p.ammo = {}; for (const id of p.owned) p.ammo[id] = { mag: cfg.weapons[id].mag, res: cfg.weapons[id].reserve }; p.reloadW = -1; p.bloom = 0; }
 
 // stałe lobby: pokój żyje, dopóki ktoś w nim gra; gracze dochodzą (addPlayer) i wychodzą (leave) w dowolnej chwili
@@ -300,6 +301,7 @@ function spawnPlayer(room, p, now, out, initial = false) {
   const s = pickSpawn(room, p, now, initial);
   p.life++;
   p.owned = ownedFor(p.level, p);
+  if (p.all) { if (p.wsk0 === undefined) p.wsk0 = p.wsk; p.wsk = p.wsk0; }   // podniesione bronie mają skiny poprzednich właścicieli, nowe – własne
   Object.assign(p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, hp: 100, alive: true, dead: false, lastT: now, lastGroundY: s.y, airSince: 0, ground: true, gx: s.x, gy: s.y, gz: s.z,
     hist: [], trail: [], protUntil: now + room.cfg.spawnProtect, lastSpawnAt: now, w: WIDS.indexOf(gunOf(p)), lastStT: now, killer: null });
   refillOwned(p, room.cfg);
@@ -327,12 +329,13 @@ function accept(p, s, now) {
 function onState(room, p, m, now, out) {
   if (!Array.isArray(m.s) || p.dead || !p.alive) return;
   const v = m.s.map(Number);
-  const [x, y, z, yaw, pitch, cr, run, air, sl, legYaw, w, ads, life, emote] = v;
+  const [x, y, z, yaw, pitch, cr, run, air, sl, legYaw, w, ads, life, emote, insp] = v;
   p.emote = emote >= 1 && emote <= 3 ? emote | 0 : 0;                // emotka (1–3) widoczna dla innych
+  p.insp = insp >= 1 && insp <= 3 ? insp | 0 : 0;                    // oglądanie broni (F): numer 1–3, każde nowe F ma inny
   if (life !== p.life) return;                                  // paczka z poprzedniego życia (przed odrodzeniem) – pomijamy
   p.lastStT = now;
   if (staleAfterFix(p, m, now, (msg) => out(p.pid, msg))) return;   // wysłana przed korektą 'fix'
-  let wid = WIDS[w | 0] && p.owned.has(WIDS[w | 0]) ? w | 0 : WIDS.indexOf(PISTOL);
+  let wid = WIDS[w | 0] && p.owned.has(WIDS[w | 0]) ? w | 0 : p.owned.has(PISTOL) && !(p.all && w < 0) ? WIDS.indexOf(PISTOL) : -1;   // -1: puste ręce (Test, obie bronie wyrzucone)
   if (wid !== p.w && p.reloadW >= 0) p.reloadW = -1;            // zmiana broni przerywa przeładowanie
   p.w = wid;
   const clamp01 = (q) => (q > 1 ? 1 : q > 0 ? q : 0);
@@ -448,6 +451,7 @@ function applyDamage(room, t, raw, head) {
 }
 function onKill(room, k, v, wid, head, dist, now, out) {
   const cfg = room.cfg, wasWanted = room.wanted === v.pid;
+  if (room.bron) BRON.poSmierci(room, v, now, out);              // Test: najlepsza broń zostaje na ziemi
   v.alive = false; v.dead = true; v.deadAt = now; v.deaths++; v.streak = 0; v.killer = k ? k.pid : null;
   // śmierć: broń o jeden szczebel niżej (Glock zostaje Glockiem), postęp do następnej od zera; kamizelka i hełm przepadają
   if (v.level > 0) { v.level = prevLevel(v); v.back = true; }
@@ -491,6 +495,7 @@ export function handleMessage(room, pid, m, now, out) {
       if (W && a && p.reloadW < 0 && a.mag < W.mag && a.res > 0) { p.reloadW = p.w; p.reloadAt = now + W.reload * 0.9; }
       return;
     }
+    case 'bg': case 'be': return BRON.klawisz(room, p, m, now, out);   // Test: wyrzut broni (G), zamiana z leżącą (E)
     case 'deploy': return deploy(room, p, now, out);
     case 'po': { const rtt = now - (+m.s || 0); if (rtt >= 0 && rtt < 2) p.rtt = p.rtt * 0.7 + rtt * 0.3; return; }
     case 'ready': p.ready = true; return;
@@ -521,7 +526,7 @@ function canSee(room, v, t) {
 }
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 function stateRow(p, now, room) {
-  const fl = (p.ads ? 1 : 0) | (p.armor > 0 ? 2 : 0) | (p.helmet && p.armor > 0 ? 4 : 0) | (now < p.protUntil ? 8 : 0) | (p.reloadW >= 0 ? 16 : 0) | ((p.emote || 0) << 5);
+  const fl = (p.ads ? 1 : 0) | (p.armor > 0 ? 2 : 0) | (p.helmet && p.armor > 0 ? 4 : 0) | (now < p.protUntil ? 8 : 0) | (p.reloadW >= 0 ? 16 : 0) | ((p.emote || 0) << 5) | ((p.insp || 0) << 7);
   // ostatnie pole: chwila tego stanu (czas serwera od startu pokoju) – obraz u graczy interpoluje po niej, a nie po chwili paczki
   return [p.pid, p.life, r3(p.x), r3(p.y), r3(p.z), r3(p.yaw), r3(p.pitch), r2(p.cr), r2(p.run), r2(p.air), r2(p.sl), r2(p.legYaw), p.w, fl, r3((p.ts != null ? p.ts : now) - room.t0)];
 }
@@ -536,6 +541,7 @@ export function tick(room, now, out) {
     // za długo na ekranie śmierci (bez Spacji i bez Esc): powrót do lobby, żeby nie zajmować miejsca
     if (p.dead && !p.npc && now - p.deadAt > cfg.idleDead) { out(p.pid, { t: 'error', code: 'idle', message: 'Za długo na ekranie śmierci – wróciłeś do lobby.' }); leave(room, p.pid, now, out, 'idle'); }
   }
+  BRON.krok(room, now, out);
   // paczki stanu: każdy dostaje widocznych przeciwników (widoczność liczona co 3. tick dla każdej pary, na zmianę – przy 30/s co 0,1 s)
   const list = [...room.p.values()].filter((p) => !p.left);
   for (const v of list) {
@@ -559,5 +565,5 @@ export function tick(room, now, out) {
 export function startMessage(room, pid, now) {
   const p = room.p.get(pid);
   return { t: 'dm', you: pid, map: room.mapName, liveIn: 0, duration: 0, persistent: 1, ...(room.test ? { test: 1 } : {}), cfg: publicConfig(room.cfg),
-    players: [...room.p.values()].map((q) => ({ id: q.pid, nick: q.nick, skin: q.skin, ...(q.npc ? { npc: q.npc } : {}), ...(q.wsk ? { wsk: q.wsk } : {}) })), ...invOf(p), ...(p.guns ? { guns: [...p.guns] } : {}) };
+    players: [...room.p.values()].map((q) => ({ id: q.pid, nick: q.nick, skin: q.skin, ...(q.npc ? { npc: q.npc } : {}), ...(q.wsk ? { wsk: q.wsk } : {}) })), ...invOf(p), ...(p.guns ? { guns: [...p.guns] } : {}), ...(room.bron ? { bron: BRON.wiersze(room) } : {}) };
 }

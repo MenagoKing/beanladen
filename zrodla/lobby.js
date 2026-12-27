@@ -114,6 +114,8 @@ const CSS = `
   border-radius:4px;padding:4px 7px;opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s;pointer-events:none}
 #lb-ui .lb-add:hover span,#lb-ui .lb-add:focus-visible span{opacity:1;transform:translate(-50%,0)}
 #lb-ui .lb-add:not(.zajete) span+span,#lb-ui .lb-add.zajete span:first-child{display:none}
+/* nad plusem nie ma napisu po najechaniu (usunięty na prośbę z 2026-12-27); tekst zostaje w przycisku jako nazwa dla czytników ekranu. Napis nad botem zostaje */
+#lb-ui .lb-add:not(.zajete) span{opacity:0!important}
 #lb-ui .lb-add:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* ---- panel gry (prawy dół) ---- */
 #lb-ui .lb-dock{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));
@@ -989,7 +991,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // ---------- scena ----------
   const scene = new THREE.Scene();
   // ---------- mapa lobby: las (dzień), pole bitwy (zachód, okopy, czołgi), hangar albo zatoka (zatoka.js) ----------
-  const zielen = [];   // [instancje, wysokość]: trawa i kwiatki, przycinane przed plusem (przytnijTrawe)
+  const zielen = [];   // [instancje, wysokość]: trawa i kwiatki (lista została po wycinaniu trawy przed plusem leżącym w kółku; plus teraz lewituje, więc nic się nie wycina)
   function buildForest(SUNSET) {
   const HORIZON = new THREE.Color(SUNSET ? 0xf4a46e : 0xcfe9ff);   // zachód słońca albo dzień
   scene.fog = new THREE.FogExp2(HORIZON, 0.0105);   // lekka mgła: przy postaci niewidoczna, gęstnieje z odległością
@@ -1340,27 +1342,38 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // SRODEK_STOP: środek obu stóp względem środka postaci (zmierzony na siatce), o tyle postać jest cofnięta, żeby kółko było równo pod stopami
   const ZIEMIA = .016, SRODEK_STOP = [.045, .095];
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = ZIEMIA; scene.add(ring);
+  // słup światła ma tylko właściciel lobby (gracz); miejsca znajomych i boty mają samo płaskie kółko (decyzja z 2026-12-27)
   const beamTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(110,235,255,.45)'); g.addColorStop(1, 'rgba(110,235,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
     const t = new THREE.CanvasTexture(c); return t; })();
   const discM = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: .35, toneMapped: false });
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.52, .57, .5, 32, 1, true), discM); disc.position.y = .27; scene.add(disc);
 
-  // miejsca obok postaci: wolne ma plus, zajęte stojącego bota (na razie sam wygląd lobby, boty nie wchodzą do meczu). Wygląd miejsca: ciemniejszy krąg jak pod postacią, obracające się kreski i plus w środku, wszystko w jednym kolorze
-  const plamka = (rysuj) => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); rysuj(x);
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; return m; };
-  const kragTlo = (x) => { x.fillStyle = 'rgba(120,235,255,.2)'; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.fill();
-    x.strokeStyle = 'rgba(140,240,255,.8)'; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 104, 0, 7); x.stroke(); };
-  const kragKreski = (x) => { x.strokeStyle = 'rgba(150,242,255,.95)'; x.lineWidth = 8; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(128, 128, 120, i * Math.PI / 6, i * Math.PI / 6 + .32); x.stroke(); } };
-  // plus w środku kółka, w kolorze jego linii, z lekką poświatą. Rysunek wypełnia cały kwadrat, a kwadrat jest co klatkę dopasowywany do kamery (niżej, PLUS_D): kamera patrzy nisko i spłaszcza podłogę 1:6, więc zwykły leżący plus wychodził jako rozmyta kreska
-  const kragPlus = (x) => { x.shadowColor = 'rgba(110,235,255,.9)'; x.shadowBlur = 12; x.fillStyle = 'rgba(150,242,250,.94)'; for (let n = 0; n < 2; n++) { x.beginPath(); x.roundRect(103, 30, 50, 196, 16); x.roundRect(30, 103, 196, 50, 16); x.fill(); } };
-  const PLUS_D = .78, PLUS_SZER = 1.3;   // długość plusa w głąb (razem z poświatą) i ile razy jest na ekranie szerszy niż wyższy: trochę szerszy wygląda, jakby leżał w kółku
+  // miejsca obok postaci: wolne ma plus, zajęte stojącego bota (na razie sam wygląd lobby, boty nie wchodzą do meczu). Wygląd miejsca: dokładnie to samo kółko co pod graczem (ta sama tekstura, rozmiar i ruch), ale bez słupa światła, w wolnym dodatkowo plus w środku
+  // plus lewituje nad pustym kółkiem (prośba z 2026-12-27: „usun ten plus z srodka i dodaj taki nad nim, pasujacy do stylu, ala lewitujacy”): stoi pionowo przodem do kamery, unosi się i lekko kołysze na boki.
+  // Styl jak kółko: jasny obrys w barwie linii kółka, słabe wypełnienie jak jego środek i miękka poświata dookoła; jasność i migotanie idą razem z kółkiem. Obrys i wypełnienie z geometrii (ostre), zaokrąglone końce ramion.
+  // Obrys i wypełnienie mają zwykłe mieszanie barw, nie dodawanie: przy dodawaniu plus brał kolor tła (na krzaku wychodził zielony i matowy zamiast w kolorze kółka).
+  // Wymiary w metrach: PLUS_R od środka do końca ramienia, PLUS_G połowa grubości ramienia, PLUS_L grubość obrysu, PLUS_Y wysokość środka nad ziemią, PLUS_LOT o ile się unosi i opada
+  const PLUS_R = .15, PLUS_G = .038, PLUS_L = .012, PLUS_Y = .62, PLUS_LOT = .035;
+  const plusObrys = (R, G, r) => { const P = [[G, R, 1], [-G, R, 1], [-G, G], [-R, G, 1], [-R, -G, 1], [-G, -G], [-G, -R, 1], [G, -R, 1], [G, -G], [R, -G, 1], [R, G, 1], [G, G]], wy = [];
+    P.forEach(([x, y, okr], n) => { if (!okr) { wy.push([x, y]); return; }
+      const a = P[(n + 11) % 12], b = P[(n + 1) % 12], da = Math.hypot(a[0] - x, a[1] - y), db = Math.hypot(b[0] - x, b[1] - y), p = [x + (a[0] - x) / da * r, y + (a[1] - y) / da * r], q = [x + (b[0] - x) / db * r, y + (b[1] - y) / db * r];
+      for (let k = 0; k <= 6; k++) { const u = k / 6, v = 1 - u; wy.push([v * v * p[0] + 2 * u * v * x + u * u * q[0], v * v * p[1] + 2 * u * v * y + u * u * q[1]]); } });
+    return wy.map(([x, y]) => new THREE.Vector2(x / 1.25, y / 1.25)); };
+  const plusGeo = (() => { const r = PLUS_G * .75, wewn = () => plusObrys(PLUS_R - PLUS_L, PLUS_G - PLUS_L, Math.max(.004, r - PLUS_L)), obrys = new THREE.Shape(plusObrys(PLUS_R, PLUS_G, r)); obrys.holes.push(new THREE.Path(wewn()));
+    return [new THREE.ShapeGeometry(obrys), new THREE.ShapeGeometry(new THREE.Shape(wewn()))]; })();
+  // poświata: rozmyty plus w barwie linii kółka, rysowany raz
+  const plusBlask = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), sk = 128 / .52, R = PLUS_R * sk, G = PLUS_G * sk;
+    x.shadowColor = 'rgba(120,240,255,1)'; x.shadowBlur = 16; x.fillStyle = 'rgba(120,240,255,.55)'; for (let n = 0; n < 2; n++) { x.beginPath(); x.roundRect(64 - G, 64 - R, G * 2, R * 2, G * .75); x.roundRect(64 - R, 64 - G, R * 2, G * 2, G * .75); x.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const plusNowy = () => { const g = new THREE.Group(), mat = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...o });
+    const blask = new THREE.Mesh(new THREE.PlaneGeometry(.52 / 1.25, .52 / 1.25), mat({ map: plusBlask, blending: THREE.AdditiveBlending })), srodek = new THREE.Mesh(plusGeo[1], mat({ color: 0x8eecff })), linia = new THREE.Mesh(plusGeo[0], mat({ color: 0xcdfaff }));
+    blask.renderOrder = 1; srodek.renderOrder = 2; linia.renderOrder = 3; g.add(blask, srodek, linia); g.userData = { linia, srodek, blask }; return g; };
   const miejsca = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([strona, rzad], i) => {   // rzad 0: tuż przy postaci, 1: następny w łuku; razem z graczem pięć miejsc jak w CryptoStrike
-     const g = new THREE.Group(), tlo = plamka(kragTlo), kreski = plamka(kragKreski), plus = plamka(kragPlus);
-    kreski.position.y = .004; plus.position.y = .006; g.add(tlo, kreski, plus); g.visible = false; g.position.y = ZIEMIA; scene.add(g);
-    return { strona, rzad, g, tlo, kreski, plus, k: 0, widac: 0, pelne: 0, bot: null, ok: false, el: ui.querySelectorAll('.lb-add')[i] }; });
+     // grupa ma skalę 1,25 (KOLO), więc płaszczyzna 1 x 1 daje dokładnie wymiary kółka gracza
+    const g = new THREE.Group(), tlo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ringM.clone()), plus = plusNowy();
+    tlo.rotation.x = -Math.PI / 2; plus.position.y = PLUS_Y / 1.25; g.add(tlo, plus); g.visible = false; g.position.y = ZIEMIA; scene.add(g);
+    return { strona, rzad, g, tlo, plus, k: 0, widac: 0, pelne: 0, bot: null, ok: false, el: ui.querySelectorAll('.lb-add')[i] }; });
 
   // fasolka
   const holder = new THREE.Group(); bean.position.set(-SRODEK_STOP[0], 0, -SRODEK_STOP[1]); holder.add(bean); scene.add(holder);
@@ -1389,20 +1402,8 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // układ miejsc: taki, w którym mieści się ich najwięcej (nie pod panelem gry, nie za brzegiem ekranu, nie na kamieniach i krzakach), a z takich najluźniejszy i z najmniejszym odjazdem kamery.
   // Wszyscy stoją w równych odstępach w lekkim łuku (LUK: o ile głębiej stoi sąsiad gracza, skrajni 4 razy tyle), gracz nie jest wysunięty przed resztę.
   // Zależy tylko od okna, więc dodanie albo usunięcie bota nie przesuwa pozostałych
-  const LUK = .22, MR = .5, rog = new THREE.Vector3(), dok = ui.querySelector('.lb-dock'), kamery = [0, 1, 2, 3, 4].map(() => new THREE.PerspectiveCamera());
+  const LUK = .22, MR = .59, KOLO = 1.25, rog = new THREE.Vector3(), dok = ui.querySelector('.lb-dock'), kamery = [0, 1, 2, 3, 4].map(() => new THREE.PerspectiveCamera());
   const przeszkody = [[-2.8, -2.2, .42], [3.4, -2.8, .6], [2.3, 1, .25], [-3.4, -3, .8], [4.2, -1.6, .8], [-2, -5.5, .8], [2.8, -6, .8]];   // [x, z, promień] z listy kamieni i krzaków wyżej
-  // źdźbła i kwiatki, które z kamery zasłaniałyby plus leżący w kółku, znikają (tylko te), reszta trawy zostaje
-  const trawa = zielen.map(([m, h]) => ({ m, h, wzor: m.instanceMatrix.array.slice() }));
-  function przytnijTrawe() {
-    const kz = camZ + odjazd;
-    for (const { m, h, wzor } of trawa) { const a = m.instanceMatrix.array; a.set(wzor);
-      for (let i = 0; i < m.count; i++) { const o = i * 16, x = wzor[o + 12], y = wzor[o + 13], z = wzor[o + 14];
-        const zaslania = miejsca.some((n) => { const p = n.g.position, k = przodem(p.x, p.z), c = Math.cos(k), s = Math.sin(k);
-          for (let j = 0; j <= 6; j++) { const u = 1.2 / (1.2 - y - h * j / 6), dx = x * u - p.x, dz = kz + (z - kz) * u - p.z; if (Math.abs(c * dx - s * dz) < .2 && Math.abs(s * dx + c * dz) < .42) return true; }
-          return false; });
-        if (zaslania) for (let j = 0; j < 12; j++) a[o + j] = 0; }
-      m.instanceMatrix.needsUpdate = true; }
-  }
   function ulozMiejsca() {
     const d = dok.getBoundingClientRect(), W = innerWidth, H = innerHeight, M = 10;
     const px = (kam, x, z) => { rog.set(x, .05, z).project(kam); return [(rog.x * .5 + .5) * W, (-rog.y * .5 + .5) * H]; };
@@ -1412,10 +1413,11 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     const wolne = ([x, z], i) => !przeszkody.some(([a, b, c]) => Math.hypot(a - x, b - z) < c + MR) && wKadrze(kamery[i], x, z) && wKadrze(kamery[4], x, z);
     let naj = null;
     for (let od = 0; od <= 2.4; od += .1) { odjazd = od; kamery.forEach((k, i) => { k.aspect = camera.aspect; ustawKadr(k, i); k.updateProjectionMatrix(); k.updateMatrixWorld(); });
-      for (let x = 1.2; x >= .95; x -= .05) { const uklad = miejsca.map((m) => { const n = m.rzad + 1; return [m.strona * x * n, -LUK * n * n]; }), ok = uklad.map(wolne);
+      // odstęp między środkami kółek co najmniej 1,25 m: kółka gracza i miejsca mają ten sam promień 0,59 (MR; z powiększeniem pod myszką 0,66), więc bliżej nachodziłyby na siebie
+      for (let x = 1.4; x >= 1.25; x -= .05) { const uklad = miejsca.map((m) => { const n = m.rzad + 1; return [m.strona * x * n, -LUK * n * n]; }), ok = uklad.map(wolne);
         const ocena = ok.filter(Boolean).length * 100 + x * 4 - od * 2; if (!naj || ocena > naj.ocena) naj = { ocena, uklad, ok, od }; } }
     odjazd = naj.od; miejsca.forEach((m, i) => { m.ok = naj.ok[i]; m.g.position.x = naj.uklad[i][0]; m.g.position.z = naj.uklad[i][1]; });
-    przytnijTrawe(); odswiezMiejsca();
+    odswiezMiejsca();
   }
   // widać boty i jeden plus: na pierwszym wolnym miejscu
   function odswiezMiejsca() {
@@ -1515,15 +1517,17 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
       m.pelne = Math.max(0, Math.min(1, m.pelne + dt * (m.bot ? 4 : -7)));
       if (!m.g.visible) continue;
       m.widac = THREE.MathUtils.damp(m.widac, 1, 3, dt); m.k = THREE.MathUtils.damp(m.k, m.el.matches(':hover,:focus-visible') ? 1 : 0, 10, dt);
-      m.kreski.rotation.z = m.strona * t * .35; m.g.scale.setScalar(MR * 2 * (1 + m.k * .08));
+      const pod = 1 + m.k * (.08 + .03 * Math.sin(t * 6)); m.tlo.rotation.z = t * .6; m.g.scale.setScalar(KOLO * pod);
       m.plus.visible = m.pelne < 1;
-      m.tlo.material.opacity = m.kreski.material.opacity = (.7 + .3 * m.k) * m.widac; m.plus.material.opacity = (.86 + .08 * Math.sin(t * 2.2 + i) + .06 * m.k) * m.widac * (1 - m.pelne);
-      // plus: na ekranie równe ramiona (szerokość skrócona tak, jak kamera skraca głębię), kreska w głąb celuje w kamerę, żeby stał prosto także na skrajnych miejscach; do tego lekko pulsuje, rośnie pod myszką i wyrasta przy pojawieniu
-      { const dx = m.g.position.x - camera.position.x, dz = camera.position.z - m.g.position.z, wys = camera.position.y - ZIEMIA, skrot = wys / Math.hypot(dx, dz, wys);
-        const dl = PLUS_D * (1 + .05 * Math.sin(t * 2.2 + i) + .14 * m.k) * m.widac * (1.5 - .5 * m.widac) * (1 - m.pelne), pp = m.plus.geometry.attributes.position;
-        for (let j = 0; j < 4; j++) { const y = (j < 2 ? .5 : -.5) * dl; pp.setXY(j, (j % 2 ? .5 : -.5) * dl * skrot * PLUS_SZER + y * dx / dz, y); } pp.needsUpdate = true; }
+      { const jas = (.55 + .45 * m.k) * (.9 + .1 * Math.sin(t * 23) * Math.sin(t * 3.1)), w = m.widac * (1 - m.pelne), U = m.plus.userData; m.tlo.material.opacity = jas * m.widac;
+        // spokojnie, na poziomie jasności linii kółka: jaśniejszy plus (.75 / .27 / .67 w spoczynku) ściągał na siebie cały wzrok w lobby
+        U.linia.material.opacity = (.26 + .44 * jas) * w; U.srodek.material.opacity = (.05 + .16 * jas) * w; U.blask.material.opacity = (.04 + .4 * jas) * w; }
+      // plus unosi się i opada, kołysze się wokół pionu (zawsze mniej więcej przodem do kamery) i wyrasta przy pojawieniu.
+      // Pod myszką kółko rośnie i tętni (pod), a plus jest jego dzieckiem: bez dzielenia przez pod podskakiwał o kilka centymetrów i drgał razem z kółkiem. Teraz zostaje w miejscu i tylko łagodnie rośnie
+      m.plus.scale.setScalar(Math.max(.001, (1 + .06 * m.k) * m.widac * (1.5 - .5 * m.widac) * (1 - m.pelne)) / pod);
+      m.plus.position.y = (PLUS_Y + PLUS_LOT * Math.sin(t * 1.7 + i * 1.3)) / 1.25 / pod; m.plus.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z) + .42 * Math.sin(t * .85 + i * 2.1);
       const ekran = (a, b, y = ZIEMIA) => { head.set(a, y, b).project(camera); return [(head.x * .5 + .5) * innerWidth, (-head.y * .5 + .5) * innerHeight]; };
-      const R = m.bot ? .36 : MR, l = ekran(x - R, z), p = ekran(x + R, z), g = ekran(x, z, m.bot ? 1.5 * ROZMIAR + .04 : .2), n = ekran(x, z + MR);
+      const R = m.bot ? .36 : MR, l = ekran(x - R, z), p = ekran(x + R, z), g = ekran(x, z, m.bot ? 1.5 * ROZMIAR + .04 : PLUS_Y + PLUS_R + PLUS_LOT + .05), n = ekran(x, z + MR);
       m.el.style.width = p[0] - l[0] + 'px'; m.el.style.height = n[1] - g[1] + 'px'; m.el.style.transform = `translate(${l[0]}px,${g[1]}px)`; }
 
     // tabliczka z nickiem nad głową

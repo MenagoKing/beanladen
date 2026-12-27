@@ -3,6 +3,7 @@
 // nie ma ich w rankingu, a po śmierci same wracają. Zachowanie chodzika jest takie samo jak w solo (stepChodzik w zrodla/index.html).
 import * as MECZ from './mecz.mjs';
 import * as DM from './dm.mjs';
+import * as BRON from './bron.mjs';
 
 const BIEG = 4.3, SPRINT = 5.8, KUC = 1.46, WRACA = 5;             // m/s (te same co gracza na mapie Test); po tylu s od śmierci postać wraca
 const rnd = Math.random, spacer = () => 1.95 + rnd() * 0.75;
@@ -49,6 +50,7 @@ export function wstawPostacie(room, { strefa, stoi }, now, out) {
       for (let i = 0; i < 60; i++) { const c = pola[(rnd() * pola.length) | 0]; p.x = c[0]; p.z = c[1]; if (wolnaDroga(p.x, p.z, p.x, p.z)) break; }
       p.yaw = rnd() * 6.28; Object.assign(C, { vx: 0, vz: 0, skret: 0, czeka: 0.6, szyb: 1.8, kuca: false });
     }
+    p.owned = new Set(p === B ? ['m4a1s'] : []); p.ammo = {}; p.w = p === B ? DM.WIDS.indexOf('m4a1s') : -1;   // chodzik nosi M4A1-S i po śmierci ją upuszcza
     p.y = poziom(p.x, p.z); MECZ.pushHist(p, now); p.ts = now;
   }
   function idz(dt) {
@@ -71,6 +73,7 @@ export function wstawPostacie(room, { strefa, stoi }, now, out) {
     if (Math.abs(poziom(nx, nz) - B.y) < 0.05 && !MECZ.bodyHits(room.map, nx, B.y, nz).length) { B.x = nx; B.z = nz; } else { C.vx = C.vz = 0; if (!(C.czeka > 0)) C.czeka = 0.3; }
   }
   postaw(A, now); postaw(B, now);
+  BRON.rozloz(room, [['m4a1s', -7, -12.5, 0.6], ['usps', -5.6, -13.5, -0.5]], now, out);   // reszta broni leży na mapie
   return (now, dt) => {
     for (const p of [A, B]) {
       if (!p.alive) { if (now - p.deadAt >= WRACA) postaw(p, now); continue; }
