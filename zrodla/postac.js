@@ -111,7 +111,8 @@ export function ubierz(root, gasnie, skin) {
     // podczas upadku kości ustawia fizyka całego ciała (upadek.js)
     if (ud.luz) stoi(ud.czas || 0); else if (ud.rd && ud.rd.up) { /* nic */ } else if (ud.rd && ud.rd.on || ud.tryb !== 'ruch') lalka();
     const e = S.emissive, r = S.userData.U.uRim.value * 0.22; mat.emissive.setRGB(swiatlo[0] + e.r + r, swiatlo[1] + e.g + r * 0.8, swiatlo[2] + e.b + r * 0.35);
-    if (gasnie) { mat.opacity = twarz.material.opacity = S.opacity; const k = Math.max(0, 1 - (1 - S.opacity) * 4); obrys.material.opacity = k; obrys.visible = k > 0; }   // kontur znika pierwszy, żeby nie prześwitywał przez ciało
+    if (gasnie) { mat.opacity = twarz.material.opacity = S.opacity; const k = Math.max(0, 1 - (1 - S.opacity) * 4); obrys.material.opacity = k; obrys.visible = k > 0;
+      if (H.dodatki) for (const n in H.dodatki) { const d = H.dodatki[n]; d.siatka.material.opacity = S.opacity; d.kontur.material.opacity = k; d.kontur.visible = d.jest && k > 0; } }   // kontur znika pierwszy, żeby nie prześwitywał przez ciało
     return licz.call(this, f);
   };
 }

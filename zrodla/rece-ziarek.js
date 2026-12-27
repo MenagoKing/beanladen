@@ -76,5 +76,6 @@ export async function createFpsArms() {
     ulozDlon(B, false, inst, u.localToWorld(cel.copy(prawy)), gq, wrist, q); ustaw(rece[0], u.localToWorld(S.copy(U.R)), lok.copy(U.lR).applyQuaternion(kq), nat, !inst.pistol);
     ulozDlon(B, true, inst, u.localToWorld(cel.copy(lewy)), gq, wrist, q, true); ustaw(rece[1], u.localToWorld(S.copy(U.L)), lok.copy(U.lL).applyQuaternion(kq), nat, false, U.ramL);
   }
+  H.bezDodatkow = true;   // same ręce: hełmu ani peleryny nie ma na czym nosić
   return { root, pose, UKLAD, skin: (id) => ustawSkin(H, id) };
 }

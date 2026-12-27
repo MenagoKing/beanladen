@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { wczytajModel, zbudujBohatera, dodajSkret } from './bohater.js';
+import { nowyHelm } from './helm.js';
+import { nowaPeleryna } from './peleryna.js';
 import SRC from './ziarek-glb.js';
 
 const OBRYS = { px: 0.0021, cien: [0.0008, 0.0092], pxMin: 0.0008, odsun: [0, 0], prog: 0.93, wglab: 1.6, wglabD: 0.15 };
@@ -29,7 +31,11 @@ export const SKINY = [
   { id: 'malinek', nazwa: 'Malinek', skora: '#ee5f9c', brzuch: '#ffd6cc', buty: '#f4efe6', podeszwa: '#7c2745', skarpeta: '#ffc94d', skarpetaY: 0.185, kontur: '#4a1026', swiatlo: [0.07, 0.02, 0.07],
     powieka: '#c9437c', teczowka: '#3a6fc4', powieki: [122, 122], skos: 0, brwi: brwiWesole, usta: ustaSmiech },
 ];
-export const skinO = (id) => SKINY.find((s) => s.id === id) || SKINY[0];   // nieznany albo pusty identyfikator = Ziarek
+// Dodatki do skina dopisuje się do identyfikatora po plusie: 'mietek+helm' to Miętek w hełmie. Jeden napis wędruje wszędzie tam, gdzie skin (lobby, serwer, inni gracze), więc serwer nie wymaga zmian.
+export const HELM = '+helm', PELERYNA = '+cape';
+const DODATKI = [['helm', nowyHelm], ['cape', nowaPeleryna]];   // nazwa po plusie i funkcja, która zakłada dodatek na postać
+export const maDodatek = (id, nazwa) => String(id || '').split('+').includes(nazwa);
+export const skinO = (id) => { const baza = String(id || '').split('+')[0]; return SKINY.find((s) => s.id === baza) || SKINY[0]; };   // nieznany albo pusty identyfikator = Ziarek
 
 // brwi: k = -1 lewa, 1 prawa; ex = środek oka
 function brwiCwane(x, k, ex) { if (k < 0) { x.moveTo(ex - 104, 206); x.quadraticCurveTo(ex, 142, ex + 104, 196); } else { x.moveTo(ex - 104, 222); x.quadraticCurveTo(ex + 10, 186, ex + 108, 196); } }
@@ -75,7 +81,10 @@ export function twarzSkina(id) {
 }
 // zmienia wygląd gotowej postaci: same kolory i obrazek twarzy, bez nowego modelu i bez kompilacji shadera
 export function ustawSkin(H, id) {
-  const s = skinO(id), { mat, obrys, twarz, swiatlo, kolory: k } = H.czesci; if (H.skin === s.id) return; H.skin = s.id;
+  const s = skinO(id), { mat, obrys, twarz, swiatlo, kolory: k } = H.czesci;
+  // dodatki (hełm, peleryna): budowane dopiero przy pierwszym założeniu, potem tylko pokazywane i chowane; ręce z widoku z oczu (bezDodatkow) ich nie mają
+  if (!H.bezDodatkow) for (const [nazwa, nowy] of DODATKI) { const jest = maDodatek(id, nazwa), D = H.dodatki || (H.dodatki = {}); if (jest && !D[nazwa]) D[nazwa] = nowy(H, OBRYS); const d = D[nazwa]; if (d) d.siatka.visible = d.kontur.visible = d.jest = jest; }
+  if (H.skin === s.id) return; H.skin = s.id;
   mat.color.set(s.skora); obrys.material.color.set(s.kontur); twarz.material.map = twarzSkina(s.id); s.swiatlo.forEach((v, i) => { swiatlo[i] = v; }); mat.emissive.setRGB(...swiatlo);
   k.uBrzuch.value.set(s.brzuch); k.uButy.value.set(s.buty); k.uPodeszwa.value.set(s.podeszwa); k.uSkarpeta.value.set(s.skarpeta); k.uSkarpetaY.value = s.skarpetaY;
 }

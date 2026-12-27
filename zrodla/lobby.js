@@ -7,7 +7,7 @@ import { buildBattlefield } from './battlefield.js';
 import { buildHangar } from './hangar.js';
 import { initLobbyUI, t as tr } from './lobby-ui.js';
 import CUSTOM_SKINS from './skins-data.js';
-import { SKINY, skinO } from './ziarek.js';
+import { SKINY, skinO, HELM, PELERYNA } from './ziarek.js';
 import { zaplanujSpacer } from './spacer.js';
 
 const CSS = `
@@ -99,6 +99,17 @@ const CSS = `
 #lb-ui .lb-skin img{width:84px;height:126px;display:block;object-fit:contain}
 #lb-ui .lb-skin span{font:600 13px/1.1 Inter,sans-serif;text-align:center}
 #lb-ui .lb-skins .lb-btn{align-self:flex-start;width:auto;min-width:180px;padding:0 28px}
+/* dodatki do skina: hełm wojskowy i peleryna, przełączniki pod listą skinów */
+#lb-ui .lb-dodatek{cursor:pointer;color:inherit;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:rgba(255,255,255,.04);display:flex;align-items:center;gap:12px;text-align:left;transition:border-color .12s,background .12s}
+#lb-ui .lb-dodatek:hover{background:rgba(255,255,255,.09);border-color:var(--line2)}
+#lb-ui .lb-dodatek:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#lb-ui .lb-dodatek svg{width:38px;height:30px;flex:none}
+#lb-ui .lb-dodatek span{flex:1;font:600 14px/1.2 Inter,sans-serif}
+#lb-ui .lb-dodatek i{flex:none;width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.14);position:relative;transition:background .15s}
+#lb-ui .lb-dodatek i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+#lb-ui .lb-dodatek[aria-pressed="true"]{border-color:var(--acc);background:rgba(255,198,41,.1)}
+#lb-ui .lb-dodatek[aria-pressed="true"] i{background:var(--acc)}
+#lb-ui .lb-dodatek[aria-pressed="true"] i::after{transform:translateX(16px)}
 #lb-ui .lb-plate em{position:absolute;top:calc(100% + 5px);left:50%;font:700 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.14em;color:#1a1200;background:var(--acc);
   border-radius:4px;padding:4px 7px;opacity:0;transform:translate(-50%,4px);transition:opacity .15s,transform .15s}
 #lb-ui .lb-plate.hov em{opacity:1;transform:translate(-50%,0)}
@@ -657,6 +668,8 @@ const HTML = `
 <div class="lb-skins" id="lb-skins" role="dialog" data-i18n-aria="skins.title" hidden>
   <h2 data-i18n="skins.title"></h2>
   <div class="grid" id="lb-skin-grid"></div>
+  <button class="lb-dodatek" id="lb-helm" type="button" aria-pressed="false"><svg viewBox="0 0 38 30" aria-hidden="true"><path d="M6 20C6 10 11.5 4 19 4s13 6 13 16z" fill="#6d7a3e" stroke="#1e2510" stroke-width="2" stroke-linejoin="round"/><path d="M3 21.5c5-2.2 27-2.2 32 0 1.2.6.8 3-.6 3H3.600c-1.400 0-1.800-2.400-.6-3z" fill="#59652f" stroke="#1e2510" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="skins.helm"></span><i></i></button>
+  <button class="lb-dodatek" id="lb-cape" type="button" aria-pressed="false"><svg viewBox="0 0 38 30" aria-hidden="true"><path d="M13 4c3 1.800 9 1.800 12 0 1 7 4 14 8 21-4-1.600-6 .8-9.500-.8-2.500 1.600-6.500 1.600-9 0C11 25.800 9 23.400 5 25c4-7 7-14 8-21z" fill="#b3262d" stroke="#3a0d12" stroke-width="2" stroke-linejoin="round"/></svg><span data-i18n="skins.cape"></span><i></i></button>
   <button class="lb-btn pri" id="lb-skin-close" type="button" data-i18n="done"></button>
 </div>
 <div class="lb-modal" id="lb-set" hidden><div class="lb-dlg lb-wide" role="dialog" aria-modal="true">
@@ -970,8 +983,13 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   const plateName = $('lb-plate-name'), plate = $('lb-plate');
   // ---------- skiny: klik w postać otwiera panel ----------
   const skinPanel = $('lb-skins'), skinGrid = $('lb-skin-grid');
-  let wybrany = SKINY[0].id;
-  const wybierzSkin = id => { const s = skinO(id); wybrany = s.id; for (const b of skinGrid.children) b.setAttribute('aria-pressed', String(b.dataset.skin === s.id)); onSkin(s.id); return s.id; };
+  // helm: dodatek zakładany na dowolnego skina; do gry idzie razem ze skinem jako jeden identyfikator (ziarek.js, HELM), w pamięci przeglądarki osobno pod 'bl-helm'
+  // peleryna: drugi taki dodatek, pod 'bl-cape'
+  let wybrany = SKINY[0].id, helm = store.get('bl-helm') === '1', peleryna = store.get('bl-cape') === '1';
+  const helmBtn = $('lb-helm'), pelBtn = $('lb-cape');
+  const wybierzSkin = id => { const s = skinO(id); wybrany = s.id; for (const b of skinGrid.children) b.setAttribute('aria-pressed', String(b.dataset.skin === s.id)); helmBtn.setAttribute('aria-pressed', String(helm)); pelBtn.setAttribute('aria-pressed', String(peleryna)); onSkin(s.id + (helm ? HELM : '') + (peleryna ? PELERYNA : '')); return s.id; };
+  helmBtn.addEventListener('click', () => { helm = !helm; store.set('bl-helm', helm ? '1' : '0'); wybierzSkin(wybrany); hopT = 0; });
+  pelBtn.addEventListener('click', () => { peleryna = !peleryna; store.set('bl-cape', peleryna ? '1' : '0'); wybierzSkin(wybrany); hopT = 0; });
   for (const s of SKINY) {
     const b = document.createElement('button'), i = document.createElement('img'), n = document.createElement('span');
     b.type = 'button'; b.className = 'lb-skin'; b.dataset.skin = s.id; i.alt = ''; n.textContent = s.nazwa;
@@ -1532,7 +1550,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
 
     // tabliczka z nickiem nad głową
     // w poziomie dokładnie nad głową (postać przenosi ciężar z nogi na nogę i się obraca), w pionie na stałej wysokości, żeby napis nie podskakiwał
-    head.set(0, 1.5 * ROZMIAR + .17, 0); holder.localToWorld(head);
+    head.set(0, 1.5 * ROZMIAR + .17 + (helm ? .05 : 0), 0); holder.localToWorld(head);   // hełm wystaje nad głowę, więc tabliczka idzie trochę wyżej
     if (glowa) { const y = head.y; glowa.updateWorldMatrix(true, false); glowa.localToWorld(head.copy(srodekGlowy)); head.y = y; }
     head.project(camera);
     plate.style.transform = `translate(${(head.x * .5 + .5) * innerWidth}px,${(-head.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;

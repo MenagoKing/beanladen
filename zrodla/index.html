@@ -2232,7 +2232,7 @@ async function warmUp(){
   // zestaw rzeczy, których jeszcze nie ma w scenie: bronie w 3. osobie (bot, gracze Deathmatch), fasolka ze skinem, efekty strzału
   const kit=new THREE.Group(),WS_WARM=(WSKINS.find(s=>s.pat)||{}).id||'';
   for(const id of WEAPON_IDS)for(const ws of['',WS_WARM]){const w=createWeapon(id,{fx:false});placeTP(w);if(ws)applyWeaponSkin(w,ws);kit.add(w.group)}   // bronie przeciwników: bez skina i ze skinem (jeden program dla wszystkich skinów)
-  kit.add(makeBean());for(const s of SKINY)renderer.initTexture(twarzSkina(s.id));   // twarze skinów od razu w pamięci karty, bez przycięcia przy wejściu gracza
+  kit.add(makeBean());kit.add(makeBean({skin:'ziarek+helm+cape'}));for(const s of SKINY)renderer.initTexture(twarzSkina(s.id));   // twarze skinów od razu w pamięci karty, bez przycięcia przy wejściu gracza
   kit.add(new THREE.Mesh(tracerGeo,tracerMat),new THREE.Mesh(holeGeo,holeMat));for(const c of[0,0xff8a7a])kit.add(new THREE.Mesh(sparkGeo,sparkMatFor(c)));
   const compile=(root,cam,target)=>{try{return renderer.compileAsync(root,cam,target).catch(e=>console.warn('Shadery:',e))}catch(e){console.warn('Shadery:',e);return Promise.resolve()}};
   const isMap=o=>ALLMAPS.some(X=>X.group===o);

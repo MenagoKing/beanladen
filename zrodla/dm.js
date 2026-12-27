@@ -269,7 +269,7 @@ export function createDM(ctx) {
     ui.setNext(m.lk, m.need, m.top, m.locked);
     clearRemotes(); ziemia.czysc(); for (const b of m.bron || []) ziemia.poloz(ctx.WEAPON_IDS[b.w], b, now());
     for (const p of m.players) if (p.id !== S.pid) S.players.set(p.id, makeRemote(p));
-    ui.setIcons(ctx.icons()); ui.setFaces(ctx.skinArt(), (id) => (id === S.pid ? ctx.skinId() : S.skiny.get(id)) || 'ziarek');
+    ui.setIcons(ctx.icons()); ui.setFaces(ctx.skinArt(), (id) => String((id === S.pid ? ctx.skinId() : S.skiny.get(id)) || 'ziarek').split('+')[0]);   // zdjęcie skina bez dodatków (po plusie jest np. hełm)
     const md = ctx.enter(m.map, S.test);                               // tryb 'dm' w grze, mapa, widok z 3. osoby
     if (md) ui.mapBase(md.boxes, md.bx, md.bz);
     warmUp();
