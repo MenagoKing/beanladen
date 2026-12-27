@@ -22,7 +22,7 @@ export function pnacze(S, sc, u0, u1, y, dl, rand, { n = Math.round((u1 - u0) * 
   const P = LISC.map(() => []), L = [], dir = gora ? 1 : -1, V = new THREE.Vector3(), E = new THREE.Euler(), Q = new THREE.Quaternion();
   const listek = (u, yy, z, s, a, kol) => {                                    // liść z dwóch trójkątów zgiętych wzdłuż nerwu
     Q.setFromEuler(E.set((rand() - 0.5) * 0.9, (rand() - 0.5) * 0.9, a)); const pt = (p, q, w) => { V.set(p * s, q * s, w * s).applyQuaternion(Q); return [u + V.x, yy + V.y, Math.max(0.012, z + V.z)]; };
-    const A = pt(0, -0.1, 0.12), B = pt(0.46, 0.42, -0.06), C = pt(0, 1.05, 0.05), D = pt(-0.46, 0.42, -0.06); P[Math.max(0, Math.min(4, kol))].push(...A, ...B, ...C, ...A, ...C, ...D);
+    const A = pt(0, -0.1, 0.12), B = pt(0.68, 0.45, -0.08), C = pt(0, 1.18, 0.05), D = pt(-0.68, 0.45, -0.08); P[Math.max(0, Math.min(4, kol))].push(...A, ...B, ...C, ...A, ...C, ...D);
   };
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, w = bok === 0 ? 1 - Math.abs(t * 2 - 1) ** 1.5 : bok > 0 ? t ** 1.3 : (1 - t) ** 1.3, l = dl * (0.16 + 0.84 * w) * (0.7 + rand() * 0.42); let u = u0 + (u1 - u0) * (t + (rand() - 0.5) * 0.7 / n), du = (rand() - 0.5) * 0.02, px = u, py = y;
@@ -36,7 +36,7 @@ export function pnacze(S, sc, u0, u1, y, dl, rand, { n = Math.round((u1 - u0) * 
   }
   // gęsta kępa u nasady: na krawędzi dachu albo przy ziemi
   for (let i = 0, m = Math.round((u1 - u0) * 26); i < m; i++) { const u = u0 + rand() * (u1 - u0), a = (gora ? 0 : PI) + (rand() - 0.5) * 2.6; listek(u, y + (gora ? rand() * 0.16 : 0.04 - rand() * 0.14), 0.06 + rand() * 0.08, lisc * (0.9 + rand() * 0.6), a, Math.floor(rand() * 4)); }
-  P.forEach((p, i) => p.length && trojkaty(S, 'D', sc, p, LISC[i])); if (L.length) trojkaty(S, 'R', sc, L, LODYGA);
+  P.forEach((p, i) => { if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); S.lisc(g, LISC[i], sc.m); }); if (L.length) trojkaty(S, 'R', sc, L, LODYGA);
 }
 
 // ---------------- liny ----------------

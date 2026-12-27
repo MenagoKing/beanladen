@@ -12,7 +12,7 @@
 //    mapa (kontenery, bary pod mostem, boiska, sklepiki) jest budowana w kodzie: zrodla/port-scena.js + dane w zrodla/port-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { YACHT, halfAt as yachtHalf } from './magazyn-data.js';   // wymiary jachtów (piana przy burtach)
 import { HALL } from './baza-data.js';                              // wymiary hali salonu (ulica i zabudowa wokół)
 
@@ -921,14 +921,20 @@ function themePort(M, root) {
     let px = x0, pw = w0; for (let z = -96; z < 96; z += 1.5) { const nx = x0 - (Math.sin(z * 0.42 * k) + Math.sin(z * 0.17)) * 0.28 - rand() * 0.22, nw = w0 * (0.25 + rand() * 1.1), q = [V3(px, -2.24, z), V3(nx, -2.24, z + 1.5), V3(nx - nw, -2.24, z + 1.5), V3(px - pw, -2.24, z)]; land.tris([q[0], q[2], q[1], q[0], q[3], q[2]], '#dff3ec'); px = nx; pw = nw; }
   }
   // wyspy i wzgórza po drugiej stronie zatoki
+  const wzg = [], gora = (kolor, m) => {                         // zaokrąglone wzgórze z grzbietami, jaśniejsze od góry (gładkie normalne)
+    const g0 = new THREE.IcosahedronGeometry(1, 3); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0, 1e-3), p = g.attributes.position, a = rand() * 6, b = rand() * 6, c = new THREE.Color(kolor), col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 3.1 + a) * Math.cos(z * 2.7 + b) + 0.07 * Math.sin(x * 7.3 + z * 5.1 + b) + 0.04 * Math.sin(z * 11 + y * 8 + a), f = 0.86 + 0.24 * Math.max(0, y) + 0.05 * Math.sin(x * 9 + z * 8); p.setXYZ(i, x * k, y * k, z * k); col[i * 3] = c.r * f; col[i * 3 + 1] = c.g * f; col[i * 3 + 2] = c.b * f; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.applyMatrix4(m); g.computeVertexNormals(); wzg.push(g);
+  };
   const pick3 = (l, i) => l[i % l.length];
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * (0.62 + 0.76 * (i / 10)), d = 190 + rand() * 90, x = Math.cos(a) * d, z = Math.sin(a) * d, R = 16 + rand() * 30, h = 9 + rand() * 20;
-    for (let k = 0; k < 3; k++) { const q = R * (1 - k * 0.25), a2 = rand() * 6.28; land.add(jitter(new THREE.IcosahedronGeometry(1, 1), 0.16, rand), pick3(['#7f9f8c', '#93ad93', '#8896a8', '#9aa7b2'], i + k), M4(x + Math.cos(a2) * R * 0.7 * Math.min(k, 1), -5, z + Math.sin(a2) * R * 0.9 * Math.min(k, 1), 0, rand() * 3, 0, q, h * (0.9 + k * 0.35), q * 1.2)); }
+    for (let k = 0; k < 3; k++) { const q = R * (1 - k * 0.25), a2 = rand() * 6.28; gora(pick3(['#7f9f8c', '#93ad93', '#8896a8', '#9aa7b2'], i + k), M4(x + Math.cos(a2) * R * 0.7 * Math.min(k, 1), -5, z + Math.sin(a2) * R * 0.9 * Math.min(k, 1), 0, rand() * 3, 0, q, h * (0.9 + k * 0.35), q * 1.2)); }
   }
   { const x = -150, z = 62; land.add(jitter(new THREE.ConeGeometry(13, 7, 7), 2, rand), '#8d8286', M4(x, 0, z));   // latarnia morska na skale
     for (let i = 0; i < 5; i++) land.add(new THREE.CylinderGeometry(2.0 - i * 0.2, 2.2 - i * 0.2, 4, 10), i % 2 ? '#f3efe6' : '#d9503f', M4(x, 4 + i * 4, z)); land.add(new THREE.CylinderGeometry(1.2, 1.2, 1.8, 8), '#ffeebc', M4(x, 24.8, z), 'glow'); land.add(new THREE.ConeGeometry(1.8, 1.8, 8), '#3a4468', M4(x, 26.6, z)); }
   deco(land);
+  { const m = new THREE.Mesh(mergeGeometries(wzg, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.userData.deco = true; root.add(m); }
   // ---- statki: kontenerowiec na redzie, drugi dalej, holownik (płyną powoli, kołyszą się) ----
   const COL = ['#e8743a', '#4668b4', '#e3d6ba', '#2f9a9c', '#cf4b36', '#8f97a8', '#efb02f'];
   const ship = (L, W, hull, rows) => {

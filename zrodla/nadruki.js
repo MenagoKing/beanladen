@@ -155,3 +155,19 @@ export function plakat(x, w, h, co, seed = 1) {
 export function strzep(x, w, h) {
   for (const [a, b, R, c] of [[0.2, 0.2, 0.22, '#e9dcc2'], [0.78, 0.16, 0.18, '#d9c7a6'], [0.24, 0.8, 0.16, '#d06a4a'], [0.74, 0.76, 0.26, '#efe4cc'], [0.5, 0.45, 0.12, '#5c93a6']]) for (const [k, col] of [[1.12, '#cdb893'], [1, c]]) { const rr = los(Math.round(a * 1000 + b * 77)); x.fillStyle = col; x.beginPath(); for (let i = 0; i < 11; i++) { const t = (i / 11) * PI * 2, q = R * w * k * (0.55 + rr() * 0.65); x.lineTo(a * w + Math.cos(t) * q, b * h + Math.sin(t) * q * 0.8); } x.fill(); }
 }
+
+// ---------------- beton: pęknięcia i plamy (oglądane z góry) ----------------
+const losuj = (s) => { s = s * 7919 + 13; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+export function pekniecie(x, w, h, seed) {
+  const r = losuj(seed); x.lineCap = x.lineJoin = 'round';
+  const idz = (px, py, a, l, gr) => {                                          // cienka, łamana linia z odnogami i jasną krawędzią od strony światła
+    const P = [[px, py]], n = Math.ceil(l / 9); for (let i = 0; i < n; i++) { a += (r() - 0.5) * 0.95; px += Math.cos(a) * 9; py += Math.sin(a) * 9; if (px < 10 || py < 10 || px > w - 10 || py > h - 10) break; P.push([px, py]); if (gr > 1 && r() < 0.13) idz(px, py, a + (r() < 0.5 ? 1 : -1) * (0.5 + r() * 0.7), l * (0.2 + r() * 0.3), gr * 0.55); }
+    for (const [d, c, k] of [[1.3, 'rgba(226,214,204,.35)', 1], [0, 'rgba(62,54,56,.8)', 1]]) for (let i = 1; i < P.length; i++) { const q = 1 - (i / P.length) * 0.85; x.strokeStyle = c; x.lineWidth = Math.max(0.5, gr * q * k); x.beginPath(); x.moveTo(P[i - 1][0] + d, P[i - 1][1] + d); x.lineTo(P[i][0] + d, P[i][1] + d); x.stroke(); }
+  };
+  const a = r() * 6.28; idz(w / 2, h / 2, a, w * 0.6, 3); idz(w / 2, h / 2, a + 2.5 + r() * 1.2, w * 0.55, 2.8);
+}
+export function plama(x, w, h, seed) {
+  const r = losuj(seed + 20), c = ['46,40,46', '70,60,58', '58,52,54'][(seed - 1) % 3]; for (let i = 0; i < 26; i++) {
+    const a = r() * 6.28, q = r() ** 1.4 * w * 0.27, R = w * (0.06 + r() * 0.15), px = w / 2 + Math.cos(a) * q, py = h / 2 + Math.sin(a) * q, g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(${c},.1)`); g.addColorStop(0.7, `rgba(${c},.06)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2);
+  }
+}
