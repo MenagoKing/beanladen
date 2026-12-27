@@ -1,9 +1,7 @@
 // Graffiti i szablonowe napisy „cargo” rysowane w kodzie (canvas 2D) – bez fontów i obrazków z zewnątrz, więc wyglądają wszędzie tak samo.
 //  • szablon()  – napis z blaszanego szablonu jak na kontenerach: proste litery ze ściętymi rogami i przerwami na mostki,
-//  • wrzuta()   – uliczny „throw-up”: szybkie wypełnienie jednym kolorem z prześwitami, kontur z ręki, zacieki,
 //  • tag()      – podpis sprayem albo szerokim markerem,
 //  • znak()     – korona, kotwica, piorun i gwiazda machnięte sprayem,
-//  • zamalowane() – łata farby z wałka po starym graffiti,
 //  • puszka()   – drukowany plakat z puszką sprayu.
 // Kształty powstają jako maski, a potem przechodzą przez spray(): drżenie ręki, miękka ziarnista krawędź, mgiełka i kropki farby, nierówne krycie, starcia.
 // Każda funkcja maluje w prostokącie 0..w × 0..h podanego kontekstu.
@@ -52,13 +50,11 @@ export function szablon(x, txt, cx, cy, h, max, col, starta = 0) {
   x.drawImage(c, cx - c.width / 2, cy - c.height / 2);
 }
 
-// ---------------- szkielety liter do wrzut i tagów (0..1 × 0..1); 'c' = łuk przez punkty ----------------
+// ---------------- szkielety liter do tagów (0..1 × 0..1); 'c' = łuk przez punkty ----------------
 const S = {
   A: [[[0.02, 1], [0.44, 0.02], [0.56, 0.02], [0.98, 1]], [[0.24, 0.66], [0.78, 0.66]]],
-  D: [[[0.1, 0.02], [0.1, 0.98]], ['c', [0.1, 0.02], [0.72, 0.06], [0.98, 0.5], [0.72, 0.94], [0.1, 0.98]]],
   E: [[[0.92, 0.03], [0.12, 0.03], [0.12, 0.97], [0.94, 0.97]], [[0.12, 0.5], [0.76, 0.5]]],
   F: [[[0.12, 1], [0.12, 0.04], [0.94, 0.04]], [[0.12, 0.5], [0.78, 0.48]]],
-  H: [[[0.1, 0], [0.1, 1]], [[0.9, 0], [0.9, 1]], [[0.1, 0.52], [0.9, 0.48]]],
   I: [[[0.5, 0], [0.5, 1]]],
   K: [[[0.1, 0], [0.1, 1]], [[0.92, 0.0], [0.2, 0.52], [0.96, 1]]],
   L: [[[0.12, 0], [0.12, 0.96], [0.9, 0.96]]],
@@ -66,8 +62,6 @@ const S = {
   N: [[[0.08, 1], [0.08, 0.02], [0.92, 0.98], [0.92, 0]]],
   O: [['c', [0.5, 0.0], [0.94, 0.14], [0.98, 0.6], [0.72, 1.0], [0.26, 1.0], [0.02, 0.6], [0.06, 0.14], [0.5, 0.0]]],
   R: [[[0.1, 1], [0.1, 0.03]], ['c', [0.1, 0.03], [0.7, 0.0], [0.95, 0.27], [0.7, 0.54], [0.12, 0.55]], [[0.5, 0.56], [0.96, 1]]],
-  S: [['c', [1.02, 0.08], [0.5, -0.06], [0.04, 0.08], [0.1, 0.42], [0.52, 0.5], [0.94, 0.6], [0.94, 0.95], [0.48, 1.06], [-0.04, 0.93]]],
-  U: [['c', [0.08, 0], [0.06, 0.62], [0.22, 0.98], [0.72, 1.0], [0.94, 0.66], [0.92, 0]]],
   X: [[[0.04, 0], [0.96, 1]], [[0.94, 0], [0.04, 1]]],
   Z: [[[0.04, 0.04], [0.94, 0.04], [0.06, 0.96], [0.98, 0.96]]],
 };
@@ -118,24 +112,6 @@ function spray(x, g, col, o = {}) {
 }
 const zaciek = (g, a, b, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b + l); g.stroke(); g.beginPath(); g.ellipse(a, b + l, w * 0.75, w * 1.15, 0, 0, PI * 2); g.fill(); };
 
-// ---------------- wrzuta: { fill, kontur, pasy, luki, cien, blik } ; fill = null → sam kontur ----------------
-export function wrzuta(x, w, h, slowo, o = {}) {
-  const r = los(o.seed || 7), n = slowo.length, H = h * 0.63, gruby = H * 0.33, zak = 0.8, lw = Math.min((w * 0.86) / (n * zak + 1 - zak), H * 1.05), X0 = w / 2 - (lw * (n * zak + 1 - zak)) / 2, ol = h * 0.017;
-  const L = [...slowo].map((ch, i) => {                                      // litery różnej wielkości, każda inaczej przechylona, zachodzą na siebie
-    const kat = (i % 2 ? 1 : -1) * (0.05 + r() * 0.1) - 0.02, sk = (i === 0 ? 1.12 : 0.92 + r() * 0.2), cx = X0 + lw * (0.5 + i * zak), cy = h * 0.47 + (i % 2 ? 0.05 : -0.03) * H + (r() - 0.5) * H * 0.07, gr = ch === 'S' ? gruby * 0.8 : gruby * (0.94 + r() * 0.12), iw = lw * 1.02 - gr * 0.8, ih = H * sk - gr, c = Math.cos(kat), s = Math.sin(kat);
-    const f = ([a, b]) => { const u = (a - 0.5) * iw * (1 + (b - 0.5) * 0.18) - (b - 0.5) * ih * 0.08, v = (b - 0.5) * ih; return [cx + u * c - v * s, cy + u * s + v * c]; };
-    return { cx, cy, gr, dno: cy + (ih + gr) / 2, gora: cy - (ih + gr) / 2, rysuj: (g, e) => { g.lineWidth = gr + e * 2; sciezka(g, S[ch], f); g.stroke(); } };
-  });
-  const seed = o.seed || 7;
-  if (o.cien) { const g = maska(w, h); g.translate(h * 0.03, h * 0.035); for (const l of L) l.rysuj(g, ol * 0.6); spray(x, g, o.cien, { seed: seed + 3, drzenie: 3, alfa: 0.8, mgla: 14, starte: 0.3 }); }
-  if (o.fill) { const g = maska(w, h); g.translate(h * 0.006, -h * 0.004); for (const l of L) l.rysuj(g, -ol * 0.1); spray(x, g, o.fill, { seed, drzenie: 4, miek: 4, mgla: 16, gestosc: 0.7, pasy: o.pasy || h * 0.085, luki: o.luki ?? 0.5, kat: o.kat ?? 1.05, alfa: 0.94, starte: o.starte ?? 0.3 }); }
-  // kontur: każda następna litera zasłania linie poprzedniej
-  const k = maska(w, h); for (const l of L) { k.globalCompositeOperation = 'destination-out'; l.rysuj(k, 0); const p = maska(w, h); l.rysuj(p, ol); p.globalCompositeOperation = 'destination-out'; l.rysuj(p, -ol); k.globalCompositeOperation = 'source-over'; k.drawImage(p.canvas, 0, 0); }
-  for (const l of L) for (let i = 0; i < 2; i++) if (r() < 0.62) zaciek(k, l.cx + (r() - 0.5) * lw * 0.62, l.dno - h * 0.02, h * (0.04 + r() * r() * 0.2), h * (0.006 + r() * 0.005));
-  spray(x, k, o.kontur || '#17181f', { seed: seed + 1, drzenie: 3.2, miek: 2, mgla: 11, gestosc: 0.8, alfa: 0.96, starte: (o.starte ?? 0.3) * 0.8 });
-  if (o.blik) { const b = maska(w, h); for (const l of L) { b.lineWidth = h * 0.02; b.beginPath(); b.arc(l.cx - l.gr * 0.2, l.gora + l.gr * 0.95, l.gr * 0.55, PI * (1.05 + r() * 0.1), PI * (1.4 + r() * 0.12)); b.stroke(); } spray(x, b, o.blik, { seed: seed + 2, mgla: 6, gestosc: 0.5, alfa: 0.9 }); }
-}
-
 // ---------------- tag ----------------
 export function tag(x, w, h, slowo, col, o = {}) {
   const r = los(o.seed || 3), n = slowo.length, g = maska(w, h), nib = o.marker ? h * 0.034 : 0, kr = 6, H = h * 0.42, lw = (w * 0.68) / n, X0 = w * 0.12, Y0 = h * 0.28; g.lineWidth = o.marker ? h * 0.018 : h * 0.042;
@@ -145,7 +121,7 @@ export function tag(x, w, h, slowo, col, o = {}) {
   if (o.korona) pisz([[[0, 1], [-0.08, 0.1], [0.28, 0.62], [0.5, -0.1], [0.72, 0.62], [1.08, 0.1], [1, 1], [0, 1]]], ([a, b]) => [w * 0.58 + a * w * 0.12 + (1 - b) * 5, h * 0.06 + b * h * 0.1]);
   if (o.strzalka) pisz([[[0.88, 0.76], [0.955, 0.84], [0.87, 0.92]]], ([a, b]) => [a * w, b * h]);
   for (let i = 0; i < 5; i++) if (r() < 0.8) zaciek(g, w * (0.18 + r() * 0.6), h * 0.64, h * (0.05 + r() * r() * 0.3), h * 0.009);
-  spray(x, g, col, { seed: o.seed || 3, drzenie: 2, miek: o.marker ? 1 : 2, mgla: o.marker ? 5 : 9, gestosc: o.marker ? 0.25 : 0.9, alfa: 0.94, starte: 0.3 });
+  const k = h / 190; spray(x, g, col, { seed: o.seed || 3, drzenie: 2 * k, miek: (o.marker ? 1 : 2) * k, mgla: Math.round((o.marker ? 5 : 9) * k), gestosc: o.marker ? 0.25 : 0.9, alfa: 0.94, starte: 0.3 });
 }
 
 // ---------------- znaki machnięte sprayem ----------------
@@ -159,11 +135,6 @@ export function znak(x, w, h, rodzaj, o = {}) {
   const g = maska(w, h); g.lineWidth = s * (o.grub || 0.055); sciezka(g, K, f); g.stroke();
   for (const a of [-0.6, 0.1, 0.5]) if (r() < 0.85) zaciek(g, ox + a * k, oy + k * (rodzaj === 'kotwica' ? 0.86 - a * a * 0.6 : 0.62), s * (0.05 + r() * 0.16), s * 0.012);
   spray(x, g, o.kontur || '#17181f', { seed: seed + 1, drzenie: 3, miek: 2, mgla: 10, gestosc: 0.9, starte: 0.25 });
-}
-// łata po zamalowanym graffiti: prostokąt z wałka z postrzępionymi brzegami
-export function zamalowane(x, w, h, col, seed = 5) {
-  const r = los(seed), g = maska(w, h), n = 9; g.lineCap = 'butt'; g.lineWidth = (h * 0.84) / n * 1.25; for (let i = 0; i < n; i++) { const y = h * 0.08 + ((i + 0.5) * h * 0.84) / n; g.beginPath(); g.moveTo(w * (0.03 + r() * 0.08), y); g.lineTo(w * (0.97 - r() * 0.09), y + (r() - 0.5) * 6); g.stroke(); }
-  spray(x, g, col, { seed, drzenie: 2, miek: 2, mgla: 4, gestosc: 0.15, pasy: h * 0.13, luki: 0.22, kat: PI / 2, alfa: 0.8, starte: 0.35 });
 }
 // plakat: puszka sprayu (druk, więc równe krawędzie)
 export function puszka(x, w, h) {
