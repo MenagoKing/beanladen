@@ -8,7 +8,7 @@
 // Obaj gracze mają więc to samo po tej samej ręce: te same narożniki, odległości i linie strzału.
 
 export const HX = 16, HZ = 27;                 // pół szerokości (X) i pół długości (Z) pola gry; grunt na wysokości 0
-export const SLONCE = [-22, 31, 0];           // słońce z boku dla obu stron; wpada przez szyb do komory (światło: themeKanion, snop: kanion-scena.js)
+export const SLONCE = [-27, 22, 0];           // niskie, późne słońce z boku dla obu stron; wpada przez szyb do komory (światło: themeKanion, snop: kanion-scena.js)
 export const TOP = 3.2;                        // płaskowyż, łuki i tarasy: jedna wysokość, więc górą chodzi się bez progów
 
 // ---------------- skała z kopalnią (środek mapy) ----------------

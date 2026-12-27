@@ -1,8 +1,9 @@
-// Wygląd mapy KANION (1v1): piaskowcowy kanion o złotej godzinie, w środku skała ze starą kopalnią, z boków kamienne miasteczko i pustynia.
+// Wygląd mapy KANION (1v1): piaskowcowy kanion o zachodzie słońca, w środku skała ze starą kopalnią, z boków kamienne miasteczko i pustynia.
 // Miękkie low poly jak w „Porcie”: duże, spokojne facety skał, obłe krawędzie i malowana tekstura (gladkie.js, skaly.js). Układ i kolizje
 // z zrodla/kanion-data.js – grafika siedzi w tych samych bryłach. Strona B to strona A obrócona o 180°; strony różnią się tylko barwą
 // tynków, markiz i drzwi (A: terakota, B: turkus). Na mapie nie ma napisów.
 // Światło kopalni jest wypalone w kolorach wierzchołków (swiatlo): chłodny mrok, ciepłe plamy przy latarniach i jasność pod szybem.
+// Poza kopalnią świecą latarnie, okna, girlandy i ognisko: ciepła plama na otoczeniu (swiatlo) i poświata (aury), bez świateł liczonych na żywo.
 // Siatki z userData.deco (drobiazgi i tło) nie biorą udziału w trafieniach. Niebo, dalekie góry, światło i ruch: themeKanion w zrodla/klimaty.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -48,7 +49,7 @@ function atlas() {
 // ---------------- strona mapy: wszystko, co dodaje, przechodzi przez obrót strony ----------------
 // H: trafiane przez kule, D: ozdoby z cieniem, R: ozdoby bez cienia, F: tło poza polem gry, L/LF: liście
 const K = { H: null, D: null, R: null, F: null, L: null, LF: null };
-let DEC = [], FAR = false, LAMPY = [];
+let DEC = [], FAR = false, LAMPY = [], AURY = [];
 class Side {
   constructor(s) { this.s = s; this.T = s > 0 ? new THREE.Matrix4() : RY; this.P = PAL[s]; }
   add(k, g, c, m, kind) { const o = this.T.clone(); if (m) o.multiply(m); return K[FAR ? 'F' : k].add(g, c, o, kind); }
@@ -80,11 +81,14 @@ function kopalnia(x, y, z) {
   let w = a < KOMORA.x1 + 0.4 && b < KOMORA.z1 + 0.4 ? 1 : 0; for (const s of [1, -1]) { const X = s * x, Z = s * z; if (X > KORYTARZ.x0 - 0.45 && X < KORYTARZ.x1 + 0.45 && Z < -2.9) w = Math.max(w, smooth(-7.2, -4.4, Z)); if (X > 4.1 && Z > -3.45 && Z < -1.05 && y < 2.7) w = Math.max(w, smooth(6.2, 4.7, X)); } return w;
 }
 const podcien = (x, y, z) => { let a = 0; if (y < 3) for (const s of [1, -1]) if (s * x > TARAS.x0 + 0.1 && s * z > TARAS.z0 - 0.02 && s * z < TARAS.z1 + 0.02) a = smooth(TARAS.x0, TARAS.x0 + 1.3, s * x); return a; };
+// ciepła plama na zewnątrz: okrągła, szybko gaśnie z odległością (z: zasięg w metrach)
+const przyLampie = (x, y, z, R = 1.5) => { for (const l of LAMPY) { if (l.ok) continue; const q = R * l.z2; if (Math.abs(l.x - x) < q && Math.abs(l.z - z) < q && Math.abs(l.y - y) < q) return true; } return false; };
 function swiatlo(x, y, z) {
   const w = kopalnia(x, y, z), ark = w ? 0 : podcien(x, y, z); let r = 1, g = 1, b = 1;
-  if (w > 0) { const d = Math.hypot(x, z), k = 0.2 + 0.42 * Math.exp(-((d / 2.5) ** 2)), sn = pod(x, y, z, 0.25) ? 0.8 : 0, t = (q) => 1 - w * (1 - (k * q * (1 - sn) + sn)); r = t(0.56); g = t(0.92); b = t(1.02); }
+  if (w > 0) { const d = Math.hypot(x, z), k = 0.33 + 0.55 * Math.exp(-((d / 2.5) ** 2)), sn = pod(x, y, z, 0.25) ? 0.8 : 0, t = (q) => 1 - w * (1 - (k * q * (1 - sn) + sn)); r = t(0.56); g = t(0.92); b = t(1.02); }
   if (ark > 0 && w === 0) { r *= 1 - ark * 0.34; g *= 1 - ark * 0.4; b *= 1 - ark * 0.42; }
-  if (w > 0 || ark > 0) for (const l of LAMPY) { const dx = l.x - x, dy = (l.y - y) * 0.8, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz, a = l.i * Math.max(w, ark) * (1.25 * Math.exp(-d2 / 1.5) + 0.07 / (1 + d2 * 0.5)); if (a < 0.004) continue; r += a * 2.3; g += a * 1.06; b += a * 0.3; }
+  if (w > 0 || ark > 0) for (const l of LAMPY) { const dx = l.x - x, dy = (l.y - y) * 0.8, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz, a = l.i * Math.max(w, ark) * (1.25 * Math.exp(-d2 / 1.5) + 0.07 / (1 + d2 * 0.5)); if (a < 0.004) continue; r += a * 3.3; g += a * 1.6; b += a * 0.35; }
+  if (w < 1 && ark < 1) { let a = 0; const k = 1 - Math.max(w, ark); for (const l of LAMPY) { const q = 3.2 * l.z2, dx = l.x - x; if (dx > q || dx < -q) continue; const dz = l.z - z; if (dz > q || dz < -q) continue; const dy = l.y - y; a += l.i * Math.exp(-(dx * dx + dy * dy * 0.7 + dz * dz) / (1.35 * l.z2 * l.z2)); } a = k * Math.min(1.5, a); r += a * 2.3; g += a * 1.0; b += a * 0.1; }
   return [r, g, b];
 }
 
@@ -135,7 +139,35 @@ function beczka(S, k, x, y, z, r, h, rand, c = pick(rand, DREW)) {
 function latarnia(S, x, y, z, { i = 1, haczyk = 0 } = {}) {                   // y: środek szkła; haczyk: długość łańcucha w górę
   S.cham('D', 0.2, 0.035, 0.2, ZELAZO, M4(x, y - 0.15, z), 0.012); S.cham('D', 0.22, 0.035, 0.22, ZELAZO, M4(x, y + 0.14, z), 0.012); S.add('D', new THREE.ConeGeometry(0.13, 0.1, 4), ZELAZO, M4(x, y + 0.2, z, 0, PI / 4)); S.add('D', new THREE.TorusGeometry(0.045, 0.01, 4, 8), ZELAZO, M4(x, y + 0.28, z));
   for (const a of [-1, 1]) for (const b of [-1, 1]) S.box('R', 0.018, 0.27, 0.018, ZELAZO, M4(x + a * 0.08, y, z + b * 0.08)); S.add('R', new THREE.CylinderGeometry(0.055, 0.06, 0.22, 8), '#ffcf7a', M4(x, y - 0.01, z), 'glow'); S.add('R', new THREE.CylinderGeometry(0.03, 0.034, 0.17, 6), '#fff4cf', M4(x, y - 0.02, z), 'glow'); for (const f of [0, 1, 2, 3]) S.add('R', new THREE.PlaneGeometry(0.11, 0.22), '#ffb551', M4(x + [0.062, 0, -0.062, 0][f], y, z + [0, 0.062, 0, -0.062][f], 0, [H2, 0, H2, 0][f]), 'glow');
-  if (haczyk) S.rod('R', V3(x, y + 0.3, z), V3(x, y + 0.3 + haczyk, z), 0.012, ZELAZO, 4); const v = V3(x, y, z).applyMatrix4(S.T); LAMPY.push({ x: v.x, y: v.y, z: v.z, i });
+  if (haczyk) S.rod('R', V3(x, y + 0.3, z), V3(x, y + 0.3 + haczyk, z), 0.012, ZELAZO, 4); lampa(S, x, y, z, i, { h: 1.35, m: 0.85 });
+}
+// punkt światła: i – siła plamy na otoczeniu, zas – jej zasięg, h – średnica poświaty, m – jasność poświaty, mig – migotanie
+function lampa(S, x, y, z, i, { zas = 1, h = 0.9, m = 0.5, mig = 0.08, kol = '#ff9b3d', okno: ok = false } = {}) { const v = V3(x, y, z).applyMatrix4(S.T); if (i > 0) LAMPY.push({ x: v.x, y: v.y, z: v.z, i, z2: zas, ok }); if (m > 0) AURY.push({ v, h, m, mig, kol }); }
+// girlanda: żarówki na tym samym zwisie co sznur chorągiewek (proporce)
+function girlanda(S, a, b, zwis, n) { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t - zwis * 4 * t * (1 - t) - 0.07; S.add('R', new THREE.CylinderGeometry(0.022, 0.026, 0.05, 5), '#3b322e', M4(x, y + 0.055, z)); S.add('R', new THREE.OctahedronGeometry(0.06, 0), i % 2 ? '#ffe2a0' : '#ffd07a', M4(x, y, z), 'glow'); lampa(S, x, y, z, 0, { h: 0.8, m: 0.8, mig: 0.03 }); } }
+// ognisko: krąg kamieni, polana i płomień (migocze: aury i 'kanion-ogien' w themeKanion)
+let OGNIE = [];
+function ognisko(S, x, z, rand) {
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; warstwy(zTypem(BETON, () => S.add('D', kamyk(0.2, 0.15, 0.16, rand), pick(rand, KRUSZEC), M4(x + Math.cos(a) * 0.4, 0, z + Math.sin(a) * 0.4, 0, a)))); }
+  zTypem(DREWNO, () => { for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; S.rod('D', V3(x + Math.cos(a) * 0.3, 0.05, z + Math.sin(a) * 0.3), V3(x + Math.cos(a) * 0.03, 0.26, z + Math.sin(a) * 0.03), 0.045, shade(DREW[2], 0.7), 6); } });
+  S.add('R', new THREE.CircleGeometry(0.27, 10), '#ff7a2a', M4(x, 0.03, z, -H2), 'glow'); const v = V3(x, 0, z).applyMatrix4(S.T); OGNIE.push(v); lampa(S, x, 0.55, z, 1.5, { zas: 1.7, h: 2.6, m: 0.62, mig: 0.3, kol: '#ff8126' });
+}
+function plomienie(root) {
+  for (const v of OGNIE) { const P = [], C = [], c = new THREE.Color(); for (const [r, h, kol, k] of [[0.2, 0.62, '#ff6a1c', 0], [0.145, 0.46, '#ffa02e', 1], [0.085, 0.3, '#ffe08a', 2]]) for (let j = 0; j < 3 - (k > 1 ? 2 : 0); j++) { const g = new THREE.ConeGeometry(r * (j ? 0.6 : 1), h * (j ? 0.7 : 1), 6, 2, true).toNonIndexed(), p = g.attributes.position; c.set(kol); for (let i = 0; i < p.count; i++) { const t = p.getY(i) / h + 0.5; P.push(p.getX(i) * (1 + 0.5 * Math.sin(t * 3.1)) + (j ? (j - 1.5) * 0.2 : 0) + t * t * 0.04, p.getY(i) + h * (j ? 0.35 : 0.5) + 0.03, p.getZ(i) * (1 + 0.5 * Math.sin(t * 3.1)) + (j ? (k - 0.5) * 0.12 : 0)); C.push(c.r, c.g, c.b); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false })); m.name = 'kanion-ogien'; m.position.copy(v); m.userData.deco = true; m.renderOrder = 3; root.add(m); }
+  OGNIE = [];
+}
+// poświaty wszystkich świateł w jednym rysowaniu: kwadraty zawsze przodem do kamery, dodawane do obrazu; czas podaje themeKanion
+function aury() {
+  const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); const n = AURY.length, A = new Float32Array(n * 3), B = new Float32Array(n * 4), C = new Float32Array(n * 3), c = new THREE.Color(); AURY.forEach((l, i) => { A.set([l.v.x, l.v.y, l.v.z], i * 3); B.set([l.h, l.m, l.mig, hash(l.v.x, l.v.z) * 6.28], i * 4); c.set(l.kol); C.set([c.r, c.g, c.b], i * 3); });
+  g.setAttribute('gdzie', new THREE.InstancedBufferAttribute(A, 3)); g.setAttribute('par', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('kol', new THREE.InstancedBufferAttribute(C, 3)); g.instanceCount = n; const u = { uT: { value: 0 } };
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uT; attribute vec3 gdzie; attribute vec4 par; attribute vec3 kol; varying vec2 vU; varying vec3 vK;
+      void main(){ vec4 p = viewMatrix * vec4(gdzie, 1.0); float d = length(p.xyz), f = 1.0 + par.z * (sin(uT * 7.3 + par.w) * 0.5 + sin(uT * 12.7 + par.w * 2.3) * 0.3 + sin(uT * 3.1 + par.w * 1.7) * 0.4);
+        p.xyz *= max(0.2, 1.0 - 0.16 / max(d, 0.2)); p.xy += position.xy * par.x * (0.92 + 0.08 * f) * (1.0 + d * 0.012); vU = position.xy * 2.0; vK = kol * par.y * f * smoothstep(0.35, 1.6, d); gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vK; void main(){ float r = length(vU); if (r > 1.0) discard; float s = 1.0 - r; gl_FragColor = vec4(vK * (s * s * 0.55 + exp(-r * r * 26.0) * 0.6), 1.0);
+      }` }));
+  m.name = 'kanion-aury'; m.frustumCulled = false; m.raycast = () => {}; m.userData.deco = true; m.userData.uT = u.uT; m.renderOrder = 4; return m;
 }
 const KRUSZEC = ['#8a7f86', '#9b8d8c', '#7c7480', '#a5988f'];
 function ruda(S, k, x, y, z, w, d, h, rand, n = 9) {                          // pryzma urobku z grudkami złota
@@ -164,8 +196,11 @@ function markiza(S, face, at, a, b, y, wys, dl) {                             //
   zTypem(TKANINA, () => P.forEach((p, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); S.add('D', g, S.P.mark[i], sc.m); })); S.rod('D', sc.v(-L, y - wys, dl + 0.01), sc.v(L, y - wys, dl + 0.01), 0.02, KREM, 5); for (const s of [-1, 1]) S.rod('D', sc.v(s * (L - 0.05), y - wys, dl), sc.v(s * (L - 0.05), y - wys - 0.12, 0.02), 0.015, ZELAZO, 4);
 }
 // okno z ramą, szprosami i okiennicami; u: środek wzdłuż ściany, y: środek
-function okno(S, face, at, u, y, w, h, { okn = true, skrz = false, k = 'R', kol = null } = {}) {
-  const sc = sciana(face, at, u, 0), R = S.P.rama, B = (ww, hh, dd, c, x, yy, z, ry = 0) => S.cham(k, ww, hh, dd, c, sc.M(x, yy, z, 0, ry), 0.012); S.box('R', w, h, 0.03, S.P.okno, sc.M(0, y, 0.0)); S.box('R', w * 0.42, h * 0.3, 0.01, '#8fa3b0', sc.M(-w * 0.22, y + h * 0.27, 0.018)); S.box('R', w * 0.42, h * 0.16, 0.01, '#6f8594', sc.M(w * 0.24, y - h * 0.1, 0.018));
+function okno(S, face, at, u, y, w, h, { okn = true, skrz = false, k = 'R', kol = null, swieci = null } = {}) {
+  const sc = sciana(face, at, u, 0), R = S.P.rama, B = (ww, hh, dd, c, x, yy, z, ry = 0) => S.cham(k, ww, hh, dd, c, sc.M(x, yy, z, 0, ry), 0.012);
+  if (swieci ?? hash(u * 1.7 + 3, y * 2.9 + Math.abs(at)) < 0.7) { const g = S.add('R', new THREE.PlaneGeometry(w, h, 4, 4), '#ffffff', sc.M(0, y, 0.016), 'glow'), p = g.attributes.position, m = sc.v(0, y - h * 0.12, 0.016).applyMatrix4(S.T), c = g.attributes.color, a = _k.set('#ffd672').clone(), b = new THREE.Color('#ff8420'); for (let i = 0; i < p.count; i++) { const d = Math.min(1, Math.hypot((p.getX(i) - m.x) / w, (p.getZ(i) - m.z) / w, (p.getY(i) - m.y) / h) * 1.7), t = d * d * (3 - 2 * d); c.setXYZ(i, a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t); } const v = sc.v(0, y - h * 0.15, 0.3); lampa(S, v.x, v.y, v.z, Math.abs(at) > 17 ? 0 : 0.5, { zas: 1.15, okno: true, h: Math.max(w, h) * 2.1, m: 0.34, mig: 0.03 }); }
+  else { S.box('R', w, h, 0.03, S.P.okno, sc.M(0, y, 0.0)); S.box('R', w * 0.42, h * 0.3, 0.01, '#8fa3b0', sc.M(-w * 0.22, y + h * 0.27, 0.018)); S.box('R', w * 0.42, h * 0.16, 0.01, '#6f8594', sc.M(w * 0.24, y - h * 0.1, 0.018)); }
+  
   zTypem(DREWNO, () => { for (const s of [-1, 1]) { B(0.08, h + 0.16, 0.09, R, s * (w / 2 + 0.03), y, 0.025); B(w + 0.22, 0.09, 0.1, R, 0, y + s * (h / 2 + 0.04), 0.03); } B(0.05, h, 0.05, R, 0, y, 0.02); for (const t of h > 1.2 ? [-0.17, 0.17] : [0]) B(w, 0.04, 0.05, R, 0, y + h * t, 0.02); if (okn) for (const s of [-1, 1]) { const x = s * (w * 0.75 + 0.1); B(w / 2, h + 0.04, 0.045, kol || S.P.drzwi, x, y, 0.045, 0); for (let i = 0; i < Math.round(h / 0.14); i++) S.box('R', w / 2 - 0.12, 0.035, 0.016, shade(kol || S.P.drzwi, 0.8), sc.M(x, y - h / 2 + 0.1 + i * 0.14, 0.07)); } });
   if (skrz) { zTypem(DREWNO, () => B(w + 0.2, 0.17, 0.2, DREW[1], 0, y - h / 2 - 0.16, 0.12)); const v = sc.v(0, y - h / 2 - 0.08, 0.13), dx = face[0] === 'z' ? 1 : 0; for (const t of [-0.3, 0, 0.3]) krzew(S, v.x + dx * t * w, v.y, v.z + (1 - dx) * t * w, SR, { n: 2, r: 0.12, roz: 0.06, kwiat: S.P.kwiat }); }
 }
@@ -211,6 +246,7 @@ function kolowrot(S) {                                                       // 
   bal(S, 'D', V3(0, y + 0.2, -1.75), V3(0, y + 0.2, 1.75), 0.2, DREW[2]); S.rod('D', V3(0, y - 0.12, -0.16), V3(0, y - 0.12, 0.16), 0.24, ZELAZO, 14); for (const s of [-1, 1]) S.rod('D', V3(0, y - 0.12, s * 0.12), V3(0, y - 0.12, s * 0.17), 0.31, '#5d646f', 14); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, 0.2), 0.015); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, -0.2), 0.015);
   S.rod('D', V3(-1.55, TOP + 1.05, -1.8), V3(-1.55, TOP + 1.05, -1.3), 0.15, DREW[1], 10); S.rod('R', V3(-1.45, TOP + 1.15, -1.55), V3(-0.22, y - 0.05, 0), 0.016, LINA, 4);
   proporce(S, V3(1.55, y + 0.05, -1.6), V3(1.55, y + 0.05, 1.6), 0.18, ['#dd6a3e', KREM, '#35a0a0', '#efb340'], 7); proporce(S, V3(-1.55, y + 0.05, 1.6), V3(-1.55, y + 0.05, -1.6), 0.18, ['#35a0a0', KREM, '#dd6a3e', '#efb340'], 7);
+  for (const s of [1, -1]) latarnia(S, s * 1.55, y - 0.72, -s * 0.55, { i: 0.6, haczyk: 0.12 });
 }
 // wiadro na linie – kołysze je themeKanion
 function wiadro(root) { const keep = [K.D, K.R]; K.D = K.R = new Kit(); const S = new Side(1), g = new THREE.Group(); g.name = 'kanion-wiadro'; S.rod('D', V3(0, 0, 0), V3(0, -1.0, 0), 0.016, LINA, 5); S.cham('D', 0.09, 0.1, 0.09, ZELAZO, M4(0, -1.03, 0), 0.02); zTypem(DREWNO, () => S.add('D', beczkaD(0.27, 0.46, 14), DREW[2], M4(0, -1.72, 0))); for (const y of [0.07, 0.38]) S.add('D', new THREE.CylinderGeometry(0.262, 0.255, 0.045, 14, 1, true), ZELAZO, M4(0, -1.72 + y, 0)); for (const s of [-1, 1]) S.rod('D', V3(s * 0.24, -1.32, 0), V3(0, -1.05, 0), 0.012, ZELAZO, 4); ruda(S, 'D', 0, -1.36, 0, 0.42, 0.42, 0.16, rng(77), 4); const m = new THREE.Mesh(K.D.geometry('solid'), gladkie()); m.castShadow = true; m.receiveShadow = true; m.userData.deco = true; g.add(m); g.position.set(0, TOP + 2.25, 0); root.add(g);[K.D, K.R] = keep; }
@@ -356,7 +392,7 @@ function podloze(rand) {
   const c = new THREE.Color(), out = [], w = (x, z) => { kolorZ(x, z, c); const k = kontakt(x, z), l = swiatlo(x, 0, z); return [c.r * k * l[0], c.g * k * l[1], c.b * (k * 0.96 + 0.04) * l[2]]; };
   const m = new THREE.Mesh(siatkaZ(-HX - 0.6, -HZ - 0.6, HX + 0.6, HZ + 0.6, 0.5, 0, w), ziemia()); m.name = 'Teren_Kanion'; m.receiveShadow = true; m.castShadow = false; out.push(m);
   // wierzch skały (płaskowyż): piasek, płyty i dziura szybu
-  const t = (x, z) => { kolorZ(x + 40, z - 17, c); c.lerp(_q.set('#dba36c'), 0.3); const k = kontakt(x, z, NAD, TOP) * (0.82 + 0.18 * smooth(0, 0.7, Math.min(HXG - Math.abs(x), HZG - Math.abs(z)))); return [c.r * k, c.g * k, c.b * k]; };
+  const t = (x, z) => { kolorZ(x + 40, z - 17, c); c.lerp(_q.set('#dba36c'), 0.3); const k = kontakt(x, z, NAD, TOP) * (0.82 + 0.18 * smooth(0, 0.7, Math.min(HXG - Math.abs(x), HZG - Math.abs(z)))), l = swiatlo(x, TOP + 0.02, z); return [c.r * k * l[0], c.g * k * l[1], c.b * k * l[2]]; };
   const g = new THREE.Mesh(siatkaZ(GORA.x0 + 0.24, GORA.z0 + 0.24, GORA.x1 - 0.24, GORA.z1 - 0.24, 0.48, TOP - 0.012, t, (x, z) => x > SZYB.x0 - 0.25 && x < SZYB.x1 + 0.25 && z > SZYB.z0 - 0.25 && z < SZYB.z1 + 0.25), ziemia()); g.name = 'Wierzch_Kanion'; g.receiveShadow = true; g.castShadow = false; out.push(g);
   // bruk miasteczka: nieregularne płyty rzedniejące ku pustyni
   for (const s of [1, -1]) { const S = new Side(s), r = rng(4100); zTypem(BETON, () => { for (const p of bruk(6.2, -22.6, 16, 0.4, 0.86, 0.05, r, 0.09)) { let x = 0, z = 0; for (const q of p) { x += q[0] / p.length; z += q[1] / p.length; } if (!wMiescie(x * s, z * s)) { r(); continue; } if (SOLIDS.some((q) => q[4] > 0.5 && x * s > q[0] + 0.3 && x * s < q[3] - 0.3 && z * s > q[2] + 0.3 && z * s < q[5] - 0.3)) continue; S.add('R', plyta(p, 0.032, 0.026), pick(r, ['#e2bd8c', '#d9b07e', '#eccb9c', '#d3a878', '#e6c496']), M4(0, 0, 0)); } }); }
@@ -376,8 +412,8 @@ function woda() {
         vec2 p = vP.xz; float t = uT; vec2 w = vec2(sin(p.y * 5.0 + t * 1.3 + sin(p.x * 3.0 - t * 0.7)), cos(p.x * 4.3 - t * 1.1 + sin(p.y * 2.6 + t * 0.5))) * 0.045 + vec2(sin(p.x * 11.0 + p.y * 7.0 + t * 2.1), cos(p.y * 12.0 - p.x * 6.0 - t * 1.8)) * 0.012;
         vec3 N = normalize(vec3(w.x, 1.0, w.y)), V = normalize(vP - cameraPosition), R = reflect(V, N); R.y = abs(R.y);
         float f = 0.16 + 0.84 * pow(1.0 - clamp(dot(-V, N), 0.0, 1.0), 3.0);
-        vec3 c = vec3(0.006, 0.040, 0.046); vec2 h = vP.xz + R.xz / max(R.y, 0.02) * 3.0; vec2 s = vP.xz + uS.xz / uS.y * 3.0;
-        c += vec3(0.10, 0.22, 0.19) * okno(s, 0.18);
+        vec3 c = vec3(0.008, 0.040, 0.060); vec2 h = vP.xz + R.xz / max(R.y, 0.02) * 3.0; vec2 s = vP.xz + uS.xz / uS.y * 3.0;
+        c += vec3(0.20, 0.20, 0.16) * okno(s, 0.18);
         vec3 o = vec3(0.012, 0.035, 0.040) + vec3(0.80, 0.72, 0.62) * okno(h, 0.45);
         for (int i = 0; i < 6; i++) { vec3 d = uL[i] - vP; float a = max(dot(R, normalize(d)), 0.0); o += vec3(1.0, 0.60, 0.22) * (pow(a, 700.0) * 6.0 + pow(a, 60.0) * 0.55); c += vec3(0.30, 0.16, 0.05) / (1.0 + dot(d, d) * 0.9); }
         c = mix(c, o, f); float brzeg = length(vP.xz / vec2(3.0, 2.0)); gl_FragColor = vec4(c, 0.86 * (1.0 - smoothstep(0.82, 1.02, brzeg) * 0.55));
@@ -390,13 +426,13 @@ function snop() {
   const P = [], A = [], d = S0.clone().multiplyScalar(-1 / S0.y), y0 = TOP + 0.4, y1 = 0.02, X = SZYB.x1 - 0.12, Z = SZYB.z1 - 0.12, w = (x, z, y) => [x + d.x * (TOP - y), y, z + d.z * (TOP - y)], q = (a, b) => { const T = [[...a, y0], [...b, y0], [...b, y1], [...a, y0], [...b, y1], [...a, y1]]; for (const [x, z, y] of T) { P.push(...w(x, z, y)); A.push(y > 1 ? 1 : 0.12); } };
   q([-X, -Z], [X, -Z]); q([X, Z], [-X, Z]); q([X, -Z], [X, Z]); q([-X, Z], [-X, -Z]); 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('moc', new THREE.Float32BufferAttribute(A, 1));
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'attribute float moc; varying float vM; varying vec3 vP; void main(){ vM = moc; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying float vM; varying vec3 vP; void main(){ vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); float k = abs(dot(n, normalize(cameraPosition - vP))); float g = smoothstep(${(TOP + 0.35).toFixed(2)}, ${(TOP - 0.5).toFixed(2)}, vP.y); gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * vM * 0.12 * g * smoothstep(0.0, 0.55, k), 1.0); }` }));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'attribute float moc; varying float vM; varying vec3 vP; void main(){ vM = moc; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying float vM; varying vec3 vP; void main(){ vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); float k = abs(dot(n, normalize(cameraPosition - vP))); float g = smoothstep(${(TOP + 0.35).toFixed(2)}, ${(TOP - 0.5).toFixed(2)}, vP.y); gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * vM * 0.15 * g * smoothstep(0.0, 0.55, k), 1.0); }` }));
   m.name = 'kanion-snop'; m.userData.deco = true; m.renderOrder = 3; return m;
 }
 
 // ======================================================================================================
 export function buildKanion() {
-  const root = new THREE.Group(); root.name = 'Kanion'; atlas(); for (const k of ['H', 'D', 'R', 'F']) K[k] = new Kit(); K.L = new Kit(true); K.LF = new Kit(true); DEC = []; FAR = false; LAMPY = [];
+  const root = new THREE.Group(); root.name = 'Kanion'; atlas(); for (const k of ['H', 'D', 'R', 'F']) K[k] = new Kit(); K.L = new Kit(true); K.LF = new Kit(true); DEC = []; FAR = false; LAMPY = []; AURY = [];
   for (const s of [1, -1]) {                                                   // ten sam ciąg losowy po obu stronach: mapa jest naprawdę symetryczna
     const S = new Side(s), r = (n) => rng(20261228 + n * 101); SR = r(9); skala(S, r(1)); lukSkalny(S, r(2)); miasteczko(S, r(3)); pustynia(S, r(4)); rusztowanie(S, r(5)); kanion(S, r(6));
     tory(S, [V3(KORYTARZ.x0 + 1.3, 0, -15.6), V3(2.5, 0, -11), V3(2.5, 0, -6), V3(2.42, 0, -3.4), V3(1.95, 0, -1.5), V3(0.9, 0, -0.35), V3(0, 0, 0)], r(7)); kanionDrobne(S, r(8));
@@ -405,7 +441,7 @@ export function buildKanion() {
   for (const m of podloze(rand)) root.add(m);
   // wypalone światło: mrok i latarnie kopalni, podcienia, miękkie ściemnienie przy ziemi
   const ciemno = (x, y, z) => kopalnia(x, y, z) > 0.02 || podcien(x, y, z) > 0.02;
-  const wypal = (g, ao = true) => { if (!g) return g; if (ao) g = podziel(g, 0.7, ciemno, 3); const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = swiatlo(x, y, z), f = ao && y < 1 && y > -0.05 ? 0.76 + 0.24 * smooth(0, 0.9, y) : 1; c.setXYZ(i, c.getX(i) * l[0] * f, c.getY(i) * l[1] * f, c.getZ(i) * l[2] * f); } return g; };
+  const wypal = (g, ao = true) => { if (!g) return g; if (ao) g = podziel(podziel(g, 0.7, ciemno, 3), 1.0, przyLampie, 2); const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = swiatlo(x, y, z), f = ao && y < 1 && y > -0.05 ? 0.76 + 0.24 * smooth(0, 0.9, y) : 1; c.setXYZ(i, c.getX(i) * l[0] * f, c.getY(i) * l[1] * f, c.getZ(i) * l[2] * f); } return g; };
   const wypalR = (g) => { if (!g) return g; const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = swiatlo(x, y, z), f = y < 0.12 ? kontakt(x, z) : 1; c.setXYZ(i, c.getX(i) * l[0] * f, c.getY(i) * l[1] * f, c.getZ(i) * l[2] * f); } return g; };
   const SOLID = gladkie(), { GLOW } = mats(), add = (geo, mat, deco, shadow) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; m.userData.deco = deco; root.add(m); return m; };
   // ozdoby i tło pocięte na sektory – karta pomija te, które są poza kadrem
@@ -417,12 +453,16 @@ export function buildKanion() {
   for (const g of [...sektory(K.L.geometry('solid')), ...sektory(K.LF.geometry('solid'))]) add(g, lisciaste(), true, false);
   for (const k of ['H', 'D', 'R', 'F']) { const m = add(K[k].geometry('glow'), GLOW, true, false); if (m) m.receiveShadow = false; }
   for (const g of sektory(wypal(mergeGeometries(DEC, false), false))) { const d = new THREE.Mesh(g, ATLAS); d.receiveShadow = true; d.castShadow = false; d.userData.deco = true; d.renderOrder = 1; root.add(d); }
-  root.add(woda()); root.add(snop());
-  for (const k of Object.keys(K)) K[k] = null; DEC = []; return root;
+  root.add(woda()); root.add(snop()); plomienie(root); root.add(aury());
+  for (const k of Object.keys(K)) K[k] = null; DEC = []; AURY = []; return root;
 }
 // drobiazgi na płaskowyżu i sznury chorągiewek nad placem miasteczka
 function kanionDrobne(S, rand) {
   for (const [x, z] of [[-4.8, -4.3], [-1.2, -4.9], [2.2, -2.7], [4.9, -1.9], [-3.6, -6.2]]) kepa(S, x, z, rand, 8, TOP - 0.012); kamyki(S, -4.9, -3.1, 5, rand, 0.5, SKALA, TOP); kamyki(S, 1.6, -5.7, 5, rand, 0.5, CZERWONA, TOP); agawy(S, 5.35, -5.55, 0.42, rand, TOP - 0.02); kula(S, -5.4, -1.9, 0.17, rand, TOP);
   warstwy(zTypem(BETON, () => { let g; for (const [x, z, r] of [[-3.7, -4.9, 0.7], [0.6, -3.6, 0.6], [3.4, -2.4, 0.55], [-5.0, -5.4, 0.5]]) { const n = 6, p = Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283 + x, q = r * (0.75 + rand() * 0.4); return [Math.cos(a) * q, Math.sin(a) * q * 0.8]; }); g = S.add('R', plyta(p, 0.035, 0.03), mix(pick(rand, SKALA), PIASEK, 0.3), M4(x, TOP - 0.012, z)); } return g; }));
   const mx = 5.6, mz = -6.62; bal(S, 'D', V3(mx, TOP + 0.85, mz), V3(mx + 0.02, TOP + 2.7, mz), 0.12, DREW[1]); const F = [S.P.akc, KREM, '#efb340', S.s > 0 ? '#35a0a0' : '#dd6a3e']; proporce(S, V3(mx, TOP + 2.6, mz), V3(DOM.x0, 5.35, DOM.z1 - 0.05), 0.55, F, 14); proporce(S, V3(mx, TOP + 2.6, mz), V3(TARAS.x1, 6.4, -9.3), 0.6, F, 14);
+  girlanda(S, V3(mx, TOP + 2.6, mz), V3(DOM.x0, 5.35, DOM.z1 - 0.05), 0.55, 9); girlanda(S, V3(mx, TOP + 2.6, mz), V3(TARAS.x1, 6.4, -9.3), 0.6, 9);
+  // stojące i wiszące latarnie w miejscach, które prowadzą gracza; ognisko pod ścianą pustyni
+  latarnia(S, mx - 0.24, TOP + 2.05, mz, { i: 0.55, haczyk: 0.1 }); latarnia(S, 9.15, 0.17, -10.5, { i: 0.5 }); latarnia(S, 11.75, 0.17, -1.62, { i: 0.5 }); latarnia(S, 6.45, 0.17, -1.62, { i: 0.5 }); latarnia(S, -4.0, 0.17, -18.6, { i: 0.45 }); latarnia(S, 7.7, 2.12, -17.5, { i: 0.7, haczyk: 0.16 }); latarnia(S, 15.55, TOP + 0.17, -9.0, { i: 0.5 }); latarnia(S, 15.5, TOP + 0.17, 0.6, { i: 0.5 });
+  ognisko(S, -14.9, -12.9, rand);
 }

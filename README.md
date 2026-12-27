@@ -24,7 +24,7 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   w `zrodla/baza-data.js` (serwer czyta tę samą mapę, w kodzie nadal „Baza”), ulica i miasto wokół są w `zrodla/klimaty.js`.
   Port to terminal kontenerowy nad zatoką o zachodzie słońca (`zrodla/port-data.js` – kolizje i spawny, `zrodla/port-scena.js` – wygląd, `zrodla/gladkie.js` – zaokrąglone kształty i malowana tekstura powierzchni, `zrodla/ozdoby.js` – pnącza, liny i sprzęt na kontenerach, `zrodla/nadruki.js` – brud, plakaty i szablonowa czcionka): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
-  Kanion to górnicze miasteczko w piaskowcowym wąwozie (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
+  Kanion to górnicze miasteczko w piaskowcowym wąwozie o zachodzie słońca (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (cztery wejścia i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
 - **Bronie:** AKM, M4A1 (z kolimatorem), Glock-17, Desert Eagle, SPAS-12, MP5K – modele 3D (GLB) i dźwięki z biblioteki gry
   (strzał, strzał z daleka, wyjęcie, magazynek, zamek, pompka, naboje); oglądanie broni pod klawiszem F.

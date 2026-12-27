@@ -980,27 +980,27 @@ function themePort(M, root) {
 }
 
 // ======================================================================================================
-//            KANION (piaskowcowy kanion ze starą kopalnią i miasteczkiem, złota godzina)
+//            KANION (piaskowcowy kanion ze starą kopalnią i miasteczkiem, zachód słońca)
 // ======================================================================================================
 // Mapa i kolizje: kanion-data.js, grafika ze ścianami kanionu: kanion-scena.js. Tu otoczenie: turkusowo-złote niebo z podświetlonymi chmurami,
 // warstwowe góry stołowe i iglice na horyzoncie, wiatrak na skale, krążące sępy, unoszący się pył oraz ruch części mapy: wiadro na linie
 // kołowrotu ('kanion-wiadro'), woda w kopalni ('kanion-woda').
 function themeKanion(M, root) {
-  const rand = rng(2807), sunOff = V3(...SLONCE), FOG = '#f0c48e';
+  const rand = rng(2807), sunOff = V3(...SLONCE), FOG = '#ee9a72', tarcza = V3(-1, 0.57, 0);                     // tarcza słońca tuż nad krawędzią kanionu
   const sky = skyTexture({
-    stops: [[90, '#3f86a8'], [60, '#62a0b2'], [38, '#9dbcb0'], [22, '#dccb9f'], [11, '#f8cf8c'], [3, '#ffd694'], [0, FOG], [-6, '#d39a68'], [-90, '#7a4f38']],
+    stops: [[90, '#2c4488'], [62, '#4458a0'], [44, '#7c6fae'], [31, '#c0809e'], [21, '#f08f78'], [12, '#ffae62'], [4, '#ffc574'], [0, FOG], [-6, '#c97a58'], [-90, '#6a4038']],
     paint: (x, W, H, px, wrap) => {
-      const r = rng(41), [sx, sy] = px(sunOff.clone().normalize());
-      wrap((o) => { for (const [R, c, a] of [[420, '255,232,180', 0.55], [150, '255,242,206', 0.7], [58, '255,250,230', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fffbea'; x.beginPath(); x.arc(sx + o, sy, 17, 0, Math.PI * 2); x.fill(); });
-      for (let i = 0; i < 26; i++) { const cy = elevY(H, 26 + r() * 34), cx = r() * W, len = 80 + r() * 260, th = 2 + r() * 5, col = `rgba(255,${226 + r() * 20 | 0},${184 + r() * 36 | 0},${0.1 + r() * 0.16})`; wrap((o) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx + o, cy, len, th, 0, 0, Math.PI * 2); x.fill(); }); }
+      const r = rng(41), [sx, sy] = px(tarcza.clone().normalize());
+      wrap((o) => { for (const [R, c, a] of [[520, '255,168,92', 0.6], [230, '255,196,112', 0.62], [92, '255,232,170', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fff3cf'; x.beginPath(); x.arc(sx + o, sy, 24, 0, Math.PI * 2); x.fill(); });
+      for (let i = 0; i < 26; i++) { const cy = elevY(H, 26 + r() * 34), cx = r() * W, len = 80 + r() * 260, th = 2 + r() * 5, col = `rgba(255,${150 + r() * 50 | 0},${120 + r() * 50 | 0},${0.14 + r() * 0.2})`; wrap((o) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx + o, cy, len, th, 0, 0, Math.PI * 2); x.fill(); }); }
       const puff = (cx, cy, s, a) => {                          // kłębiasta chmura: cały kształt w cieniu, na nim coraz jaśniejsze, rozmyte plamy od strony słońca
         const b = []; for (let i = 0; i < 24; i++) { const t = r() - 0.5, q = Math.max(0.08, 1 - Math.abs(t) * 1.9); b.push([t * 260 * s, -(r() ** 1.3) * q * 66 * s, (12 + r() * 22) * s * (0.6 + q * 0.6)]); }
         wrap((o) => { x.save(); x.beginPath(); x.rect(cx + o - 280 * s, cy - 240 * s, 560 * s, 246 * s); x.clip();
-          for (const [dx, dy, k, m, col] of [[0, 0, 1.06, 0.9, '222,160,116'], [-0.06, -0.12, 0.98, 0.55, '243,196,142'], [-0.12, -0.3, 0.86, 0.3, '254,222,168'], [-0.2, -0.5, 0.62, 0.1, '255,243,212']]) for (const [bx, by, br] of b) { const X = cx + o + bx + dx * br, Y = cy + by + dy * br, R = br * k, h = 0.45 + 0.55 * Math.min(1, -by / (40 * s)), al = a * (m < 0.9 ? h : 1), g = x.createRadialGradient(X, Y, R * m, X, Y, R); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fill(); }
+          for (const [dx, dy, k, m, col] of [[0, 0, 1.06, 0.9, '178,100,122'], [-0.06, -0.12, 0.98, 0.55, '222,118,108'], [-0.12, -0.3, 0.86, 0.3, '255,170,104'], [-0.2, -0.5, 0.62, 0.1, '255,222,156']]) for (const [bx, by, br] of b) { const X = cx + o + bx + dx * br, Y = cy + by + dy * br, R = br * k, h = 0.45 + 0.55 * Math.min(1, -by / (40 * s)), al = a * (m < 0.9 ? h : 1), g = x.createRadialGradient(X, Y, R * m, X, Y, R); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fill(); }
           x.restore(); });
       };
       for (let i = 0; i < 17; i++) puff((i / 17) * W + r() * 90, elevY(H, 11 + r() * 24), 0.45 + r() * 0.75, 0.94);
-      const y0 = elevY(H, 13), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,214,150,0)'); g.addColorStop(1, 'rgba(242,200,146,.96)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
+      const y0 = elevY(H, 13), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,180,110,0)'); g.addColorStop(1, 'rgba(240,160,114,.96)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
     },
   });
   // ---- góry stołowe i iglice: wielokątne bryły z warstw, coraz jaśniejsze w oddali (mgła) ----
@@ -1029,16 +1029,17 @@ function themeKanion(M, root) {
   const pc = document.createElement('canvas'); pc.width = pc.height = 32; { const x = pc.getContext('2d'), g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
   const pyl = new THREE.Points(pg, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(pc), color: '#ffe6b0', size: 0.075, transparent: true, opacity: 0.55, depthWrite: false })); pyl.userData.deco = true; pyl.raycast = () => {}; root.add(pyl);
   // ---- ruchome części mapy ----
-  const top = root.parent || root, find = (nn) => { let o = null; top.traverse((q) => { if (q.name === nn) o = q; }); return o; }, wiadro = find('kanion-wiadro'), woda = find('kanion-woda');
+  const top = root.parent || root, find = (nn) => { let o = null; top.traverse((q) => { if (q.name === nn) o = q; }); return o; }, wiadro = find('kanion-wiadro'), woda = find('kanion-woda'), aury = find('kanion-aury'), ognie = []; top.traverse((q) => { if (q.name === 'kanion-ogien') ognie.push(q); });
   const T = {
     sky, fog: FOG, near: 62, far: 330,
-    hemi: ['#d9e6ea', '#c08a5c', 1.3], sun: ['#ffdfae', 2.6], sunOff, env: sky, envI: 0.42, cien: 0.06,
+    hemi: ['#a9a6f0', '#b8705a', 1.0], sun: ['#ffb254', 3.6], sunOff, env: sky, envI: 0.34, cien: 0.06,
     update(t) {
       for (const g of smigla) g.rotation.z = t * 0.9;
       for (const b of sepy) { const a = b.a + t * b.v; b.m.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.3 + b.a) * 1.2, b.cz + Math.sin(a) * b.r); b.m.rotation.set(0, -a, 0.22); }
       for (let i = 0; i < n; i++) { const [x, y, z, f, v] = baza[i]; pos[i * 3] = ((x + t * v + 17) % 34) - 17; pos[i * 3 + 1] = y + Math.sin(t * 0.6 + f) * 0.35; pos[i * 3 + 2] = z + Math.sin(t * 0.35 + f * 2) * 0.6; } pg.attributes.position.needsUpdate = true;
       if (wiadro) wiadro.rotation.set(Math.sin(t * 0.9) * 0.07, Math.sin(t * 0.33) * 0.5, Math.sin(t * 1.13 + 1) * 0.06);
-      if (woda) woda.userData.uT.value = t % 600;
+      if (woda) woda.userData.uT.value = t % 600; if (aury) aury.userData.uT.value = t % 600;
+      ognie.forEach((o, i) => { const q = t * 9 + i * 2; o.scale.set(1 + Math.sin(q * 1.3) * 0.08, 1 + Math.sin(q) * 0.13 + Math.sin(q * 2.3) * 0.07, 1 + Math.cos(q * 1.1) * 0.08); o.rotation.y = Math.sin(t * 1.7 + i) * 0.4; });
     },
   };
   T.update(0);
