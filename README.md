@@ -22,7 +22,7 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   Salon to wielka hala salonu luksusowych aut w klimacie Vice City: auta sportowe na wystawie, obrotowa platforma, witryna na wieczorną ulicę,
   serwisy na obu końcach (tu startują gracze) i pokoje (szatnia z szafkami, biuro, poczekalnia, gabinet). Hala i kolizje są budowane w kodzie
   w `zrodla/baza-data.js` (serwer czyta tę samą mapę, w kodzie nadal „Baza”), ulica i miasto wokół są w `zrodla/klimaty.js`.
-  Port to terminal kontenerowy nad zatoką o zachodzie słońca (`zrodla/port-data.js` – kolizje i spawny, `zrodla/port-scena.js` – wygląd, `zrodla/graffiti.js` – tagi i szablonowa czcionka): 32 × 54 m, idealnie symetryczny
+  Port to terminal kontenerowy nad zatoką o zachodzie słońca (`zrodla/port-data.js` – kolizje i spawny, `zrodla/port-scena.js` – wygląd, `zrodla/ozdoby.js` – pnącza, liny i sprzęt na kontenerach, `zrodla/nadruki.js` – brud, plakaty i szablonowa czcionka): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
 - **Bronie:** AKM, M4A1 (z kolimatorem), Glock-17, Desert Eagle, SPAS-12, MP5K – modele 3D (GLB) i dźwięki z biblioteki gry
   (strzał, strzał z daleka, wyjęcie, magazynek, zamek, pompka, naboje); oglądanie broni pod klawiszem F.

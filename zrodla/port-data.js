@@ -1,5 +1,5 @@
 // Mapa PORT (1v1, nazwa w kodzie: „Port”): terminal kontenerowy nad turkusową zatoką o zachodzie słońca.
-// Na środku most z kontenera nad dwoma barami w kontenerach (DOCK BURGER i HARBOR COFFEE): na górę prowadzą schody (każdy gracz ma
+// Na środku most z kontenera nad dwoma barami w kontenerach (BURGER i COFFEE): na górę prowadzą schody (każdy gracz ma
 // swoje po lewej) i drabiny od boków, a pod mostem stoi stół z palet. Każda strona ma z prawej otwarte boisko do kosza na nabrzeżu,
 // a z lewej ciasny labirynt z kontenerów z przejściem na wylot; na środku boków stoją ciężarówki.
 // Ten plik ma TYLKO dane rozgrywki (spawny, kolizje AABB, drabiny, układ) – czyta go też serwer meczów (Node, bez three.js).

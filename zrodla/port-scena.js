@@ -6,7 +6,8 @@
 // Niebo, morze, światło, statki, mewy, ruch na ulicy i kołyszący się ładunek suwnicy: themePort w zrodla/klimaty.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { szablon, tag, znak, puszka, gwiazdka } from './graffiti.js';
+import { szablon, gwiazdka, zacieki, brud, rdza, odprysk, plakat, strzep, PLAKATY } from './nadruki.js';
+import { sciana, pnacze, lina, zwoj, opona, kolo, siec, plandeka, pas, proporce } from './ozdoby.js';
 import { Kit, M4, V3, between, jitter, rng, mats } from './klimaty.js';
 import { HX, HZ, CW, CH, CL, WALL, CONT, BAR, BRIDGE, STAIRS, TRUCK, COURT, PROPS, AC, TABLE, STOOLS, LADDERS, MAP } from './port-data.js';
 
@@ -30,13 +31,11 @@ const PAL = {
   [-1]: { main: BLUE, alt: ORANGE, cab: '#3f86c9', court: '#3f6fb0', key: '#d9693c', stripe: '#2f9ab0', bar: TEAL },
 };
 
-// ---------------- atlas naklejek (graffiti, szyldy, plakaty, znaki) – jedna tekstura dla całej mapy ----------------
-// Napisów jest celowo mało: „CARGO” z szablonu na kilku kontenerach, szyldy barów i sklepów; na reszcie ścian są pojedyncze tagi i znaki sprayem (graffiti.js).
+// ---------------- atlas naklejek (brud, rdza, plakaty, szyldy, znaki) – jedna tekstura dla całej mapy ----------------
+// Napisów jest celowo mało: „CARGO” z szablonu na kilku kontenerach, szyldy barów i sklepów. Blachę ożywiają zużycie i plakaty z rysunkami (nadruki.js) oraz pnącza, liny i sprzęt portowy (ozdoby.js).
 const CELLS = {};
 let ATLAS = null;
 const F = (px, w = 900) => `${w} ${px}px Impact, "Arial Black", "Barlow Condensed", sans-serif`;
-const ZNAKI = ['eKorona', 'eKotwica', 'ePiorun', 'eGwiazda'], jasny = (c) => { const k = new THREE.Color(c); return k.r * 0.3 + k.g * 0.6 + k.b * 0.1 > 0.4; };
-const tagNa = (c, i, l) => (jasny(c) ? ['tZef', 'tMiko'][(i + l) % 2] : ['tRaz', 'tRoz', 'tLex'][(i * 2 + l) % 3]);   // czarny na jasnej blasze, jasny na ciemnej; sąsiednie kontenery dostają różne tagi
 function atlas() {
   if (ATLAS) return ATLAS;
   const W = 2048, cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d');
@@ -48,18 +47,14 @@ function atlas() {
     CELLS[name] = [(cx + 1) / W, 1 - (cy + h - 1) / W, (cx + w - 1) / W, 1 - (cy + 1) / W, h / w]; cx += w + 4; row = Math.max(row, h);
   };
   const fit = (x, s, cx0, y, px, max, w = 900) => { x.font = F(px, w); const k = Math.min(1, max / x.measureText(s).width); x.save(); x.translate(cx0, y); x.scale(k, 1); x.fillText(s, 0, 0); x.restore(); };
-  // --- szablon, tagi, znaki ---
+  // --- zużycie blachy (szerokość całej ściany kontenera), wycinki K na węższe ściany ---
+  const kadr = (name, z, q) => { const [u0, v0, u1, v1, asp] = CELLS[z]; CELLS[name] = [u0, v0, u0 + (u1 - u0) * q, v1, asp / q]; };
+  for (const [n, k] of [['zacA', 1], ['zacB', 2]]) { cell(n, 1020, 210, (x, w, h) => zacieki(x, w, h, k)); kadr(n + 'K', n, 0.4); }
+  for (const [n, k] of [['brudA', 2], ['brudB', 5]]) { cell(n, 1020, 120, (x, w, h) => brud(x, w, h, k)); kadr(n + 'K', n, 0.4); }
+  for (const k of [1, 2, 3]) cell('rdza' + k, 256, 256, (x, w, h) => rdza(x, w, h, k)); for (const k of [1, 2]) cell('rysy' + k, 300, 180, (x, w, h) => odprysk(x, w, h, k)); cell('strzep', 210, 220, strzep);
+  PLAKATY.forEach((n, i) => cell('p_' + n, 210, 290, (x, w, h) => plakat(x, w, h, n, i + 1)));
   const napis = (name, txt, w, h, px, col) => cell(name, w, h, (x) => { x.globalAlpha = 0.95; szablon(x, txt, w / 2, h / 2, px, w - 12, col, 1); });
   napis('cargo', 'CARGO', 540, 150, 140, '#fff3e2'); napis('cold', 'COLD 77', 540, 120, 110, '#eef6f4');
-  for (const [name, slowo, col, o] of [['tRaz', 'RAZ', '#efeae0', { korona: 1, seed: 4 }], ['tZef', 'ZEF', '#17181f', { strzalka: 1, seed: 8, marker: 1 }], ['tNox', 'NOX', '#d8477c', { korona: 1, seed: 12 }], ['tMiko', 'MIKO', '#17181f', { seed: 17 }], ['tRoz', 'ROZ', '#e6c63f', { strzalka: 1, seed: 23 }], ['tLex', 'LEX', '#d9e4e2', { korona: 1, seed: 29, marker: 1 }]])
-    cell(name, 495, 285, (x, w, h) => tag(x, w, h, slowo, col, o));
-  for (const [name, rodzaj, o] of [['eKorona', 'korona', { fill: '#efe6cf' }], ['eKotwica', 'kotwica', { kontur: '#efeae0', grub: 0.065 }], ['ePiorun', 'piorun', { fill: '#e6cf4a' }], ['eGwiazda', 'gwiazda', { kontur: '#d8477c', grub: 0.06 }]])
-    cell(name, 250, 250, (x, w, h) => znak(x, w, h, rodzaj, o));
-  // --- plakaty i kartki (rysunki, bez napisów) ---
-  const paper = (name, bg, fn) => cell(name, 170, 220, (x, w, h) => { x.fillStyle = bg; x.beginPath(); x.moveTo(6, 8); x.lineTo(w - 9, 3); x.lineTo(w - 4, h - 12); x.lineTo(w - 26, h - 4); x.lineTo(4, h - 9); x.fill(); fn(x, w, h); });
-  paper('pap1', '#f0cf8e', (x, w) => { x.fillStyle = '#8a5a2e'; for (let i = 0; i < 7; i++) x.fillRect(24, 40 + i * 22, w - 50 - (i * 37) % 50, 7); });
-  paper('pap2', '#f7e3b4', (x, w, h) => { x.translate(6, 8); puszka(x, w - 12, h - 22); });
-  paper('pap4', '#f6e3c8', (x) => { x.strokeStyle = '#3f6fb0'; x.lineWidth = 6; x.beginPath(); x.moveTo(24, 160); x.lineTo(60, 80); x.lineTo(92, 130); x.lineTo(140, 50); x.stroke(); });
   // --- szyldy ---
   const sign = (name, txt, bg, col, w = 512, h = 112, px = 84) => cell(name, w, h, (x) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = col; fit(x, txt, w / 2, h * 0.54, px, w - 44); x.strokeStyle = col; x.lineWidth = 5; x.strokeRect(9, 9, w - 18, h - 18); });
   const blacha = (name, txt, bg, col) => cell(name, 540, 104, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); szablon(x, txt, w / 2, h / 2, 74, w - 50, col); });
@@ -129,13 +124,13 @@ class Side {
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); g.applyMatrix4(this.T.clone().multiply(m)); DEC.push(g);
   }
   // farba na ścianie z S.wall (te same a, b, face, at, pitch, L): idzie po grzbietach i wgłębieniach blachy; u: przesunięcie w prawo od środka ściany, y: wysokość środka
-  // wew = true: ta sama blacha malowana od środka (prawo i lewo liczone od strony patrzącego)
-  mural(name, w, u, y, a, b, face, at, pitch = 0.36, L = null, wew = false) {
+  // wew = true: ta sama blacha od środka (prawo i lewo liczone od strony patrzącego); kos: przechył krzywo przyklejonego plakatu
+  mural(name, w, u, y, a, b, face, at, pitch = 0.36, L = null, wew = false, kos = 0) {
     let [u0, v0, u1, v1, asp] = CELLS[name]; if (wew) { u = -u; [u0, u1] = [u1, u0]; } const h = w * asp, len = b - a, n = Math.max(1, Math.round(len / pitch)), p = len / n, x0 = Math.max(-len / 2, u - w / 2), x1 = Math.min(len / 2, u + w / 2), D = 0.055, P = [], U = [], K2 = [];
     for (let i = 0; i < n; i++) for (const [q0, z0, q1, z1] of [[0, 0, 0.42, 0], [0.42, 0, 0.54, -D], [0.54, -D, 0.88, -D], [0.88, -D, 1, 0]]) {
       const xa = -len / 2 + (i + q0) * p, xb = -len / 2 + (i + q1) * p, s = Math.max(xa, x0), e = Math.min(xb, x1); if (e - s < 1e-4) continue;
       const Z = (x) => z0 + ((z1 - z0) * (x - xa)) / (xb - xa) + (wew ? -0.004 : 0.004), tx = (x) => u0 + ((u1 - u0) * (x - (u - w / 2))) / w, k = (q0 === 0) !== wew ? 1 : 0.84;
-      for (const [x, t] of wew ? [[e, 0], [s, 0], [s, 1], [e, 0], [s, 1], [e, 1]] : [[s, 0], [e, 0], [e, 1], [s, 0], [e, 1], [s, 1]]) { P.push(x, y - h / 2 + t * h, Z(x)); U.push(tx(x), t ? v1 : v0); K2.push(k, k, k); }
+      for (const [x, t] of wew ? [[e, 0], [s, 0], [s, 1], [e, 0], [s, 1], [e, 1]] : [[s, 0], [e, 0], [e, 1], [s, 0], [e, 1], [s, 1]]) { P.push(x, y - h / 2 + t * h + (x - u) * kos, Z(x)); U.push(tx(x), t ? v1 : v0); K2.push(k, k, k); }
     }
     const g = new THREE.BufferGeometry(), mid = (a + b) / 2, m = face[0] === 'z' ? M4(mid, 0, at, 0, YAW[face]) : M4(at, 0, mid, 0, YAW[face]);
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K2, 3));
@@ -182,7 +177,19 @@ function container(S, k, x, y, z, yaw, col, o = {}) {
     if (o.code === s) S.decal('code', 0.95, 0.175, M(s * (L / 2 - 0.85), H - 0.38, lz, 0, ry));
   }
   for (const [name, w, u, yy, s, wew] of o.art || []) S.mural(name, w, u, yy, -L / 2 + 0.17, L / 2 - 0.17, s > 0 ? 'z+' : 'z-', s * (W / 2 - 0.035), pitch, LM, wew);   // [co, szerokość, w prawo od środka, wysokość, ściana ±1, od środka?]
+  // zużycie: zacieki spod górnej ramy, błoto przy ziemi, rdza i rysy – układ zależy od miejsca, więc każdy kontener jest inny
+  const a = L / 2 - 0.17, e = W / 2 - 0.17, hh = (i) => hash(x * 1.3 + i * 7.7, z * 2.1 + y * 3.3), szer = 2 * a;
+  for (const s of only ? [only] : [1, -1]) {
+    const f = s > 0 ? 'z+' : 'z-', at = s * (W / 2 - 0.035), n = (i) => hh(i + (s > 0 ? 0 : 20)), M1 = (nazwa, w, u, yy) => S.mural(nazwa, w, u, yy, -a, a, f, at, pitch, LM);
+    M1(n(1) < 0.5 ? 'zacA' : 'zacB', szer, 0, H - 0.14 - (szer * CELLS.zacA[4]) / 2); if (y < 0.1) M1(n(2) < 0.5 ? 'brudA' : 'brudB', szer, 0, 0.17 + (szer * CELLS.brudA[4]) / 2);
+    const w = 0.55 + n(3) * 0.6, u = (n(4) < 0.5 ? -1 : 1) * (1.2 + n(5) * 1.2); M1('rdza' + (1 + Math.floor(n(6) * 3)), w, u, n(7) < 0.5 ? H - 0.24 - w * 0.3 : 0.62 + w * 0.2); if (!o.art?.length && n(8) < 0.6) M1(n(8) < 0.3 ? 'rysy1' : 'rysy2', 1.1, -u * 0.6, 0.55 + n(9) * 0.5);
+  }
+  if (!o.open && dt) { S.mural(hh(10) < 0.5 ? 'zacAK' : 'zacBK', 2 * e, 0, H - 0.14 - 2 * e * CELLS.zacAK[4] / 2, -e, e, 'x-', -L / 2 + 0.035, pitch, LM); if (y < 0.1) S.mural('brudAK', 2 * e, 0, 0.17 + e * CELLS.brudAK[4], -e, e, 'x-', -L / 2 + 0.035, pitch, LM); }
 }
+const scianaK = (S, c, face, l = 0) => {                                       // c: obrys z CONT, l: który w stosie
+  const wzdluz = face[0] === 'z', p = wzdluz ? 'x' : 'z', q = wzdluz ? 'z' : 'x', at = face[1] === '+' ? c[q + 1] - 0.035 : c[q + 0] + 0.035, a = c[p + 0] + 0.17, b = c[p + 1] - 0.17, y0 = l * CH;
+  return { sc: sciana(face, at, (a + b) / 2, y0), plakaty: (L, wew) => { for (const [n, w, u, y, kos = 0] of L) S.mural(n === 'strzep' ? n : 'p_' + n, w, u, y0 + y, a, b, face, at, 0.36, null, wew, kos); } };
+};
 // zacieki i rdza na blasze: wąskie pionowe smugi od górnej ramy (osobne, płaskie, bez cienia)
 function streaks(S, x0, x1, y1, face, at, rand, n = 6) {
   for (let i = 0; i < n; i++) { const a = x0 + rand() * (x1 - x0), l = 0.12 + rand() * 0.42, w = 0.018 + rand() * 0.03, m = face[0] === 'z' ? M4(a, y1 - l / 2, at, 0, YAW[face]) : M4(at, y1 - l / 2, a, 0, YAW[face]); S.add('R', new THREE.PlaneGeometry(w, l), pick(rand, ['#7d5648', '#6d5a5c', '#8a6552']), m); }
@@ -261,7 +268,7 @@ function truck(S, rand) {
   S.box('H', w - 0.3, 0.75, z1 - z0 - 0.25, '#2a2c33', M4(cx, 0.42, (z0 + z1) / 2));                                  // rama i spód (zasłania widok pod autem, jak kolizja)
   S.cham('H', w, h - 0.72, zc - z0 - 0.06, CREAM, M4(cx, 0.72 + (h - 0.72) / 2, (z0 + zc) / 2 - 0.02), 0.07);          // skrzynia
   for (const s of [-1, 1]) {
-    const xx = cx + s * (w / 2 + 0.003), ry = s * H2; if (s > 0) S.decal('cargo', 2.3, 0.64, M4(xx, 2.02, (z0 + zc) / 2, 0, ry)); else S.decal('tMiko', 1.9, 1.09, M4(xx, 2.02, (z0 + zc) / 2, 0, ry));
+    const xx = cx + s * (w / 2 + 0.003), ry = s * H2; const lz = zc - z0 - 0.3, mz = (z0 + zc) / 2; if (s > 0) S.decal('cargo', 2.3, 0.64, M4(xx, 2.02, mz, 0, ry)); S.decal(s > 0 ? 'zacA' : 'zacB', lz, 1.05, M4(xx, h - 0.04 - 0.525, mz, 0, ry)); S.decal('brudA', lz, 0.5, M4(xx + s * 0.012, 1.0, mz, 0, ry));
     S.box('D', 0.02, 0.2, zc - z0 - 0.3, S.P.main, M4(xx, 1.28, (z0 + zc) / 2)); S.box('D', 0.02, 0.07, zc - z0 - 0.3, S.P.alt, M4(xx, 1.1, (z0 + zc) / 2));
     for (const zz of [z0 + 0.12, zc - 0.18]) S.box('D', 0.04, h - 0.9, 0.08, '#b9ae98', M4(xx, 0.72 + (h - 0.72) / 2, zz));
   }
@@ -310,12 +317,14 @@ function bar(S, rand) {
   if (coffee) { S.cham('D', 0.4, 0.42, 0.55, '#c9ccd2', M4(x1 - 0.45, 1.21, 0.75), 0.05); S.box('D', 0.05, 0.1, 0.4, RED, M4(x1 - 0.67, 1.3, 0.75)); for (let i = 0; i < 6; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.038, 0.12, 7), WHITE, M4(x1 - 0.5 + (i % 2) * 0.14, 1.06, -0.75 + Math.floor(i / 2) * 0.17)); }
   else { S.box('D', 0.46, 0.05, 0.9, '#33363e', M4(x1 - 0.45, 1.02, 0.7)); for (let i = 0; i < 4; i++) S.add('D', new THREE.CylinderGeometry(0.09, 0.09, 0.045, 8), '#6b3d26', M4(x1 - 0.54 + (i % 2) * 0.22, 1.065, 0.5 + Math.floor(i / 2) * 0.3)); for (let i = 0; i < 2; i++) burger(S, 'D', x1 - 0.42, 1.0, -0.75 + i * 0.32, 0.13); }
   for (const yy of [1.5, 1.9]) { S.box('D', 0.24, 0.035, 2.2, WOOD[0], M4(x1 - t - 0.13, yy, 0.2)); for (let i = 0; i < 8; i++) S.add('D', new THREE.CylinderGeometry(0.05, 0.055, 0.2 + hash(i, yy) * 0.08, 6), pick(rand, [RED, YELLOW, TEAL, WHITE, ORANGE, '#7a4a34']), M4(x1 - t - 0.13, yy + 0.13, -0.75 + i * 0.27)); }
-  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); S.mural(coffee ? 'tNox' : 'tLex', 1.6, 0, 1.5, x0 + 0.17, x1 - 0.17, 'z-', z0 + 0.02, 0.36, null, true);
+  S.decal(coffee ? 'menuB' : 'menuA', 0.72, 0.85, M4(x0 + t + 0.012, 1.55, -0.83 + 0.0, 0, H2)); for (const [n, w, u, y, kos] of coffee ? [['kawa', 0.62, -0.5, 1.55, 0.03], ['mewa', 0.55, 0.28, 1.5, -0.05]] : [['burger', 0.62, -0.5, 1.55, -0.03], ['ryba', 0.55, 0.28, 1.5, 0.05]]) S.mural('p_' + n, w, u, y, x0 + 0.17, x1 - 0.17, 'z-', z0 + 0.02, 0.36, null, true, kos);
   for (const zz of [-1.7, 0.5, 2.2]) { S.box('R', 0.9, 0.05, 0.14, '#ffe2ae', M4(cx, h - 0.19, zz), 'glow'); }
   // markiza z szyldem nad okienkiem, tablica i szyld od strony boku
   awning(S, x0 + 0.02, 2.5, w0 - 0.1, w1 + 0.1, 0.85, 0.3, [S.P.stripe, WHITE]);
   S.cham('D', 0.07, 0.34, 2.0, coffee ? '#17646a' : '#c93a2c', M4(x0 - 0.86, 2.42, (w0 + w1) / 2), 0.03); for (const s of [-1, 1]) S.decal(coffee ? 'coffee' : 'burger', 1.75, 0.337, M4(x0 - 0.86 + s * 0.038, 2.42, (w0 + w1) / 2, 0, s * H2));
-  const bok = (n, w, u, y) => S.mural(n, w, u, y, z0 + 0.17, z1 - 0.17, 'x+', x1 - 0.02); bok(coffee ? 'tRoz' : 'tRaz', 2.4, 0.8, 1.25); bok(coffee ? 'tLex' : 'tZef', 1.3, -1.7, 0.85);
+  { const a = z0 + 0.17, b = z1 - 0.17, at = x1 - 0.02, sc = sciana('x+', at, 0), m = (n, w, u, y, kos) => S.mural(n, w, u, y, a, b, 'x+', at, 0.36, null, false, kos);
+    m(coffee ? 'zacB' : 'zacA', b - a, 0, h - 0.15 - ((b - a) * CELLS.zacA[4]) / 2); m('brudB', b - a, 0, 0.17 + ((b - a) * CELLS.brudB[4]) / 2); m('rdza2', 0.9, 2.2, 0.9); m('strzep', 0.6, 0.95, 1.1); m(coffee ? 'p_kawa' : 'p_burger', 0.68, 0.25, 1.45, 0.04); m(coffee ? 'p_ryba' : 'p_pilka', 0.62, 1.0, 1.52, -0.05);
+    pnacze(S, sc, -2.8, -1.65, h, 1.9, rand, { bok: -1 }); opona(S, sc, 2.05, 0.95, 0.34, 1.95); }
   streaks(S, z0 + 0.4, z1 - 0.4, h - 0.16, 'x+', x1 - 0.008, rand, 5);
 }
 function burger(S, k, x, y, z, r) {                                          // burger: bułka, sałata, mięso, ser, bułka z sezamem
@@ -342,8 +351,8 @@ function bridge(S, rand) {
       x = w1 + 0.02;
     }
     for (const xx of [x0 + 0.1, x1 - 0.1]) S.cham('H', 0.2, h + 0.1, 0.2, FRAME, M4(xx, y + h / 2, sz * (W / 2 - 0.1)), 0.035);
-    S.mural(sz > 0 ? 'eKorona' : 'eKotwica', 1.3, 0, y + 1.42, -0.98, 0.98, face, at); if (sz > 0) S.mural('tRaz', 1.3, 0, y + 1.4, -0.98, 0.98, face, at, 0.36, null, true); for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
-    S.mural(sz > 0 ? 'tZef' : 'tMiko', 1.35, 0, y + 0.54, sz * -1.95 - 0.97, sz * -1.95 + 0.97, face, at);
+    { const sc = sciana(face, at, 0, y); kolo(S, sc, 0, 1.45); pnacze(S, sc, -3.88, -3.0, h, 2.0, rand, { bok: -1, n: 7 }); lina(S, sc, [[-2.75, 0.72], [-0.95, 0.72], [0.95, 0.72], [2.75, 0.72]], 0.2, { ogon: 0.3 }); for (const [n, w, u, yy, kos] of sz > 0 ? [['zuraw', 0.6, -0.36, 1.42, 0.03], ['mewa', 0.56, 0.38, 1.5, -0.04]] : [['statek', 0.6, -0.36, 1.48, -0.03], ['latarnia', 0.56, 0.38, 1.4, 0.05]]) S.mural('p_' + n, w, u, y + yy, -0.98, 0.98, face, at, 0.36, null, true, kos); }
+    for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
     streaks(S, x0 + 0.4, x1 - 0.4, y + h - 0.16, face, sz * (W / 2 - 0.008), rand, 7);
     // kable z żarówkami pod mostem i nad tarasem
     for (let i = 0; i < 9; i++) { const xx = x0 + 0.5 + i * 0.875, sag = Math.sin((i / 8) * PI) * 0.12; S.add('R', new THREE.IcosahedronGeometry(0.05, 0), '#ffdf9a', M4(xx, y - 0.24 - sag, sz * (W / 2 + 0.03)), 'glow'); if (i) S.rod('R', V3(xx - 0.875, y - 0.19 - Math.sin(((i - 1) / 8) * PI) * 0.12, sz * (W / 2 + 0.03)), V3(xx, y - 0.19 - sag, sz * (W / 2 + 0.03)), 0.01, DARK, 3); }
@@ -351,8 +360,7 @@ function bridge(S, rand) {
   slab(S, x0, z0 + 0.14, x1, z1 - 0.14, y + f, 0.08, '#b98a58', 9, 'H'); S.box('H', x1 - x0, 0.14, W - 0.3, '#98a0b4', M4(0, y - 0.06, 0)); S.box('H', x1 - x0 - 0.1, 0.08, W - 0.12, shade(c, 0.95), M4(0, y + h - 0.05, 0));
   for (let i = -3; i <= 3; i++) S.box('D', 0.1, 0.1, W - 0.3, FRAME, M4(i * 1.2, y - 0.16, 0));
   for (const xx of [-2.2, 2.2]) { S.box('R', 0.14, 0.04, 1.2, '#ffe2ae', M4(xx, y + h - 0.17, 0), 'glow'); S.box('R', 0.5, 0.04, 0.16, '#ffe9c2', M4(xx, y - 0.23, 0), 'glow'); }
-  for (const [n, xx, zz, ry, w] of [['pap2', 0.35, z0 + 0.1, 0, 0.42], ['pap4', -0.4, z0 + 0.1, 0, 0.4]]) S.decal(n, w, w * CELLS[n][4], M4(xx, y + 1.4, zz, 0, ry, 0.05));
-  ivy(S, -3.2, y + h, 1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: 1 }); ivy(S, 3.2, y + h, -1.05, rand, { n: 9, sx: 0.7, sz: 0.25, hang: 5, dz: -1 });
+  ivy(S, -3.3, y + h, 1.05, rand, { n: 9, sx: 0.6, sz: 0.2 }); ivy(S, 3.3, y + h, -1.05, rand, { n: 9, sx: 0.6, sz: 0.2 });
 }
 function stairs(S) {
   const { x0, x1, z1, n, run, rise } = STAIRS, w = x1 - x0, cx = (x0 + x1) / 2, z0 = z1 - n * run;
@@ -450,20 +458,29 @@ function cable(S, pts, r = 0.032, c = '#3a3d47') { const cu = new THREE.CatmullR
 function side(s, rand) {
   const S = new Side(s), P = S.P, byId = Object.fromEntries(CONT.map((c) => [c.id, c])), mid = (c) => [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2];
   // zasłona przed spawnem: dwa kontenery
-  { const [x, z] = mid(byId.tarcza); const A = s > 0; container(S, 'H', x, 0, z, 0, P.main, { art: [[A ? 'tZef' : 'tLex', 2.6, -0.9, 1.2, 1], [A ? 'tRaz' : 'tRoz', 2.7, A ? -0.7 : 0.7, 1.25, -1], [A ? 'tMiko' : 'tNox', 1.3, A ? 1.75 : -1.75, 0.8, -1]] }); container(S, 'H', x, CH, z, PI, P.alt, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], [A ? 'tLex' : 'tRaz', 1.5, 1.5, 1.2, -1]] }); for (const f of [1, -1]) { streaks(S, -2.6, 2.6, CH - 0.16, f > 0 ? 'z+' : 'z-', z + f * (CW / 2 - 0.028), rand, 6); }
-    ivy(S, -2.5, CH * 2, -17.95, rand, { n: 8, sx: 0.45, sz: 0.2, hang: 6, dz: 1 }); ivy(S, 2.7, 0.05, -17.6, rand, { n: 6, sx: 0.35, sz: 0.15, size: 0.18 }); }
-  // ściana placu: jasny kontener z rysunkami i kartkami
-  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080', art: [[s > 0 ? 'tMiko' : 'tZef', 2.5, 0.5, 1.25, -1], ['tNox', 2.3, -0.9, 1.2, 1], ['eGwiazda', 1.2, 1.5, 1.35, 1]] }); S.decal('pap2', 0.42, 0.55, M4(x - 2.35, 0.72, -17.815, 0, 0, -0.08));
-    pallet(S, 'D', 1.25, 1.1, M4(x + 2.0, 0.6, -20.62, H2 - 0.2)); ivy(S, x - 2.5, CH, -18.0, rand, { n: 8, sx: 0.5, sz: 0.25, hang: 5, dz: 1 }); streaks(S, x - 2.6, x + 2.6, CH - 0.16, 'z+', -17.828, rand, 5);
+  { const c = byId.tarcza, [x, z] = mid(c), W = (f, l) => scianaK(S, c, f, l); container(S, 'H', x, 0, z, 0, P.main); container(S, 'H', x, CH, z, PI, P.alt, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1]] });
+    // od spawnu: kurtyna pnączy przez oba kontenery, plakaty, zwój liny
+    { const g = W('z-', 1), d = W('z-', 0); pnacze(S, g.sc, -2.85, -1.55, CH, 4.1, rand, { bok: -1, n: 12 }); ivy(S, 2.3, CH * 2, c.z0 + 0.2, rand, { n: 8, sx: 0.6, sz: 0.2 }); d.plakaty([['strzep', 0.7, 1.35, 1.1], ['statek', 0.72, -0.35, 1.4, 0.03], ['latarnia', 0.68, 0.45, 1.48, -0.04], ['zuraw', 0.68, 1.22, 1.38, 0.05]]); zwoj(S, d.sc, 2.2, 1.95); pas(S, g.sc, 2.1, 0.1, CH - 0.05); }
+    // od placu: opony na linie, plandeka na górnym, pnącza od ziemi
+    { const g = W('z+', 1), d = W('z+', 0); lina(S, d.sc, [[-2.45, 2.2], [-0.75, 2.25], [0.95, 2.2]], 0.3); opona(S, d.sc, -1.6, 0.95, 0.34, 1.86); opona(S, d.sc, 0.1, 0.9, 0.3, 1.86); pnacze(S, d.sc, 1.75, 2.8, 0.02, 2.0, rand, { gora: true, bok: 1 }); plandeka(S, g.sc, -0.3, 2.5, CH, 1.25, s > 0 ? '#d8cfae' : '#3f7f6a', rand); pnacze(S, g.sc, -2.85, -1.6, CH, 2.1, rand, { bok: -1 }); ivy(S, -2.3, CH * 2, c.z1 - 0.2, rand, { n: 8, sx: 0.5, sz: 0.2 }); }
+    // proporczyki do sąsiednich kontenerów
+    const F3 = [ORANGE, WHITE, TEAL, YELLOW, BLUE]; proporce(S, V3(c.x0 + 0.05, CH * 2 - 0.05, c.z1 - 0.05), V3(byId.prawy.x1 - 0.05, CH + 0.05, c.z1 - 0.05), 0.16, F3, 9); proporce(S, V3(c.x1 - 0.05, CH * 2 - 0.05, c.z1 - 0.05), V3(byId.srodek.x0 + 0.1, CH + 0.05, byId.srodek.z0 + 0.1), 0.16, F3, 9); }
+  // ściana placu: jasny kontener z siecią, kołem ratunkowym i plakatami
+  { const [x, z] = mid(byId.prawy); container(S, 'H', x, 0, z, PI, CREAM, { frame: '#6a7080' }); const t = scianaK(S, byId.prawy, 'z-'), f = scianaK(S, byId.prawy, 'z+');
+    siec(S, t.sc, 0.2, 2.3, CH - 0.2, 1.25, rand); t.plakaty([['ryba', 0.7, -0.75, 1.45, -0.04], ['pilka', 0.66, -1.55, 1.38, 0.05]]); pnacze(S, f.sc, -2.85, -1.5, CH, 2.2, rand, { bok: -1 }); f.plakaty([['strzep', 0.6, 1.05, 1.0], ['pilka', 0.72, -0.4, 1.42, 0.03], ['burger', 0.68, 0.42, 1.5, -0.05]]); kolo(S, f.sc, 1.95, 1.5);
+    pallet(S, 'D', 1.25, 1.1, M4(x + 2.0, 0.6, -20.62, H2 - 0.2)); ivy(S, x - 2.3, CH, -18.0, rand, { n: 8, sx: 0.6, sz: 0.2 });
     for (const [dx, dz, c] of [[-1.2, 0.3, 0], [-0.6, -0.4, 1]]) barrel(S, x + dx, z + dz, c ? BLUE : WHITE, 'D', 1.05, 0.4, CH); woodCrate(S, 'D', x + 1.2, CH, z, 1.3, 0.9, 1.1, rand); }
   // między środkiem a labiryntem
-  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { code: 1, art: [['cold', 2.4, 0, 1.45, 1], [s > 0 ? 'tRoz' : 'tLex', 2.5, -0.7, 1.2, -1], ['tZef', 1.25, 1.8, 0.85, -1]] }); streaks(S, byId.srodek.z0 + 0.4, byId.srodek.z1 - 0.4, CH - 0.16, 'x-', byId.srodek.x0 + 0.028, rand, 6);
-    acUnit(S, 'D', x, CH, z - 1.6, 1.3, 0.85, 1.0, H2); ivy(S, x - 1.1, CH, z + 2.4, rand, { n: 9, sx: 0.3, sz: 0.6, hang: 6, dx: -1 }); }
+  { const [x, z] = mid(byId.srodek); container(S, 'H', x, 0, z, H2, s > 0 ? TEAL : '#b34a68', { code: 1, art: [['cold', 2.4, 0, 1.45, 1]] }); const c = byId.srodek, t = scianaK(S, c, 'x-'), f = scianaK(S, c, 'x+'), e = scianaK(S, c, 'z+');
+    plandeka(S, t.sc, -2.6, -0.5, CH, 1.05, s > 0 ? '#e0a24a' : '#4f8fae', rand); t.plakaty([['mewa', 0.7, 0.15, 1.42, 0.04], ['kawa', 0.66, 0.92, 1.36, -0.04]]); pnacze(S, t.sc, 1.5, 2.85, CH, 2.2, rand, { bok: 1 });
+    pnacze(S, f.sc, 1.7, 2.75, 0.02, 1.9, rand, { gora: true, bok: 1 }); zwoj(S, f.sc, -2.0, 1.95); kolo(S, e.sc, -0.45, 1.5); e.plakaty([['ryba', 0.62, 0.5, 1.42, 0.05]]);
+    acUnit(S, 'D', x, CH, z - 1.6, 1.3, 0.85, 1.0, H2); ivy(S, x - 1.1, CH, z + 2.2, rand, { n: 9, sx: 0.2, sz: 0.65 }); }
   // tunel na wylot i kontener na nim
-  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { open: true, art: [[s > 0 ? 'tLex' : 'tZef', 2.3, 0.3, 1.2, 1], [s > 0 ? 'tRaz' : 'tMiko', 2.3, -0.2, 1.2, -1], ['tNox', 1.9, 1.3, 1.35, -1, true], ['ePiorun', 1.3, -1.1, 1.3, -1, true], ['tRoz', 1.8, 0.9, 1.3, 1, true], ['tRaz', 1.6, -1.8, 1.15, 1, true]] }); container(S, 'H', x, CH, z, -H2, P.main, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1], ['eKotwica', 1.7, 1.2, 1.3, -1], [s > 0 ? 'tMiko' : 'tNox', 1.8, -1.0, 1.25, -1]] });
+  { const c = byId.tunel, [x, z] = mid(c); container(S, 'H', x, 0, z, H2, P.alt, { open: true }); container(S, 'H', x, CH, z, -H2, P.main, { code: 1, art: [['cargo', 2.9, 0, 1.4, 1]] }); const W = (f, l) => scianaK(S, c, f, l), l = W('x-', 0), p = W('x+', 0), g = W('x+', 1), h = W('x-', 1);
+    lina(S, l.sc, [[-1.5, 2.2], [0, 2.25], [1.45, 2.2]], 0.28, { ogon: 0.4 }); opona(S, l.sc, 0, 0.95, 0.32, 1.85); l.plakaty([['zuraw', 0.66, -1.05, 1.3, -0.04], ['statek', 0.66, 0.98, 1.26, 0.04]]); siec(S, p.sc, -1.5, 0.7, CH - 0.2, 1.3, rand); pnacze(S, g.sc, 0.9, 2.85, CH, 3.6, rand, { bok: 1, n: 12 }); pas(S, h.sc, -2.2, 0.1, CH - 0.05); pas(S, h.sc, 2.2, 0.1, CH - 0.05);
+    l.plakaty([['latarnia', 0.66, 1.2, 1.4, 0.04], ['strzep', 0.6, 0.4, 1.2], ['ryba', 0.66, -1.5, 1.4, -0.03]], true); p.plakaty([['pilka', 0.66, 0.9, 1.42, -0.04], ['mewa', 0.62, -0.9, 1.36, 0.05]], true);
     slab(S, c.x0 + 0.12, c.z0 + 0.02, c.x1 - 0.12, c.z1 - 0.02, 0.1, 0.09, '#b98a58', 12, 'H'); S.box('R', CW - 0.3, 0.02, CL - 0.3, shade(P.alt, 1.5), M4(x, CH - 0.15, z)); for (const dz of [-1.8, 0, 1.8]) S.box('R', 0.9, 0.05, 0.12, '#ffe2ae', M4(x, CH - 0.18, z + dz), 'glow');
-    for (const [n, w, dz, y, q] of [['pap1', 0.42, 2.35, 1.4, -1]]) S.decal(n, w, w * CELLS[n][4], M4(q > 0 ? c.x0 + 0.1 : c.x1 - 0.1, y, z + dz, 0, q * H2));
-    ivy(S, c.x1 - 0.2, CH * 2, c.z0 + 0.8, rand, { n: 9, sx: 0.25, sz: 0.7, hang: 7, dx: 1 }); ivy(S, c.x0 + 0.1, 0.05, c.z1 + 0.15, rand, { n: 5, sx: 0.2, sz: 0.15, size: 0.16 }); }
+    ivy(S, c.x1 - 0.2, CH * 2, c.z0 + 1.1, rand, { n: 10, sx: 0.2, sz: 0.9 }); ivy(S, c.x0 + 0.1, 0.05, c.z1 + 0.15, rand, { n: 5, sx: 0.2, sz: 0.15, size: 0.16 }); }
   bar(S, rand); stairs(S); truck(S, rand); hoop(S);
   acUnit(S, 'H', AC.x, CH, AC.z, AC.w, AC.h, AC.d);
   // osłony
@@ -559,8 +576,11 @@ function street(S, rand) {                                                   // 
 // zaplecze za spawnem: rzędy kontenerów, hala i żuraw wieżowy (dla obu stron podobne, inne kolory)
 function backyard(S, rand) {
   const cols = [ORANGE, BLUE, CREAM, GREY, TEAL, RED, NAVY, '#8f97a8', '#d9a441'], hs = [2, 3, 2, 3, 2];
-  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; const q = f ? 1 : -1, v = (i * 3 + l * 5 + (S.s > 0 ? 0 : 2)) % 7, art = v === 0 && c !== CREAM ? [['cargo', 2.8, 0, 1.35, q]] : v < 3 ? [[tagNa(c, i, l), 2.1 + rand() * 0.6, (rand() - 0.5) * 2.4, 1.1 + rand() * 0.25, q]] : v === 4 ? [[pick(rand, ZNAKI), 1.5, -1.3, 1.3, q], [tagNa(c, i, l), 1.9, 0.9, 1.15, q]] : v === 5 ? [[tagNa(c, i, l), 1.6, (rand() - 0.5) * 3, 0.95, q]] : []; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { art, only: q, detail: i === 0 || i === 4 }); }
-  for (const [x, z, sc] of [[-6.1, -27.42, 0], [7.4, -27.42, 0]]) ivy(S, x, CH * (x < 0 ? 3 : 3), z, rand, { n: 8, sx: 0.6, sz: 0.15, hang: 7, dz: 1 }), void sc;
+  for (let i = 0; i < 5; i++) for (let l = 0; l < hs[i]; l++) { const c = pick(rand, cols), x = -12.9 + i * 6.45 + (l ? (rand() - 0.5) * 0.7 : 0); const f = rand() < 0.5; const q = f ? 1 : -1, v = (i * 3 + l * 5 + (S.s > 0 ? 0 : 2)) % 7, top = l === hs[i] - 1; container(S, 'D', x, l * CH, -28.75, f ? 0 : PI, c, { art: v === 0 && c !== CREAM ? [['cargo', 2.8, 0, 1.35, q]] : [], only: q, detail: i === 0 || i === 4 });
+    const g = scianaK(S, { x0: x - CL / 2, x1: x + CL / 2, z0: -28.75 - CW / 2, z1: -28.75 + CW / 2 }, 'z+', l);
+    if (top && i % 2) pnacze(S, g.sc, i === 1 ? -2.8 : 0.9, i === 1 ? -0.9 : 2.8, CH, 4.4, rand, { bok: i === 1 ? -1 : 1, n: 13, lisc: 0.17 }); else if (top) plandeka(S, g.sc, -1.6 + i * 0.2, 1.4 + i * 0.2, CH, 1.3, ['#5f8f6a', '#d8cfae', '#4f86b0'][i / 2], rand);
+    if (l === 0) { if (i === 0 || i === 3) { lina(S, g.sc, [[-1.9, 2.2], [0, 2.25], [1.9, 2.2]], 0.3); opona(S, g.sc, -0.95, 0.95); opona(S, g.sc, 0.95, 0.95); } else if (i === 2) siec(S, g.sc, -2.3, 0.4, CH - 0.2, 1.4, rand); else g.plakaty([['zuraw', 0.75, i === 1 ? 0.5 : -0.6, 1.45, 0.04], ['ryba', 0.72, i === 1 ? 1.35 : 0.25, 1.38, -0.04]]); } else if (!top && v % 2) for (const u of [-1.7, 1.7]) pas(S, g.sc, u, 0.1, CH - 0.05); }
+  for (const x of [-8.3, 8.3]) ivy(S, x, CH * 3, -27.6, rand, { n: 9, sx: 0.8, sz: 0.2 });
   for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) { const n = 1 + Math.floor(rand() * 4) + (j > 0 ? 1 : 0); for (let l = 0; l < n; l++) if (j === 0 || l >= n - 2) container(S, 'D', -18 + i * 6.5 + (j % 2) * 2, l * CH, -34.5 - j * 3.4, 0, pick(rand, cols), { far: true }); }
   // hala z wielkimi płytami i bramą
   const hz = -56; S.box('D', 34, 11, 14, '#9fb2c8', M4(8, 5.5, hz)); for (let i = 0; i <= 6; i++) S.box('D', 0.5, 11.2, 0.5, '#6f86a8', M4(-9 + i * 5.67, 5.6, hz + 7)); S.box('D', 35, 0.8, 15, '#4f6a94', M4(8, 11.2, hz)); S.box('D', 34.2, 1.6, 0.2, '#e8d9bf', M4(8, 8.6, hz + 7.1)); for (const x of [-1, 13]) { S.box('D', 5, 5.4, 0.3, '#d9702f', M4(x, 2.7, hz + 7.1)); for (let k = 0; k < 7; k++) S.box('R', 5, 0.08, 0.05, '#b2561f', M4(x, 0.6 + k * 0.75, hz + 7.28)); }
