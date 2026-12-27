@@ -12,6 +12,7 @@
 //  - widoczność: gracz dostaje pozycje tylko tych przeciwników, których może zobaczyć (wallhack nic nie pokaże).
 // Moduł nie zna WebSocketu ani bazy: serwer.mjs woła createRoom / handleMessage / tick / leave i wysyła to, co dostanie w out(pid, msg).
 import * as MECZ from './mecz.mjs';
+import { promienKul } from './kule.mjs';
 import * as BRON from './bron.mjs';
 
 // kolejność jak WEAPON_IDS w grze (zrodla/weaponry.js) – w paczkach ruchu broń to indeks w tej liście
@@ -108,6 +109,7 @@ export const publicConfig = (c) => ({ duration: c.duration, killReward: c.killRe
 // mecz.mjs sprawdza wszystkie bryły (2 graczy); przy 20 graczach i setkach promieni na sekundę przechodzimy tylko przez komórki na drodze promienia
 let stamp = 1; const STAMPS = new WeakMap();
 export function rayGrid(map, o, d, tMax) {
+  if (map.kule) return promienKul(map.kule, o, d, tMax);
   const { g, C } = map.grid; let st = STAMPS.get(map); if (!st) { st = new Uint32Array(map.boxes.length); STAMPS.set(map, st); }
   const tag = ++stamp; if (stamp > 4e9) { stamp = 1; st.fill(0); }
   let cx = Math.floor(o[0] / C), cz = Math.floor(o[2] / C);

@@ -15,12 +15,16 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
 - **Tryby:**
   - **Strzelnica:** trening solo na placu o zachodzie słońca (oryginalna mapa BEANLADEN, `zrodla/strzelnica-data.js`), cele-Ziarki i tablica ustawień.
   - **Test:** otwarty serwer na mapie Bagno (z wodnosamolotem), bez logowania i stawek: gracze widzą się nawzajem, do tego jedna postać stoi, a druga chodzi w losowe strony. Widok z oczu, pod V zza pleców. Gdy serwer nie odpowiada (albo z `?solo`), mapa działa w pojedynkę.
-  - **Z botem:** mecz 1v1 z botem do 3 wygranych rund, bez serwera i stawki.
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z dziewięciu map.
+  - **Z botem:** mecz 1v1 z botem do 3 wygranych rund, bez serwera i stawki. Z dopiskiem `?mapa=Sakura` w adresie (nazwa mapy z kodu) gra od razu wchodzi na tę mapę z botem.
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z dziesięciu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
-- **Mapy:** w rotacji 1v1 i Deathmatch jest dziewięć map: trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
+- **Mapy:** w rotacji 1v1 jest dziesięć map (Deathmatch ma dziewięć, bez Sakury): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
-  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady i Mars. Do tego Strzelnica.
+  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars i Sakura. Do tego Strzelnica.
+  Sakura to nocna diorama low poly zrobiona pod 1v1: misa ze świecącym źródłem i wielkim drzewem pośrodku, dwie skarpy po bokach, szerokie drogi wyłożone płytami i pojedyncze duże skały do krycia; strona A świeci na pomarańczowo, a strona B na różowo. Strona B to
+  strona A obrócona o 180°, więc obaj gracze mają identyczną drogę i osłony (`zrodla/sakura-data.js` – kolizje i spawny, `zrodla/sakura-scena.js` – wygląd low poly: płaskie ścianki bez faktur, `zrodla/blask.js` – poświata i barwa obrazu).
+  Ruch gracza liczy się po bryłach z `sakura-data.js`, a strzały i widoczność po dokładnym kształcie skał, także na serwerze: `zrodla/sakura-kule.js` tworzy z wyglądu mapy `narzedzia/kule.mjs`
+  (robi to `npm run build`), a czyta go `serwer/kule.mjs`. Po każdej zmianie wyglądu Sakury trzeba więc zbudować grę i zrestartować serwer.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).

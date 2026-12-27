@@ -6,8 +6,10 @@
 //    (zła pozycja jest odrzucana, a gracz dostaje korektę „fix” z ostatnią dobrą pozycją),
 //  - widoczności: pozycja przeciwnika idzie do gracza tylko wtedy, gdy może go zobaczyć (wallhack nic nie pokaże).
 // Moduł nie zna WebSocketu: serwer.mjs woła handleMessage/tick i wysyła to, co zwróci funkcja send.
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { wczytajKule, promienKul } from './kule.mjs';
 
 // ---------------- stałe zgodne z grą (zrodla/index.html, weaponry.js) ----------------
 export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];          // 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18; indeksy jak w paczkach ruchu
@@ -71,7 +73,7 @@ function backOf(room, me, m, now) {
 
 // ---------------- mapy: kolizje z plików gry ----------------
 const MAPS = {};
-export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars']) {
+export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Sakura']) {
   for (const name of names) {
     const file = path.join(gameDir, 'zrodla', name.toLowerCase() + '-data.js');
     const mod = await import(pathToFileURL(file).href);
@@ -81,7 +83,9 @@ export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL'
     const bx = Math.max(...D.colliders.map((c) => Math.max(-c[0], c[3]))), bz = Math.max(...D.colliders.map((c) => Math.max(-c[2], c[5])));
     // clips: niewidzialne blokady ruchu (np. relingi nad wodą na mapie Jachty) – zatrzymują gracza, nie kule
     const clips = (D.clips || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
-    MAPS[name] = { name, boxes, ladders, clips, spawns: D.spawns, bx, bz, grid: makeGrid(boxes), clipGrid: makeGrid(clips) };
+    // kule: true – strzały i widoczność po dokładnym kształcie mapy (bryły zostają do ruchu); bez pliku liczą się bryły
+    const kf = path.join(gameDir, 'zrodla', name.toLowerCase() + '-kule.js'), kule = D.kule && fs.existsSync(kf) ? wczytajKule((await import(pathToFileURL(kf).href)).default) : null;
+    MAPS[name] = { name, boxes, kule, ladders, clips, spawns: D.spawns, bx, bz, grid: makeGrid(boxes), clipGrid: makeGrid(clips) };
   }
   return MAPS;
 }
@@ -138,6 +142,7 @@ function rayBox(o, d, b) {
   return t0;
 }
 export function rayMap(map, o, d, tMax) {
+  if (map.kule) return promienKul(map.kule, o, d, tMax);
   let best = tMax;
   for (const b of map.boxes) {
     // szybkie odrzucenie: bryła daleko od odcinka (sfera ograniczająca)

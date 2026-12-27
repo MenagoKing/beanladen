@@ -256,6 +256,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DIM,ubierz} from './postac.js';   // postać gry: Ziarek
+import {makeBotNav} from './bot-droga.js';   // droga bota na mapach z nav:true
 import {wczytajZiarka} from './ziarek.js';
 import {createFpsArms} from './rece-ziarek.js';
 import {DANE as CHWYT} from './chwyt-dane.js';
@@ -1677,7 +1678,7 @@ function frame(){
 }
 function renderGame(){
   // świat, a potem broń z pierwszej osoby z wyczyszczoną głębią – broń nigdy nie wchodzi w ściany
-  camera.layers.set(0);renderer.render(scene,camera);
+  camera.layers.set(0);renderer.render(scene,camera);climates.post(renderer);   // post: poświata i barwa obrazu na mapach, które ją mają (Sakura)
   if(player.view==='fps'&&!(DMX&&DMX.scoped)){
     const vf=lerp(64,54,player.ads);if(Math.abs(vmCam.fov-vf)>.01){vmCam.fov=vf;vmCam.updateProjectionMatrix()}
     // scene.background czyści ekran przy każdym render() – bez wyłączenia drugi przebieg zamalowałby świat samym niebem
@@ -1759,13 +1760,15 @@ function stepDuelBot(e,dt){
   }
   const dx=player.pos.x-r.position.x,dz=player.pos.z-r.position.z,dist=Math.hypot(dx,dz)||1;
   _be.set(r.position.x,r.position.y+1.25*WZR,r.position.z);_bp.set(player.pos.x,player.pos.y+(1.1-player.crouch*.4)*WZR,player.pos.z);
-  const see=!player.dead&&(oaza.active?!segHitsBoxes(_be,_bp,oaza.boxes):true);
+  const see=!player.dead&&(oaza.active?!(oaza.map&&oaza.map.kule?segHitsMeshes(_be,_bp,oaza.meshes):segHitsBoxes(_be,_bp,oaza.boxes)):true);
   let moving=0;
   if(playing&&!match.frozen){
     duel.inv=Math.max(0,duel.inv-dt);
     e.turn-=dt;if(e.turn<=0){e.turn=1.2+rnd()*2.2;e.strafe*=-1}
-    const radial=clamp((dist-(see?13:6))*.25,-1,1);
-    let mx=-dz/dist*e.strafe*.9+dx/dist*radial,mz=dx/dist*e.strafe*.9+dz/dist*radial;const ml=Math.hypot(mx,mz)||1;
+    const radial=clamp((dist-(see?oaza.active&&oaza.map&&oaza.map.botDist||13:6))*.25,-1,1);   // botDist: mapa z ciasnymi pokojami skraca dystans walki
+    let mx=-dz/dist*e.strafe*.9+dx/dist*radial,mz=dx/dist*e.strafe*.9+dz/dist*radial;let ml=Math.hypot(mx,mz)||1;
+    const nm=oaza.active&&oaza.map&&oaza.map.nav?oaza.map:null;            // mapa pełna skał: gdy nie widzi gracza, obchodzi je (bot-droga.js)
+    if(nm&&!see){nm.botDir=nm.botDir||makeBotNav(oaza.boxes,oaza.bx,oaza.bz);const d=nm.botDir(r.position.x,r.position.z,player.pos.x,player.pos.z);if(d){mx=d[0];mz=d[1];ml=1}}
     // ruch z kolizjami: pełny krok, a przy ścianie ślizg wzdłuż niej (osobno X i Z)
     const ox=r.position.x,oz=r.position.z,sx=mx/ml*2.6*dt,sz=mz/ml*2.6*dt;
     const blocked=(x,z,m=.45)=>(oaza.active?(Math.abs(x)>oaza.bx||Math.abs(z)>oaza.bz):Math.hypot(x,z)>40)||boxes.some(b=>x>b.minX-m&&x<b.maxX+m&&z>b.minZ-m&&z<b.maxZ+m&&b.top>.5&&!(b.bottom>1.6));
@@ -1798,10 +1801,10 @@ function stepRemote(e,dt){
   if(wid>=0&&WEAPON_IDS[wid]&&(!e.rifle||e.rifle.id!==WEAPON_IDS[wid]))setBotGun(e,WEAPON_IDS[wid]);
   ud.ruch({gun:e.rifle,pitch,crouch:cr,air},dt);CFX.pose(r,dt);
 }
-// ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars) =================
+// ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars, Sakura = Sakura) =================
 const arenaBoxes=boxes.slice(),arenaMeshes=boxMeshes.slice(),arenaGround=window.__ground;
 const MAPS=[{name:'OazaBL',src:'./oazabl-data.js'},{name:'MagazynBL',src:'./magazynbl-data.js'},{name:'BazaBL',src:'./bazabl-data.js'},   // mapy BEANLADEN (GLB)
-  {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars
+  {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'},{name:'Sakura',src:'./sakura-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars, Sakura
 // Strzelnica: mapa treningowa trybu solo (nie wchodzi do rotacji 1v1). Cele, tablica ustawień i statystyki: range.js
 const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // strzelnica BEANLADEN: plac o zachodzie słońca (GLB)
 // tryb Test gra na mapie Bagno (przystań z hydroplanami): ta sama wczytana mapa co w rotacji 1v1 (zOazy), własne miejsca startu i strefa chodzika (ląd po stronie A, między płotem a brzegiem, czyli przed graczem).
@@ -1809,6 +1812,8 @@ const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // 
 const PLAC=/[?&]plac\b/.test(location.search);
 // Test gra na otwartym serwerze (każdy może dołączyć); z dopiskiem ?solo albo ?plac, albo gdy serwer nie odpowiada, tylko w tej karcie
 const SOLO=PLAC||/[?&]solo\b/.test(location.search);
+// ?mapa=Sakura (nazwa z MAPS): gra od razu wchodzi na tę mapę z botem, a rotacja solo i tryb „Z botem” zostają na niej (oglądanie i testy mapy)
+const MAPA=((/[?&]mapa=(\w+)/.exec(location.search)||[])[1]||'').toLowerCase(),MAPA_I=MAPS.findIndex(M=>M.name.toLowerCase()===MAPA);
 const TEST_MAP={name:'Test',src:'./test-data.js',test:true,zOazy:!PLAC,chodzik:PLAC?[-10,-14,10,14]:[-14.2,-18.4,14.2,-7.2]};
 const ALLMAPS=[...MAPS,RANGE_MAP,TEST_MAP];
 const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)=>CFX.stepDeath(e.root,dt),unfall:e=>CFX.clear(e.root,true),flash:(e,k)=>CFX.flash(e.mats,k),click:()=>sndClick(2400,.03,.12),
@@ -1817,6 +1822,8 @@ const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)
 window.__range=range;
 let mapIdx=-1,mapsSettled=false;const thumbQ=[];
 const oaza={active:false,map:null,boxes:[],meshes:[],spawns:null,ladders:[],bx:17.4,bz:30.4};   // stan aktywnej mapy 1v1
+const _sr=new THREE.Raycaster(),_sd=V3();
+function segHitsMeshes(a,b,list){_sd.copy(b).sub(a);const L=_sd.length();_sr.set(a,_sd.divideScalar(L||1));_sr.far=L;return _sr.intersectObjects(list,false).length>0}   // to samo po dokładnym kształcie mapy (mapy z kule: true)
 function segHitsBoxes(a,b,list){                  // odcinek a->b przecina którąś bryłę AABB (test płyt)
   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
   for(const q of list){
@@ -1830,6 +1837,7 @@ function segHitsBoxes(a,b,list){                  // odcinek a->b przecina któr
   return false;
 }
 function nextMap(){                                 // kolejna mapa z rotacji (pomija te, które jeszcze się ładują)
+  if(MAPA_I>=0&&MAPS[MAPA_I].ready){mapIdx=MAPA_I;return MAPS[MAPA_I]}
   for(let k=1;k<=MAPS.length;k++){const i=(mapIdx+k)%MAPS.length;if(MAPS[i].ready){mapIdx=i;return MAPS[i]}}
   return null;
 }
@@ -1920,7 +1928,7 @@ const loadMaps=(async()=>{                         // mapy wczytują się od sta
       g.scene.visible=false;scene.add(g.scene);g.scene.updateMatrixWorld(true);g.scene.matrixWorldAutoUpdate=false;M.group=g.scene;M.spawns=D.spawns;   // ukryta mapa: macierze policzone raz
       const cols=stripPadColliders(D,D.colliders),clips=stripPadColliders(D,D.clips);
       M.boxes=cols.concat(clips).map(([x0,y0,z0,x1,y1,z1])=>({minX:x0,maxX:x1,minZ:z0,maxZ:z1,top:y1,bottom:y0}));   // clips: blokady ruchu gracza (kule i tak lecą po siatce mapy)
-      M.targets=D.targets||[];M.panel=D.panel||null;M.view=D.view||null;
+      M.targets=D.targets||[];M.panel=D.panel||null;M.view=D.view||null;M.nav=!!D.nav;M.kule=!!D.kule;M.botDist=D.botDist||0;M.botDir=null;
       M.ladders=(D.ladders||[]).map(([x0,y0,z0,x1,y1,z1,nx,nz])=>({x0,y0,z0,x1,y1,z1,nx,nz}));
       M.bx=Math.max(...D.colliders.map(c=>Math.max(-c[0],c[3])))-.6;M.bz=Math.max(...D.colliders.map(c=>Math.max(-c[2],c[5])))-.6;   // granice areny z pełnej listy kolizji
       for(const o of M.meshes)przyspieszPromien(o);   // trafienia w mapę bez sprawdzania każdego trójkąta (geometria już ostateczna)
@@ -1944,7 +1952,7 @@ const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:
   onSkin:id=>{mojSkin=id;lobbyBean.userData.skin(id);receZ.skin(id);if(TEST_MAP.me)ustawSkin(TEST_MAP.me,id)},   // ten sam skin w lobby, na mapie Test i na rękach
   onPlay:(m,o)=>{o=o||{};if(m==='dm'){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(o.tier,o.info);return}   // Deathmatch: wejście do stałego lobby na serwerze
     TEAM.guns=null;                                             // Arsenał: lista broni przychodzi od serwera w 'matched' (tylko 1v1 online)
-    if(m==='bot'){BOT.on=true;matchLock();lobby.hide();ON.active=false;ON.opp=null;ON.seat=Math.random()<.5?0:1;match.start({stake:0});match.found(i18n('g.bot'));return}   // z botem: od razu „przeciwnik znaleziony”, mapę losuje mecz
+    if(m==='bot'){BOT.on=true;matchLock();lobby.hide();ON.active=false;ON.opp=null;ON.seat=Math.random()<.5?0:1;match.start({stake:0,map:MAPA_I>=0?MAPS[MAPA_I].name:null});match.found(i18n('g.bot'));return}   // z botem: od razu „przeciwnik znaleziony”, mapę losuje mecz
     if(m==='1v1'){BOT.on=false;matchLock();lobby.hide();ON.active=false;match.start({stake:o.stake});    // 1v1: kolejka na serwerze, mapę losuje serwer
       NET.queue({matchId:o.matchId,skin:mojSkin,wsk:mySkins()}).catch(e=>netFail(e.message));return}
     if(m==='test'&&TEST_MAP.ready&&!SOLO){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(null,null,true);return}   // Test: otwarty serwer, każdy może dołączyć
@@ -2278,6 +2286,12 @@ async function warmUp(){
 }
 if(!window.__mobileGate)await warmUp().catch(e=>console.warn('Rozgrzewka:',e));   // błąd rozgrzewki nie zatrzymuje gry (najwyżej przytnie jak dawniej)
 loader.hide();window.__ready=true;if(!window.__mobileGate)frame();   // na telefonie gra nie rusza (ekran „coming soon”)
+if(MAPA_I>=0&&!window.__mobileGate){                       // ?mapa=...: mapa z botem zamiast lobby; start po kliknięciu „Wznów” (przeglądarka blokuje kursor dopiero po kliknięciu)
+  while(!MAPS[MAPA_I].ready&&!mapsSettled)await new Promise(r=>setTimeout(r,150));
+  if(MAPS[MAPA_I].ready&&document.body.classList.contains('in-lobby')&&!match.on&&!match.lobbyPhase){
+    BOT.on=true;setMode('1v1',MAPA_I);lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='flex';
+  }
+}
 </script>
 
 
