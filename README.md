@@ -13,15 +13,17 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
 - **Tryby:**
   - **Strzelnica:** trening solo w podziemnym bunkrze (tunel w skale, tory, świetlówki), tarcze-fasolki na stojakach i tablica ustawień.
   - **Z botem:** mecz 1v1 z botem do 3 wygranych rund, bez serwera i stawki.
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z trzech map.
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z siedmiu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z 3. osoby (wymaga serwera gry – szczegóły niżej).
-- **Mapy:** Bagno (dawna Oaza), Magazyn, Salon (dawna Baza), Strzelnica.
+- **Mapy:** Bagno (dawna Oaza), Jachty (Magazyn), Salon (dawna Baza), Igloo, Kaskady, Mars, Port, Strzelnica.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).
   Salon to wielka hala salonu luksusowych aut w klimacie Vice City: auta sportowe na wystawie, obrotowa platforma, witryna na wieczorną ulicę,
   serwisy na obu końcach (tu startują gracze) i pokoje (szatnia z szafkami, biuro, poczekalnia, gabinet). Hala i kolizje są budowane w kodzie
   w `zrodla/baza-data.js` (serwer czyta tę samą mapę, w kodzie nadal „Baza”), ulica i miasto wokół są w `zrodla/klimaty.js`.
+  Port to terminal kontenerowy nad zatoką o zachodzie słońca (`zrodla/port-data.js` – kolizje i spawny, `zrodla/port-scena.js` – wygląd): 32 × 54 m, idealnie symetryczny
+  po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
 - **Bronie:** AKM, M4A1 (z kolimatorem), Glock-17, Desert Eagle, SPAS-12, MP5K – modele 3D (GLB) i dźwięki z biblioteki gry
   (strzał, strzał z daleka, wyjęcie, magazynek, zamek, pompka, naboje); oglądanie broni pod klawiszem F.
   - 1v1: drużyna niebieska M4A1 + Desert Eagle, czerwona AKM + Glock-17. Deathmatch: start z Glockiem-17, każde zabójstwo daje kolejną broń.

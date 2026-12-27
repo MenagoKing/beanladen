@@ -8,6 +8,8 @@
 //    mapa (tarasy z rudej ziemi, wodospad, staw, warownia, krąg kamieni) jest budowana w kodzie: zrodla/kaskady-scena.js + dane w zrodla/kaskady-data.js
 //  • Mars → „Mars”: zakurzone marsjańskie popołudnie nad lewitującą wyspą (księżyce, dalekie wyspy, pył, wir pyłowy, dron);
 //    mapa (moduł HAB-01, szklarnia, łazik, iglice) jest budowana w kodzie: zrodla/mars-scena.js + dane w zrodla/mars-data.js
+//  • Port → „Port”: złota godzina nad turkusową zatoką (różowe chmury, kontenerowce, mewy, ruch na uliczce, kołyszący się ładunek suwnicy);
+//    mapa (kontenery, bary pod mostem, boiska, sklepiki) jest budowana w kodzie: zrodla/port-scena.js + dane w zrodla/port-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -876,7 +878,99 @@ function themeMars(M, root) {
   return T;
 }
 
-const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars };
+// ======================================================================================================
+//            PORT (terminal kontenerowy nad turkusową zatoką, złota godzina)
+// ======================================================================================================
+// Mapa i kolizje: port-data.js, grafika z nabrzeżem i uliczką: port-scena.js. Tu otoczenie: niebo od lawendy do brzoskwini z różowymi
+// kłębiastymi chmurami, turkusowe morze, wyspy z latarnią, kontenerowce na redzie, mewy, auta na jezdni za siatką oraz ruch części mapy:
+// ładunek suwnicy ('port-ladunek', 'port-wozek') i kręcące się szyldy nad mostem ('port-obrot').
+function themePort(M, root) {
+  const rand = rng(1888);
+  const sunOff = V3(-31, 23, 0);                                // słońce znad zatoki: z boku dla obu stron, długie cienie w poprzek mapy
+  const FOG = '#efc4ad';
+  const sky = skyTexture({
+    stops: [[90, '#6f86c9'], [58, '#8b97d2'], [34, '#b3a8d6'], [18, '#dcb4c8'], [8, '#f5c2ae'], [2, '#ffd3a6'], [0, FOG], [-6, '#c99a96'], [-90, '#6a6076']],
+        paint: (x, W, H, px, wrap) => {
+      const r = rng(77), [sx, sy] = px(sunOff.clone().normalize());
+      wrap((o) => {                                             // poświata gaśnie do przezroczystości w tym samym kolorze (bez szarej obwódki)
+        for (const [R, c, a] of [[560, '255,204,190', 0.5], [230, '255,224,196', 0.6], [80, '255,244,218', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); }
+        x.fillStyle = '#fffaf0'; x.beginPath(); x.ellipse(sx + o, sy, 20, 16, 0, 0, Math.PI * 2); x.fill();
+      });
+      for (let i = 0; i < 20; i++) {                            // cienkie pasma wysoko
+        const cy = elevY(H, 22 + r() * 34), cx = r() * W, len = 90 + r() * 240, th = 2 + r() * 5, col = `rgba(255,${206 + r() * 24 | 0},${206 + r() * 24 | 0},${0.12 + r() * 0.16})`;
+        wrap((o) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx + o, cy, len, th, 0, 0, Math.PI * 2); x.fill(); });
+      }
+      const puff = (cx, cy, s, a) => {                          // kłębiasta chmura z płaskim spodem: cień, środek, rozświetlony wierzch
+        const b = []; for (let i = 0; i < 9; i++) { const t = i / 8 - 0.5; b.push([t * 190 * s, -(1 - Math.abs(t) * 1.7) * (18 + r() * 34) * s, (17 + r() * 22) * s * (1 - Math.abs(t) * 0.7)]); }
+        wrap((o) => { x.save(); x.beginPath(); x.rect(cx + o - 220 * s, cy - 200 * s, 440 * s, 206 * s); x.clip();
+          for (const [dy, k, col] of [[4, 1.1, `rgba(196,150,190,${a})`], [0, 1, `rgba(244,178,190,${a})`], [-6, 0.82, `rgba(255,205,196,${a})`], [-11, 0.55, `rgba(255,232,210,${a})`]]) for (const [bx, by, br] of b) { x.fillStyle = col; x.beginPath(); x.arc(cx + o + bx * s ** 0, cy + by + dy * s, br * k, 0, Math.PI * 2); x.fill(); }
+          x.restore(); });
+      };
+      for (let i = 0; i < 15; i++) puff((i / 15) * W + r() * 90, elevY(H, 7 + r() * 17), 0.55 + r() * 0.8, 0.9);
+      const y0 = elevY(H, 7), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,211,170,0)'); g.addColorStop(1, 'rgba(243,200,174,.95)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
+    },
+  });
+  // ---- morze i ląd pod miastem ----
+  const water = makeWater({ size: 1000, seg: 96, y: -2.5, color: '#27b3b4', rough: 0.22, metal: 0.12, env: sky, envI: 0.55, amp: 0.16, freq: 0.2, speed: 0.8 });
+  water.mesh.userData.deco = true; root.add(water.mesh);
+  const deco = (K, shadow = false) => K.meshes(shadow).forEach((m) => { m.userData.deco = true; root.add(m); });
+  const land = new Kit();
+  land.box(170, 5, 300, '#a1958f', M4(64.6, -2.6, 0));           // ląd na wschód od nabrzeża (wierzch 0,1 m pod placem)
+  // piana przy nabrzeżu
+  for (const [x0, w0, k] of [[-20.75, 0.55, 1], [-22.3, 0.16, 2.3]]) {      // postrzępiony pas przy murze i cieńszy dalej od brzegu
+    let px = x0, pw = w0; for (let z = -96; z < 96; z += 1.5) { const nx = x0 - (Math.sin(z * 0.42 * k) + Math.sin(z * 0.17)) * 0.28 - rand() * 0.22, nw = w0 * (0.25 + rand() * 1.1), q = [V3(px, -2.24, z), V3(nx, -2.24, z + 1.5), V3(nx - nw, -2.24, z + 1.5), V3(px - pw, -2.24, z)]; land.tris([q[0], q[2], q[1], q[0], q[3], q[2]], '#dff3ec'); px = nx; pw = nw; }
+  }
+  // wyspy i wzgórza po drugiej stronie zatoki
+  const pick3 = (l, i) => l[i % l.length];
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.62 + 0.76 * (i / 10)), d = 190 + rand() * 90, x = Math.cos(a) * d, z = Math.sin(a) * d, R = 16 + rand() * 30, h = 9 + rand() * 20;
+    for (let k = 0; k < 3; k++) { const q = R * (1 - k * 0.25), a2 = rand() * 6.28; land.add(jitter(new THREE.IcosahedronGeometry(1, 1), 0.16, rand), pick3(['#7f9f8c', '#93ad93', '#8896a8', '#9aa7b2'], i + k), M4(x + Math.cos(a2) * R * 0.7 * Math.min(k, 1), -5, z + Math.sin(a2) * R * 0.9 * Math.min(k, 1), 0, rand() * 3, 0, q, h * (0.9 + k * 0.35), q * 1.2)); }
+  }
+  { const x = -150, z = 62; land.add(jitter(new THREE.ConeGeometry(13, 7, 7), 2, rand), '#8d8286', M4(x, 0, z));   // latarnia morska na skale
+    for (let i = 0; i < 5; i++) land.add(new THREE.CylinderGeometry(2.0 - i * 0.2, 2.2 - i * 0.2, 4, 10), i % 2 ? '#f3efe6' : '#d9503f', M4(x, 4 + i * 4, z)); land.add(new THREE.CylinderGeometry(1.2, 1.2, 1.8, 8), '#ffeebc', M4(x, 24.8, z), 'glow'); land.add(new THREE.ConeGeometry(1.8, 1.8, 8), '#3a4468', M4(x, 26.6, z)); }
+  deco(land);
+  // ---- statki: kontenerowiec na redzie, drugi dalej, holownik (płyną powoli, kołyszą się) ----
+  const COL = ['#e8743a', '#4668b4', '#e3d6ba', '#2f9a9c', '#cf4b36', '#8f97a8', '#efb02f'];
+  const ship = (L, W, hull, rows) => {
+    const K = new Kit(), g = new THREE.Group();
+    K.box(L, 5, W, hull, M4(0, 1.4, 0)); K.box(L + 0.2, 1, W + 0.2, '#b23a30', M4(0, -1.2, 0)); K.tris([V3(L / 2, 4.6, -W / 2), V3(L / 2, 4.6, W / 2), V3(L / 2 + 9, 5.2, 0), V3(L / 2, -1.5, -W / 2), V3(L / 2, 4.6, -W / 2), V3(L / 2 + 9, 5.2, 0), V3(L / 2, -1.5, W / 2), V3(L / 2 + 9, 5.2, 0), V3(L / 2, 4.6, W / 2), V3(L / 2, -1.5, -W / 2), V3(L / 2 + 9, 5.2, 0), V3(L / 2, -1.5, W / 2)], hull);
+    K.box(6, 13, W - 1, '#f3efe6', M4(-L / 2 + 6, 10, 0)); for (let k = 0; k < 4; k++) K.box(6.1, 0.8, W - 0.9, '#33475c', M4(-L / 2 + 6, 7 + k * 2.6, 0)); K.box(3, 4, 3, '#e8743a', M4(-L / 2 + 4, 18.4, 0)); K.box(0.4, 7, 0.4, '#5b6376', M4(-L / 2 + 8, 19, 0));
+    const n = Math.floor((L - 16) / 6.6); for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const h = 2 + Math.floor(rand() * 3); for (let l = 0; l < h; l++) K.box(6.1, 2.5, 2.4, COL[Math.floor(rand() * COL.length)], M4(-L / 2 + 14 + i * 6.6, 5.2 + l * 2.6, (j - (rows - 1) / 2) * 2.55)); }
+    K.meshes(false).forEach((m) => { m.userData.deco = true; g.add(m); }); root.add(g); return g;
+  };
+  const s1 = ship(70, 13, '#2f4a7a', 5), s2 = ship(52, 11, '#8a3a34', 4);
+  const tug = new THREE.Group(), tk = new Kit(); tk.box(7, 1.8, 3.2, '#d9503f', M4(0, 0.4, 0)); tk.box(7.3, 0.4, 3.4, '#2c313c', M4(0, 1.2, 0)); tk.box(2.6, 2.2, 2.2, '#f3efe6', M4(0.4, 2.4, 0)); tk.box(2.7, 0.7, 2.3, '#33475c', M4(0.4, 2.9, 0)); tk.box(0.8, 1.8, 0.8, '#efb02f', M4(-1.6, 2.5, 0)); tk.meshes(false).forEach((m) => { m.userData.deco = true; tug.add(m); }); root.add(tug);
+  // ---- mewy (machają skrzydłami) ----
+  const gulls = []; for (let i = 0; i < 9; i++) {
+    const g = new THREE.Group(), wings = []; const b = new Kit(); b.box(0.14, 0.14, 0.6, '#f7f3ea', M4(0, 0, 0)); b.box(0.06, 0.05, 0.14, '#efa02f', M4(0, 0, -0.36)); b.meshes(false).forEach((m) => { m.userData.deco = true; g.add(m); });
+    for (const s of [-1, 1]) { const w = new Kit(); w.tris([V3(0, 0, -0.16), V3(0, 0, 0.18), V3(s * 0.95, 0.05, 0.1)], '#eef0f2'); w.tris([V3(s * 0.62, 0.035, -0.02), V3(s * 0.7, 0.04, 0.13), V3(s * 1.0, 0.05, 0.12)], '#5b6376'); const p = new THREE.Group(); w.meshes(false).forEach((m) => { m.userData.deco = true; p.add(m); }); g.add(p); wings.push([p, s]); }
+    root.add(g); gulls.push({ g, wings, r: 9 + rand() * 26, y: 9 + rand() * 9, a: rand() * 6.28, v: (0.16 + rand() * 0.16) * (rand() < 0.5 ? 1 : -1), cx: -12 + rand() * 14, cz: (rand() - 0.5) * 40 });
+  }
+  // ---- auta na jezdni za siatką ----
+  const cars = []; const LANES = [[24.0, 1, 7.5, '#e0503c', '#ffffff'], [24.0, 1, 7.5, '#4a9fdc', '#eef2f6'], [27.0, -1, 9, '#f0c84a', '#fff6de'], [27.0, -1, 9, '#7b8090', '#e9e4d8']];
+  LANES.forEach(([x, dir, v, c, c2], i) => { const K = new Kit(), g = new THREE.Group(); K.box(1.8, 0.6, 4.1, c, M4(0, 0.7, 0)); K.box(1.55, 0.6, 2.0, '#33475c', M4(0, 1.25, 0.2)); K.box(1.58, 0.1, 1.7, i % 2 ? c2 : c, M4(0, 1.58, 0.22)); for (const sx of [-1, 1]) { for (const z of [-1.25, 1.25]) K.add(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 9), '#26272c', M4(sx * 0.82, 0.38, z, 0, 0, Math.PI / 2)); K.box(0.3, 0.15, 0.06, '#fff2c8', M4(sx * 0.6, 0.78, -2.06), 'glow'); K.box(0.3, 0.13, 0.06, '#ff5a4a', M4(sx * 0.6, 0.8, 2.06), 'glow'); } K.meshes(true).forEach((m) => { m.userData.deco = true; g.add(m); }); g.position.x = x; g.rotation.y = dir > 0 ? Math.PI : 0; root.add(g); cars.push({ g, dir, v, o: i * 47 + (i % 2) * 20 }); });
+  // ---- ruchome części mapy ----
+  const top = root.parent || root, find = (n) => { const l = []; top.traverse((o) => { if (o.name === n) l.push(o); }); return l; };
+  const load = find('port-ladunek')[0], trolley = find('port-wozek')[0], spin = find('port-obrot');
+  const T = {
+    sky, fog: FOG, near: 70, far: 380,
+    hemi: ['#cfd2f2', '#a8806c', 1.25], sun: ['#ffd9a0', 2.75], sunOff, env: sky, envI: 0.42,
+    update(t) {
+      water.tick(t);
+      s1.position.set(-150 + Math.sin(t * 0.012) * 26, -2 + Math.sin(t * 0.5) * 0.15, -52); s1.rotation.set(Math.sin(t * 0.4) * 0.006, -0.9, 0);
+      s2.position.set(-205, -2, 90 - ((t * 0.9) % 260)); s2.rotation.y = Math.PI / 2;
+      tug.position.set(-62 + Math.sin(t * 0.05) * 14, -2.2 + Math.sin(t * 1.1) * 0.12, 22 + Math.cos(t * 0.05) * 26); tug.rotation.set(Math.sin(t * 0.9) * 0.03, -t * 0.05 + Math.PI, Math.sin(t * 1.1) * 0.03);
+      for (const b of gulls) { b.g.position.set(b.cx + Math.cos(b.a + t * b.v) * b.r, b.y + Math.sin(t * 0.6 + b.a) * 0.8, b.cz + Math.sin(b.a + t * b.v) * b.r); b.g.rotation.set(0, -(b.a + t * b.v) + (b.v > 0 ? Math.PI : 0), b.v > 0 ? 0.25 : -0.25); const f = Math.sin(t * 5 + b.a * 7) * (0.35 + 0.25 * Math.sin(t * 0.7 + b.a)); for (const [w, s] of b.wings) w.rotation.z = s * (0.15 + f); }
+      for (const c of cars) c.g.position.z = c.dir * (((t * c.v + c.o) % 190) - 95);
+      if (load) { const x = Math.sin(t * 0.07) * 3.2; load.position.x = trolley.position.x = x; load.rotation.set(Math.sin(t * 0.62) * 0.018, Math.sin(t * 0.21) * 0.1, Math.sin(t * 0.8 + 1) * 0.022); }
+      spin.forEach((o, i) => { o.rotation.y = t * 0.7 * (i % 2 ? -1 : 1); });
+    },
+  };
+  T.update(0);
+  return T;
+}
+
+const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort };
 
 // klocki low poly wspólne z mapami budowanymi w kodzie (zrodla/bagno-scena.js)
 export { Kit, M4, V3, between, jitter, rng, mats, addPalm, addRushes, addLily, neonSign };
