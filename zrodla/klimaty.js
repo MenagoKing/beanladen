@@ -986,9 +986,9 @@ function themePort(M, root) {
 // warstwowe góry stołowe i iglice na horyzoncie, wiatrak na skale, krążące sępy, unoszący się pył oraz ruch części mapy: wiadro na linie
 // kołowrotu ('kanion-wiadro'), woda w kopalni ('kanion-woda').
 function themeKanion(M, root) {
-  const rand = rng(2807), sunOff = V3(...SLONCE), FOG = '#ee9a72', tarcza = V3(-1, 0.57, 0);                     // tarcza słońca tuż nad krawędzią kanionu
+  const rand = rng(2807), sunOff = V3(...SLONCE), FOG = '#ad6e62', tarcza = V3(-1, 0.57, 0);                     // tarcza słońca tuż nad krawędzią kanionu
   const sky = skyTexture({
-    stops: [[90, '#2c4488'], [62, '#4458a0'], [44, '#7c6fae'], [31, '#c0809e'], [21, '#f08f78'], [12, '#ffae62'], [4, '#ffc574'], [0, FOG], [-6, '#c97a58'], [-90, '#6a4038']],
+    stops: [[90, '#2c4488'], [62, '#4458a0'], [44, '#7c6fae'], [31, '#c0809e'], [21, '#f08f78'], [12, '#ffae62'], [4, '#ffc574'], [0, '#ee9a72'], [-6, '#c97a58'], [-90, '#6a4038']],
     paint: (x, W, H, px, wrap) => {
       const r = rng(41), [sx, sy] = px(tarcza.clone().normalize());
       wrap((o) => { for (const [R, c, a] of [[520, '255,168,92', 0.6], [230, '255,196,112', 0.62], [92, '255,232,170', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fff3cf'; x.beginPath(); x.arc(sx + o, sy, 24, 0, Math.PI * 2); x.fill(); });
@@ -1001,6 +1001,7 @@ function themeKanion(M, root) {
       };
       for (let i = 0; i < 17; i++) puff((i / 17) * W + r() * 90, elevY(H, 11 + r() * 24), 0.45 + r() * 0.75, 0.94);
       const y0 = elevY(H, 13), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,180,110,0)'); g.addColorStop(1, 'rgba(240,160,114,.96)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
+      x.fillStyle = 'rgba(34,16,62,.32)'; x.fillRect(0, 0, W, H);      // całe niebo o ton ciemniejsze (mgła FOG ma ten sam odcień)
     },
   });
   // ---- góry stołowe i iglice: wielokątne bryły z warstw, coraz jaśniejsze w oddali (mgła) ----
@@ -1032,7 +1033,7 @@ function themeKanion(M, root) {
   const top = root.parent || root, find = (nn) => { let o = null; top.traverse((q) => { if (q.name === nn) o = q; }); return o; }, wiadro = find('kanion-wiadro'), woda = find('kanion-woda'), aury = find('kanion-aury'), ognie = []; top.traverse((q) => { if (q.name === 'kanion-ogien') ognie.push(q); });
   const T = {
     sky, fog: FOG, near: 62, far: 330,
-    hemi: ['#a9a6f0', '#b8705a', 1.0], sun: ['#ffb254', 3.6], sunOff, env: sky, envI: 0.34, cien: 0.06,
+    hemi: ['#a09ff2', '#9c5f5c', 0.7], sun: ['#ffa64c', 2.2], sunOff, env: sky, envI: 0.3, cien: 0.06,
     update(t) {
       for (const g of smigla) g.rotation.z = t * 0.9;
       for (const b of sepy) { const a = b.a + t * b.v; b.m.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.3 + b.a) * 1.2, b.cz + Math.sin(a) * b.r); b.m.rotation.set(0, -a, 0.22); }

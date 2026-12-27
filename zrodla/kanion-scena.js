@@ -85,10 +85,10 @@ const podcien = (x, y, z) => { let a = 0; if (y < 3) for (const s of [1, -1]) if
 const przyLampie = (x, y, z, R = 1.5) => { for (const l of LAMPY) { if (l.ok) continue; const q = R * l.z2; if (Math.abs(l.x - x) < q && Math.abs(l.z - z) < q && Math.abs(l.y - y) < q) return true; } return false; };
 function swiatlo(x, y, z) {
   const w = kopalnia(x, y, z), ark = w ? 0 : podcien(x, y, z); let r = 1, g = 1, b = 1;
-  if (w > 0) { const d = Math.hypot(x, z), k = 0.33 + 0.55 * Math.exp(-((d / 2.5) ** 2)), sn = pod(x, y, z, 0.25) ? 0.8 : 0, t = (q) => 1 - w * (1 - (k * q * (1 - sn) + sn)); r = t(0.56); g = t(0.92); b = t(1.02); }
+  if (w > 0) { const d = Math.hypot(x, z), k = 0.66 + 0.88 * Math.exp(-((d / 2.5) ** 2)), sn = pod(x, y, z, 0.25) ? 0.8 : 0, t = (q) => 1 - w * (1 - (k * q * (1 - sn) + sn)); r = t(0.56); g = t(0.92); b = t(1.02); }
   if (ark > 0 && w === 0) { r *= 1 - ark * 0.34; g *= 1 - ark * 0.4; b *= 1 - ark * 0.42; }
-  if (w > 0 || ark > 0) for (const l of LAMPY) { const dx = l.x - x, dy = (l.y - y) * 0.8, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz, a = l.i * Math.max(w, ark) * (1.25 * Math.exp(-d2 / 1.5) + 0.07 / (1 + d2 * 0.5)); if (a < 0.004) continue; r += a * 3.3; g += a * 1.6; b += a * 0.35; }
-  if (w < 1 && ark < 1) { let a = 0; const k = 1 - Math.max(w, ark); for (const l of LAMPY) { const q = 3.2 * l.z2, dx = l.x - x; if (dx > q || dx < -q) continue; const dz = l.z - z; if (dz > q || dz < -q) continue; const dy = l.y - y; a += l.i * Math.exp(-(dx * dx + dy * dy * 0.7 + dz * dz) / (1.35 * l.z2 * l.z2)); } a = k * Math.min(1.5, a); r += a * 2.3; g += a * 1.0; b += a * 0.1; }
+  if (w > 0 || ark > 0) for (const l of LAMPY) { const dx = l.x - x, dy = (l.y - y) * 0.8, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz, a = l.i * Math.max(w, ark) * (1.25 * Math.exp(-d2 / 1.5) + 0.07 / (1 + d2 * 0.5)); if (a < 0.004) continue; r += a * 5.0; g += a * 2.45; b += a * 0.5; }
+  if (w < 1 && ark < 1) { let a = 0; const k = 1 - Math.max(w, ark); for (const l of LAMPY) { const q = 3.2 * l.z2, dx = l.x - x; if (dx > q || dx < -q) continue; const dz = l.z - z; if (dz > q || dz < -q) continue; const dy = l.y - y; a += l.i * Math.exp(-(dx * dx + dy * dy * 0.7 + dz * dz) / (1.35 * l.z2 * l.z2)); } a = k * Math.min(1.5, a); r += a * 3.7; g += a * 1.75; b += a * 0.2; }
   return [r, g, b];
 }
 
