@@ -24,7 +24,7 @@ const API_WARN = {
 };
 const apiWarn = (o) => {
   let l = 'en';
-  try { const s = JSON.parse(localStorage.getItem('fasolka-settings') || 'null'); if (s && s.langPicked && API_WARN[s.lang]) l = s.lang; } catch {}
+  try { const s = JSON.parse(localStorage.getItem('fasolka-settings') || 'null'); if (s && s.langPicked && s.lang !== 'pl' && API_WARN[s.lang]) l = s.lang; } catch {}
   return `${API_WARN[l][0]}\n\n${o}\n\n${API_WARN[l][1]}`;
 };
 

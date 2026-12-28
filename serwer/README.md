@@ -52,6 +52,7 @@ Testowe SOL na devnecie: <https://faucet.solana.com> (wklej adres z zakładki **
 | `MIN_WITHDRAW_SOL` | `0.001` | minimalna wypłata |
 | `GOOGLE_CLIENT_ID` | — | identyfikator klienta OAuth Google (logowanie „Kontynuuj z Google”) |
 | `TOKEN_RPC_URL` | publiczny RPC sieci tokenu | RPC do sprawdzania salda tokenu Arsenału (np. Helius na mainnecie); token, próg broni i sieć ustawia panel admina → Arsenał |
+| `TEST_LOGIN` | — | `1` = przycisk „Zaloguj jako tester” w oknie logowania (jedno wspólne konto testowe, bez hasła, z fikcyjnym saldem uzupełnianym do 10 SOL przy logowaniu i bez wypłat; w Deathmatchu to konto jest nieśmiertelne). Działa tylko na sieci testowej i tylko w przeglądarce na tej samej maszynie (`localhost`); na mainnecie zawsze wyłączone |
 | `COVER_PASSWORD` | — | hasło bramki: czarny ekran z kotem (`cover.html`, jak na cryptostrike.pl) przed całą stroną i API; puste = bez bramki |
 
 Wymagany Node.js 22.5 lub nowszy (wbudowany `node:sqlite`).

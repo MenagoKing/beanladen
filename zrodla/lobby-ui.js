@@ -3,7 +3,7 @@
 // Konta i salda: baza danych artefaktu (claude.use("db")), a poza claude.ai – localStorage.
 
 import { createSfx } from './sfx.js';
-import { weaponSfx, setWeaponAccess, weaponAccessFor } from './weaponry.js';
+import { setWeaponAccess, weaponAccessFor } from './weaponry.js';
 import { createArsenal } from './arsenal.js';
 import { createXShare } from './xshare.js';
 import { createTutorial } from './tutorial.js';
@@ -19,20 +19,21 @@ const DICT = {
   pl: {
     'menu.howto': 'Jak grać', 'menu.settings': 'Ustawienia', 'menu.wallet': 'Portfel', 'menu.login': 'Zaloguj się', 'menu.account': 'Konto', 'menu.logout': 'Wyloguj', 'menu.admin': 'Panel admina',
     'top.guest': 'Gość', 'top.signin': 'Zaloguj się',
-    'plate.ready': 'GOTOWY', 'plate.skin': 'KLIKNIJ, BY ZMIENIĆ SKIN',
-    'mode.label': 'Tryb gry', 'mode.change': 'Zmień', 'mode.range.name': 'Strzelnica', 'mode.range.desc': 'Trening solo – strzelnica w bunkrze, tarcze-fasolki',
-    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Pojedynek · do 3 wygranych rund · Bagno / Jachty / Salon',
+    'plate.ready': 'GOTOWY', 'plate.skin': 'KLIKNIJ, BY ZMIENIĆ SKIN', 'slot.add': 'DODAJ BOTA', 'slot.remove': 'USUŃ BOTA',
+    'mode.label': 'Tryb gry', 'mode.change': 'Zmień', 'mode.range.name': 'Strzelnica', 'mode.range.desc': 'Trening solo – zestrzel przeciwników',
+    'mode.test.name': 'Test', 'mode.test.desc': 'Otwarty serwer · do 20 graczy · bez logowania', 'tag.test': 'ONLINE', 'map.Test': 'Test',
+    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Pojedynek · do 3 wygranych rund · 9 map do losowania',
     'tag.range': 'SOLO', 'skin.locked': 'Skin {s} odblokujesz, trzymając {n} (Ekwipunek)', 'tag.bot': 'BOT', 'mode.bot.name': 'Z botem', 'mode.bot.desc': 'Trening 1 na 1 · bez stawki i serwera · do 3 wygranych rund', 'tag.1v1': '1 NA 1', 'soon': 'WKRÓTCE', 'soon.art': 'WIĘCEJ WKRÓTCE',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Za darmo · do 20 graczy · wchodzisz kiedy chcesz', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Wpisowe', 'dm.top1': 'Za 1. miejsce do', 'dm.wait': '{n}/{max} w lobby', 'dm.full': 'PEŁNE', 'dm.fullMsg': 'Lobby Deathmatch jest pełne ({max}/{max}). Spróbuj za chwilę.', 'dm.noServer': 'Deathmatch wymaga serwera gry',
     'cur.tag': 'USD · płatność w SOL', 'cur.in': 'w SOL', 'stake.label': 'Stawka', 'stake.custom': 'Własna', 'stake.win': 'Możliwa wygrana', 'stake.free': 'Trening – bez stawki', 'stake.range': 'Kwota $1–$1000', 'stake.invalid': 'Podaj stawkę od $1 do $1000',
-    'play': 'GRAJ', 'play.login': 'ZALOGUJ SIĘ', 'picker.title': 'Wybierz tryb', 'done': 'Gotowe', 'skins.title': 'Skiny', 'close': 'Zamknij',
+    'play': 'GRAJ', 'play.login': 'ZALOGUJ SIĘ', 'picker.title': 'Wybierz tryb', 'skins.title': 'Skiny', 'skins.helm': 'Hełm wojskowy', 'skins.cape': 'Peleryna', 'done': 'Gotowe', 'close': 'Zamknij',
     'set.title': 'Ustawienia', 'set.general': 'Ogólne', 'set.audio': 'Dźwięk', 'set.controls': 'Sterowanie', 'set.lang': 'Język', 'set.volume': 'Głośność', 'set.fov': 'Pole widzenia (FOV)',
-    'rg.tag': 'STRZELNICA', 'rg.title': 'USTAWIENIA TRENINGU', 'rg.hits': 'TRAFIONE', 'rg.acc': 'CELNOŚĆ', 'rg.zone': 'Zakres celów', 'rg.count': 'Fasolek naraz', 'rg.rate': 'Pojawianie się', 'rg.pace': 'Czas na trafienie', 'rg.moving': 'Ruchome cele', 'rg.sound': 'Dźwięk', 'rg.all': 'Wszystkie', 'rg.near': 'Blisko', 'rg.mid': 'Średnio', 'rg.far': 'Daleko', 'rg.rate.slow': 'Wolno', 'rg.rate.normal': 'Normalnie', 'rg.rate.fast': 'Szybko', 'rg.pace.slow': 'Długi', 'rg.pace.normal': 'Normalny', 'rg.pace.fast': 'Krótki', 'rg.yes': 'Tak', 'rg.no': 'Nie', 'rg.reset': 'Zeruj statystyki', 'rg.on': 'Trening: włączony', 'rg.off': 'Trening: wyłączony', 'rg.hint': 'Celuj w przycisk i kliknij  ·  Odwróć się do pola, żeby wrócić do strzelania',
-    'map.Oaza': 'Bagno', 'map.Magazyn': 'Jachty', 'map.Baza': 'Salon', 'map.Iglo': 'Igloo', 'map.Kaskady': 'Kaskady', 'map.Mars': 'Mars', 'map.Port': 'Port', 'map.Kanion': 'Kanion', 'map.Strzelnica': 'Strzelnica', 'mt.mode': "TRYB 1 NA 1", 'mt.stake': "STAWKA", 'mt.rounds': "RUNDY", 'mt.firstTo': "DO {n} WYGRANYCH", 'mt.you': "TY", 'mt.cancel': "ANULUJ", 'mt.round': "RUNDA", 'mt.searching': "SZUKANIE PRZECIWNIKA", 'mt.inQueue': "W KOLEJCE", 'mt.search': "SZUKANIE", 'mt.opponent': "PRZECIWNIK", 'mt.found': "PRZECIWNIK ZNALEZIONY", 'mt.drawing': "LOSOWANIE MAPY", 'mt.map': "MAPA", 'mt.loadPlayers': "WCZYTYWANIE GRACZY", 'mt.loadMap': "WCZYTYWANIE MAPY", 'mt.waitOpp': "CZEKANIE NA PRZECIWNIKA", 'mt.bothReady': "OBAJ GRACZE GOTOWI", 'mt.match': "MECZ 1 NA 1", 'mt.clickStart': "KLIKNIJ, ABY ZACZĄĆ", 'mt.decider': "DECYDUJĄCA", 'mt.nextDecides': "NASTĘPNA RUNDA ROZSTRZYGA MECZ", 'mt.need1': "DO WYGRANIA MECZU BRAKUJE CI 1 RUNDY", 'mt.needN': "DO WYGRANIA MECZU BRAKUJE CI {n} RUND", 'mt.win': "ZWYCIĘSTWO", 'mt.loss': "WASTED", 'mt.prize': "WYGRANA", 'mt.over': "KONIEC MECZU", 'mt.forfeit': "PRZECIWNIK OPUŚCIŁ MECZ – WYGRANA WALKOWEREM", 'mt.again': "GRAJ DALEJ", 'mt.lobby': "LOBBY", 'mt.fight': "WALCZ!", 'g.switch': "zmiana broni", 'g.reload': "przeładowanie", 'g.noAmmo': "brak amunicji", 'g.viewTps': "Widok zza ramienia (V – zmień widok)", 'g.viewFront': "Widok z przodu (V – wróć do FPS)", 'g.you': "Ty", 'g.bot': "Bot", 'g.to5': "do 5", 'g.won': "WYGRANA!", 'g.lost': "PRZEGRANA", 'g.result': "Wynik {a} : {b}. Następna mapa: {m}. Kliknij, aby zagrać.", 'g.playAgain': "ZAGRAJ PONOWNIE", 'g.died': "ZGINĄŁEŚ", 'g.hit': "TRAFIONY!", 'g.disconnected': "ROZŁĄCZONO Z SERWEREM", 'net.login': "Zaloguj się, żeby grać 1v1.", 'net.timeout': "Serwer meczów nie odpowiada.", 'net.lost': "Utracono połączenie z serwerem meczów.", 'net.offline': "Brak połączenia z serwerem meczów.",   // ekrany meczu, gra, połączenie
-    'pm.title': 'Menu', 'pm.text': 'Gra toczy się dalej. Naciśnij Esc albo kliknij Wznów, aby wrócić.', 'pm.resume': 'WZNÓW', 'pm.lobby': 'Wróć do lobby', 'pm.back': 'Wróć', 'pm.tagQuit': 'OPUSZCZASZ MECZ', 'pm.soundOn': 'Dźwięk: wł. (M)', 'pm.soundOff': 'Dźwięk: wył. (M)', 'pm.sure': 'Na pewno?', 'pm.quitStake': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem i utratę stawki</b>. Tej operacji nie da się cofnąć.', 'pm.quitFree': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem</b>.', 'pm.lose': 'TRACISZ STAWKĘ', 'pm.stay': 'Zostań w meczu', 'pm.leave': 'Tak, wychodzę', 'pm.lock': 'Kliknij, aby sterować myszą', 'hud.hits': 'Trafione fasolki',
+    'rg.tag': 'STRZELNICA', 'rg.title': 'USTAWIENIA TRENINGU', 'rg.hits': 'TRAFIONE', 'rg.acc': 'CELNOŚĆ', 'rg.zone': 'Zakres celów', 'rg.count': 'Celów naraz', 'rg.rate': 'Pojawianie się', 'rg.pace': 'Czas na trafienie', 'rg.moving': 'Ruchome cele', 'rg.sound': 'Dźwięk', 'rg.all': 'Wszystkie', 'rg.near': 'Blisko', 'rg.mid': 'Średnio', 'rg.far': 'Daleko', 'rg.rate.slow': 'Wolno', 'rg.rate.normal': 'Normalnie', 'rg.rate.fast': 'Szybko', 'rg.pace.slow': 'Długi', 'rg.pace.normal': 'Normalny', 'rg.pace.fast': 'Krótki', 'rg.yes': 'Tak', 'rg.no': 'Nie', 'rg.reset': 'Zeruj statystyki', 'rg.on': 'Trening: włączony', 'rg.off': 'Trening: wyłączony', 'rg.hint': 'Celuj w przycisk i kliknij  ·  Odwróć się do pola, żeby wrócić do strzelania',
+    'map.OazaBL': 'Oaza', 'map.MagazynBL': 'Magazyn', 'map.BazaBL': 'Baza', 'map.Oaza': 'Bagno', 'map.Magazyn': 'Jachty', 'map.Baza': 'Salon', 'map.Iglo': 'Igloo', 'map.Kaskady': 'Kaskady', 'map.Mars': 'Mars', 'map.Port': 'Port', 'map.Kanion': 'Kanion', 'map.Strzelnica': 'Strzelnica', 'mt.mode': "TRYB 1 NA 1", 'mt.stake': "STAWKA", 'mt.rounds': "RUNDY", 'mt.firstTo': "DO {n} WYGRANYCH", 'mt.you': "TY", 'mt.cancel': "ANULUJ", 'mt.round': "RUNDA", 'mt.searching': "SZUKANIE PRZECIWNIKA", 'mt.inQueue': "W KOLEJCE", 'mt.search': "SZUKANIE", 'mt.opponent': "PRZECIWNIK", 'mt.found': "PRZECIWNIK ZNALEZIONY", 'mt.drawing': "LOSOWANIE MAPY", 'mt.map': "MAPA", 'mt.loadPlayers': "WCZYTYWANIE GRACZY", 'mt.loadMap': "WCZYTYWANIE MAPY", 'mt.waitOpp': "CZEKANIE NA PRZECIWNIKA", 'mt.bothReady': "OBAJ GRACZE GOTOWI", 'mt.match': "MECZ 1 NA 1", 'mt.clickStart': "KLIKNIJ, ABY ZACZĄĆ", 'mt.decider': "DECYDUJĄCA", 'mt.nextDecides': "NASTĘPNA RUNDA ROZSTRZYGA MECZ", 'mt.need1': "DO WYGRANIA MECZU BRAKUJE CI 1 RUNDY", 'mt.needN': "DO WYGRANIA MECZU BRAKUJE CI {n} RUND", 'mt.win': "ZWYCIĘSTWO", 'mt.loss': "WASTED", 'mt.prize': "WYGRANA", 'mt.over': "KONIEC MECZU", 'mt.forfeit': "PRZECIWNIK OPUŚCIŁ MECZ – WYGRANA WALKOWEREM", 'mt.again': "GRAJ DALEJ", 'mt.lobby': "LOBBY", 'mt.fight': "WALCZ!", 'g.switch': "zmiana broni", 'g.reload': "przeładowanie", 'g.noAmmo': "brak amunicji", 'g.viewTps': "Widok zza ramienia (V – zmień widok)", 'g.viewFront': "Widok z przodu (V – wróć do FPS)", 'g.you': "Ty", 'g.bot': "Bot", 'g.to5': "do 5", 'g.won': "WYGRANA!", 'g.lost': "PRZEGRANA", 'g.result': "Wynik {a} : {b}. Następna mapa: {m}. Kliknij, aby zagrać.", 'g.playAgain': "ZAGRAJ PONOWNIE", 'g.died': "ZGINĄŁEŚ", 'g.hit': "TRAFIONY!", 'g.disconnected': "ROZŁĄCZONO Z SERWEREM", 'net.login': "Zaloguj się, żeby grać 1v1.", 'net.timeout': "Serwer meczów nie odpowiada.", 'net.lost': "Utracono połączenie z serwerem meczów.", 'net.offline': "Brak połączenia z serwerem meczów.",   // ekrany meczu, gra, połączenie
+    'pm.title': 'Menu', 'pm.text': 'Gra toczy się dalej. Naciśnij Esc albo kliknij Wznów, aby wrócić.', 'pm.resume': 'WZNÓW', 'pm.lobby': 'Wróć do lobby', 'pm.back': 'Wróć', 'pm.tagQuit': 'OPUSZCZASZ MECZ', 'pm.soundOn': 'Dźwięk: wł. (M)', 'pm.soundOff': 'Dźwięk: wył. (M)', 'pm.sure': 'Na pewno?', 'pm.quitStake': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem i utratę stawki</b>. Tej operacji nie da się cofnąć.', 'pm.quitFree': 'Wyjście w trakcie meczu oznacza <b>przegraną walkowerem</b>.', 'pm.lose': 'TRACISZ STAWKĘ', 'pm.stay': 'Zostań w meczu', 'pm.leave': 'Tak, wychodzę', 'pm.lock': 'Kliknij, aby sterować myszą', 'pm.soft': 'Mysz bez blokady: przesuń kursor do krawędzi, aby się obracać', 'hud.hits': 'Trafione cele', 'hud.bones': 'V – widok · B – pokaż kości',
     'set.bindHint': 'Kliknij akcję (albo klawisz na klawiaturze) i naciśnij nowy klawisz. Esc anuluje.', 'set.press': 'Naciśnij klawisz…', 'set.reset': 'Przywróć domyślne', 'set.mouse': 'Strzał: lewy przycisk myszy · Celowanie: prawy',
-    'act.fwd': 'Do przodu', 'act.back': 'Do tyłu', 'act.left': 'W lewo', 'act.right': 'W prawo', 'act.sprint': 'Bieg', 'act.jump': 'Skok', 'act.crouch': 'Kucanie / slide',
-    'act.reload': 'Przeładowanie', 'act.inspect': 'Oglądanie broni', 'act.prev': 'Poprzednia broń', 'act.view': 'Zmiana widoku', 'act.mute': 'Wycisz dźwięk',
+    'act.fwd': 'Do przodu', 'act.back': 'Do tyłu', 'act.left': 'W lewo', 'act.right': 'W prawo', 'act.sprint': 'Bieg', 'act.jump': 'Skok', 'act.crouch': 'Kucanie',
+    'act.reload': 'Przeładowanie', 'act.inspect': 'Oglądanie broni', 'act.prev': 'Poprzednia broń', 'act.drop': 'Wyrzucenie broni', 'act.use': 'Podniesienie / zamiana', 'act.view': 'Zmiana widoku', 'act.mute': 'Wycisz dźwięk',
     'auth.title': 'Konto', 'auth.login': 'Logowanie', 'auth.register': 'Rejestracja', 'auth.user': 'Nazwa użytkownika', 'auth.pass': 'Hasło', 'auth.pass2': 'Powtórz hasło',
     'auth.doLogin': 'Zaloguj się', 'auth.doRegister': 'Załóż konto', 'auth.userRule': '3–16 znaków: litery, cyfry, _', 'auth.passRule': 'Minimum 10 znaków',
     'auth.errUser': 'Nazwa: 3–16 znaków (litery, cyfry, _)', 'auth.errPass': 'Hasło musi mieć minimum 10 znaków', 'auth.errMatch': 'Hasła się różnią', 'auth.errExists': 'Ta nazwa jest już zajęta',
@@ -46,25 +47,26 @@ const DICT = {
     'tx.deposit': 'Wpłata (test)', 'tx.withdraw': 'Wypłata (test)', 'tx.stake': 'Stawka 1v1', 'tx.win': 'Wygrana 1v1', 'tx.loss': 'Przegrana 1v1',
     'err.loginToPlay': 'Zaloguj się, aby grać o stawkę', 'err.funds': 'Za mało środków na stawkę – doładuj portfel', 'err.needServer': '1v1 wymaga połączenia z serwerem gry.', 'err.rematchFunds': 'Za mało środków na kolejny mecz',
     'draw.title': 'Losowanie mapy', 'draw.map': 'Mapa',
-    'stake.fee': 'Prowizja (10%)', 'set.vMaster': 'Głośność ogólna', 'set.vMasterD': 'Wszystkie dźwięki', 'set.vMenu': 'Dźwięki w menu', 'set.vMenuD': 'Kliknięcia, okna, losowanie mapy', 'set.vMusic': 'Muzyka', 'set.vMusicD': 'Hymn GTASSAULT w lobby', 'set.vGame': 'Dźwięki w grze', 'set.vGameD': 'Strzały, trafienia, przeładowanie', 'set.preview': 'Odsłuchaj', 'set.secView': 'Widok', 'set.secKeys': 'Klawisze', 'set.fovD': 'Szerszy kąt = więcej widać, mniejsze obiekty', 'tx.fee': 'prowizja {a}', 'set.reserved': 'Ten klawisz jest zarezerwowany (bronie 1–4 i Esc)', 'kb.move': 'Ruch', 'kb.fight': 'Walka', 'kb.sys': 'Inne', 'kb.lmb': 'LPM', 'kb.rmb': 'PPM', 'kb.mmb': 'Kółko', 'kb.fire': 'Strzał', 'kb.aim': 'Celowanie', 'kb.wheel': 'Zmiana broni', 'kb.weapons': 'Broń 1–4', 'kb.pause': 'Pauza', 'kb.alt': 'zapasowy',
+    'stake.fee': 'Prowizja (10%)', 'set.vMaster': 'Głośność ogólna', 'set.vMasterD': 'Wszystkie dźwięki', 'set.vMenu': 'Dźwięki w menu', 'set.vMenuD': 'Kliknięcia, okna, losowanie mapy', 'set.vMusic': 'Muzyka', 'set.vMusicD': 'Muzyka w lobby', 'set.vGame': 'Dźwięki w grze', 'set.vGameD': 'Strzały, trafienia, przeładowanie', 'set.preview': 'Odsłuchaj', 'set.secView': 'Widok', 'set.secKeys': 'Klawisze', 'set.fovD': 'Szerszy kąt = więcej widać, mniejsze obiekty', 'tx.fee': 'prowizja {a}', 'set.reserved': 'Ten klawisz jest zarezerwowany (bronie 1–4 i Esc)', 'kb.move': 'Ruch', 'kb.fight': 'Walka', 'kb.sys': 'Inne', 'kb.lmb': 'LPM', 'kb.rmb': 'PPM', 'kb.mmb': 'Kółko', 'kb.fire': 'Strzał', 'kb.aim': 'Celowanie', 'kb.wheel': 'Zmiana broni', 'kb.weapons': 'Broń 1–4', 'kb.pause': 'Pauza', 'kb.alt': 'zapasowy',
   },
   en: {
     'menu.howto': 'How to play', 'menu.settings': 'Settings', 'menu.wallet': 'Wallet', 'menu.login': 'Log in', 'menu.account': 'Account', 'menu.logout': 'Log out', 'menu.admin': 'Admin panel',
     'top.guest': 'Guest', 'top.signin': 'Log in',
-    'plate.ready': 'READY', 'plate.skin': 'CLICK TO CHANGE SKIN',
-    'mode.label': 'Game mode', 'mode.change': 'Change', 'mode.range.name': 'Shooting range', 'mode.range.desc': 'Solo practice – bunker range, bean targets',
-    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duel · first to 3 rounds · Swamp / Yachts / Dealership',
+    'plate.ready': 'READY', 'plate.skin': 'CLICK TO CHANGE SKIN', 'slot.add': 'ADD BOT', 'slot.remove': 'REMOVE BOT',
+    'mode.label': 'Game mode', 'mode.change': 'Change', 'mode.range.name': 'Shooting range', 'mode.range.desc': 'Solo practice – shoot the targets',
+    'mode.test.name': 'Test', 'mode.test.desc': 'Open server · up to 20 players · no login needed', 'tag.test': 'ONLINE', 'map.Test': 'Test',
+    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duel · first to 3 rounds · 9 maps in the draw',
     'tag.range': 'SOLO', 'skin.locked': 'Hold {n} to unlock the {s} skin (Inventory)', 'tag.bot': 'BOT', 'mode.bot.name': 'Vs bot', 'mode.bot.desc': 'Practice duel · no stake, no server · first to 3 rounds', 'tag.1v1': '1 VS 1', 'soon': 'SOON', 'soon.art': 'MORE SOON',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Free · up to 20 players · drop in any time', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Entry', 'dm.top1': '1st place up to', 'dm.wait': '{n}/{max} in lobby', 'dm.full': 'FULL', 'dm.fullMsg': 'The Deathmatch lobby is full ({max}/{max}). Try again soon.', 'dm.noServer': 'Deathmatch needs the game server',
     'cur.tag': 'USD · paid in SOL', 'cur.in': 'in SOL', 'stake.label': 'Stake', 'stake.custom': 'Custom', 'stake.win': 'Potential win', 'stake.free': 'Practice – no stake', 'stake.range': 'Amount $1–$1000', 'stake.invalid': 'Enter a stake between $1 and $1000',
-    'play': 'PLAY', 'play.login': 'LOG IN', 'picker.title': 'Choose mode', 'done': 'Done', 'skins.title': 'Skins', 'close': 'Close',
+    'play': 'PLAY', 'play.login': 'LOG IN', 'picker.title': 'Choose mode', 'skins.title': 'Skins', 'skins.helm': 'Military helmet', 'skins.cape': 'Cape', 'done': 'Done', 'close': 'Close',
     'set.title': 'Settings', 'set.general': 'General', 'set.audio': 'Audio', 'set.controls': 'Controls', 'set.lang': 'Language', 'set.volume': 'Volume', 'set.fov': 'Field of view (FOV)',
-    'rg.tag': 'RANGE', 'rg.title': 'TRAINING SETTINGS', 'rg.hits': 'HITS', 'rg.acc': 'ACCURACY', 'rg.zone': 'Target range', 'rg.count': 'Beans at once', 'rg.rate': 'Spawn rate', 'rg.pace': 'Time to hit', 'rg.moving': 'Moving targets', 'rg.sound': 'Sound', 'rg.all': 'All', 'rg.near': 'Close', 'rg.mid': 'Medium', 'rg.far': 'Far', 'rg.rate.slow': 'Slow', 'rg.rate.normal': 'Normal', 'rg.rate.fast': 'Fast', 'rg.pace.slow': 'Long', 'rg.pace.normal': 'Normal', 'rg.pace.fast': 'Short', 'rg.yes': 'Yes', 'rg.no': 'No', 'rg.reset': 'Reset stats', 'rg.on': 'Training: on', 'rg.off': 'Training: off', 'rg.hint': 'Aim at a button and click  ·  Turn back to the range to keep shooting',
-    'map.Oaza': 'Swamp', 'map.Magazyn': 'Yachts', 'map.Baza': 'Dealership', 'map.Iglo': 'Igloo', 'map.Kaskady': 'Cascades', 'map.Mars': 'Mars', 'map.Port': 'Docks', 'map.Kanion': 'Canyon', 'map.Strzelnica': 'Shooting range', 'mt.mode': "1 VS 1 MODE", 'mt.stake': "STAKE", 'mt.rounds': "ROUNDS", 'mt.firstTo': "FIRST TO {n}", 'mt.you': "YOU", 'mt.cancel': "CANCEL", 'mt.round': "ROUND", 'mt.searching': "FINDING OPPONENT", 'mt.inQueue': "IN QUEUE", 'mt.search': "SEARCHING", 'mt.opponent': "OPPONENT", 'mt.found': "OPPONENT FOUND", 'mt.drawing': "PICKING MAP", 'mt.map': "MAP", 'mt.loadPlayers': "LOADING PLAYERS", 'mt.loadMap': "LOADING MAP", 'mt.waitOpp': "WAITING FOR OPPONENT", 'mt.bothReady': "BOTH PLAYERS READY", 'mt.match': "1 VS 1 MATCH", 'mt.clickStart': "CLICK TO START", 'mt.decider': "DECIDER", 'mt.nextDecides': "NEXT ROUND DECIDES THE MATCH", 'mt.need1': "1 MORE ROUND TO WIN THE MATCH", 'mt.needN': "{n} MORE ROUNDS TO WIN THE MATCH", 'mt.win': "VICTORY", 'mt.loss': "WASTED", 'mt.prize': "WINNINGS", 'mt.over': "MATCH OVER", 'mt.forfeit': "OPPONENT LEFT – WIN BY FORFEIT", 'mt.again': "PLAY AGAIN", 'mt.lobby': "LOBBY", 'mt.fight': "FIGHT!", 'g.switch': "switching", 'g.reload': "reloading", 'g.noAmmo': "no ammo", 'g.viewTps': "Over-the-shoulder view (V – change view)", 'g.viewFront': "Front view (V – back to FPS)", 'g.you': "You", 'g.bot': "Bot", 'g.to5': "first to 5", 'g.won': "YOU WIN!", 'g.lost': "YOU LOSE", 'g.result': "Score {a} : {b}. Next map: {m}. Click to play.", 'g.playAgain': "PLAY AGAIN", 'g.died': "YOU DIED", 'g.hit': "HIT!", 'g.disconnected': "DISCONNECTED FROM SERVER", 'net.login': "Log in to play 1v1.", 'net.timeout': "The match server is not responding.", 'net.lost': "Lost connection to the match server.", 'net.offline': "Cannot connect to the match server.",   // ekrany meczu, gra, połączenie
-    'pm.title': 'Menu', 'pm.text': 'The game keeps running. Press Esc or click Resume to go back.', 'pm.resume': 'RESUME', 'pm.lobby': 'Back to lobby', 'pm.back': 'Back', 'pm.tagQuit': 'LEAVING THE MATCH', 'pm.soundOn': 'Sound: on (M)', 'pm.soundOff': 'Sound: off (M)', 'pm.sure': 'Are you sure?', 'pm.quitStake': 'Leaving during the match means <b>a forfeit loss and losing your stake</b>. This cannot be undone.', 'pm.quitFree': 'Leaving during the match means <b>a forfeit loss</b>.', 'pm.lose': 'YOU LOSE YOUR STAKE', 'pm.stay': 'Stay in the match', 'pm.leave': 'Yes, leave', 'pm.lock': 'Click to control with the mouse', 'hud.hits': 'Beans hit',
+    'rg.tag': 'RANGE', 'rg.title': 'TRAINING SETTINGS', 'rg.hits': 'HITS', 'rg.acc': 'ACCURACY', 'rg.zone': 'Target range', 'rg.count': 'Targets at once', 'rg.rate': 'Spawn rate', 'rg.pace': 'Time to hit', 'rg.moving': 'Moving targets', 'rg.sound': 'Sound', 'rg.all': 'All', 'rg.near': 'Close', 'rg.mid': 'Medium', 'rg.far': 'Far', 'rg.rate.slow': 'Slow', 'rg.rate.normal': 'Normal', 'rg.rate.fast': 'Fast', 'rg.pace.slow': 'Long', 'rg.pace.normal': 'Normal', 'rg.pace.fast': 'Short', 'rg.yes': 'Yes', 'rg.no': 'No', 'rg.reset': 'Reset stats', 'rg.on': 'Training: on', 'rg.off': 'Training: off', 'rg.hint': 'Aim at a button and click  ·  Turn back to the range to keep shooting',
+    'map.OazaBL': 'Oasis', 'map.MagazynBL': 'Warehouse', 'map.BazaBL': 'Base', 'map.Oaza': 'Swamp', 'map.Magazyn': 'Yachts', 'map.Baza': 'Dealership', 'map.Iglo': 'Igloo', 'map.Kaskady': 'Cascades', 'map.Mars': 'Mars', 'map.Port': 'Docks', 'map.Kanion': 'Canyon', 'map.Strzelnica': 'Shooting range', 'mt.mode': "1 VS 1 MODE", 'mt.stake': "STAKE", 'mt.rounds': "ROUNDS", 'mt.firstTo': "FIRST TO {n}", 'mt.you': "YOU", 'mt.cancel': "CANCEL", 'mt.round': "ROUND", 'mt.searching': "FINDING OPPONENT", 'mt.inQueue': "IN QUEUE", 'mt.search': "SEARCHING", 'mt.opponent': "OPPONENT", 'mt.found': "OPPONENT FOUND", 'mt.drawing': "PICKING MAP", 'mt.map': "MAP", 'mt.loadPlayers': "LOADING PLAYERS", 'mt.loadMap': "LOADING MAP", 'mt.waitOpp': "WAITING FOR OPPONENT", 'mt.bothReady': "BOTH PLAYERS READY", 'mt.match': "1 VS 1 MATCH", 'mt.clickStart': "CLICK TO START", 'mt.decider': "DECIDER", 'mt.nextDecides': "NEXT ROUND DECIDES THE MATCH", 'mt.need1': "1 MORE ROUND TO WIN THE MATCH", 'mt.needN': "{n} MORE ROUNDS TO WIN THE MATCH", 'mt.win': "VICTORY", 'mt.loss': "WASTED", 'mt.prize': "WINNINGS", 'mt.over': "MATCH OVER", 'mt.forfeit': "OPPONENT LEFT – WIN BY FORFEIT", 'mt.again': "PLAY AGAIN", 'mt.lobby': "LOBBY", 'mt.fight': "FIGHT!", 'g.switch': "switching", 'g.reload': "reloading", 'g.noAmmo': "no ammo", 'g.viewTps': "Over-the-shoulder view (V – change view)", 'g.viewFront': "Front view (V – back to FPS)", 'g.you': "You", 'g.bot': "Bot", 'g.to5': "first to 5", 'g.won': "YOU WIN!", 'g.lost': "YOU LOSE", 'g.result': "Score {a} : {b}. Next map: {m}. Click to play.", 'g.playAgain': "PLAY AGAIN", 'g.died': "YOU DIED", 'g.hit': "HIT!", 'g.disconnected': "DISCONNECTED FROM SERVER", 'net.login': "Log in to play 1v1.", 'net.timeout': "The match server is not responding.", 'net.lost': "Lost connection to the match server.", 'net.offline': "Cannot connect to the match server.",   // ekrany meczu, gra, połączenie
+    'pm.title': 'Menu', 'pm.text': 'The game keeps running. Press Esc or click Resume to go back.', 'pm.resume': 'RESUME', 'pm.lobby': 'Back to lobby', 'pm.back': 'Back', 'pm.tagQuit': 'LEAVING THE MATCH', 'pm.soundOn': 'Sound: on (M)', 'pm.soundOff': 'Sound: off (M)', 'pm.sure': 'Are you sure?', 'pm.quitStake': 'Leaving during the match means <b>a forfeit loss and losing your stake</b>. This cannot be undone.', 'pm.quitFree': 'Leaving during the match means <b>a forfeit loss</b>.', 'pm.lose': 'YOU LOSE YOUR STAKE', 'pm.stay': 'Stay in the match', 'pm.leave': 'Yes, leave', 'pm.lock': 'Click to control with the mouse', 'pm.soft': 'Mouse not captured: move the cursor to the edge to keep turning', 'hud.hits': 'Targets hit', 'hud.bones': 'V – view · B – show bones',
     'set.bindHint': 'Click an action (or a key on the keyboard) and press a new key. Esc cancels.', 'set.press': 'Press a key…', 'set.reset': 'Restore defaults', 'set.mouse': 'Fire: left mouse button · Aim: right',
-    'act.fwd': 'Forward', 'act.back': 'Back', 'act.left': 'Left', 'act.right': 'Right', 'act.sprint': 'Sprint', 'act.jump': 'Jump', 'act.crouch': 'Crouch / slide',
-    'act.reload': 'Reload', 'act.inspect': 'Inspect weapon', 'act.prev': 'Previous weapon', 'act.view': 'Change view', 'act.mute': 'Mute sound',
+    'act.fwd': 'Forward', 'act.back': 'Back', 'act.left': 'Left', 'act.right': 'Right', 'act.sprint': 'Sprint', 'act.jump': 'Jump', 'act.crouch': 'Crouch',
+    'act.reload': 'Reload', 'act.inspect': 'Inspect weapon', 'act.prev': 'Previous weapon', 'act.drop': 'Drop weapon', 'act.use': 'Pick up / swap', 'act.view': 'Change view', 'act.mute': 'Mute sound',
     'auth.title': 'Account', 'auth.login': 'Log in', 'auth.register': 'Sign up', 'auth.user': 'Username', 'auth.pass': 'Password', 'auth.pass2': 'Repeat password',
     'auth.doLogin': 'Log in', 'auth.doRegister': 'Create account', 'auth.userRule': '3–16 characters: letters, digits, _', 'auth.passRule': 'At least 10 characters',
     'auth.errUser': 'Username: 3–16 characters (letters, digits, _)', 'auth.errPass': 'Password must be at least 10 characters', 'auth.errMatch': 'Passwords do not match', 'auth.errExists': 'This username is taken',
@@ -78,25 +80,26 @@ const DICT = {
     'tx.deposit': 'Deposit (test)', 'tx.withdraw': 'Withdrawal (test)', 'tx.stake': '1v1 stake', 'tx.win': '1v1 win', 'tx.loss': '1v1 loss',
     'err.loginToPlay': 'Log in to play for a stake', 'err.funds': 'Not enough funds for this stake – top up your wallet', 'err.needServer': '1v1 needs a connection to the game server.', 'err.rematchFunds': 'Not enough funds for another match',
     'draw.title': 'Map draw', 'draw.map': 'Map',
-    'stake.fee': 'House fee (10%)', 'set.vMaster': 'Master volume', 'set.vMasterD': 'All sounds', 'set.vMenu': 'Menu sounds', 'set.vMenuD': 'Clicks, windows, map draw', 'set.vMusic': 'Music', 'set.vMusicD': 'GTASSAULT anthem in the lobby', 'set.vGame': 'Game sounds', 'set.vGameD': 'Shots, hits, reloads', 'set.preview': 'Preview', 'set.secView': 'View', 'set.secKeys': 'Keys', 'set.fovD': 'Wider angle = see more, smaller objects', 'tx.fee': 'fee {a}', 'set.reserved': 'This key is reserved (weapons 1–4 and Esc)', 'kb.move': 'Movement', 'kb.fight': 'Combat', 'kb.sys': 'Other', 'kb.lmb': 'LMB', 'kb.rmb': 'RMB', 'kb.mmb': 'Wheel', 'kb.fire': 'Fire', 'kb.aim': 'Aim', 'kb.wheel': 'Switch weapon', 'kb.weapons': 'Weapon 1–4', 'kb.pause': 'Pause', 'kb.alt': 'alternate',
+    'stake.fee': 'House fee (10%)', 'set.vMaster': 'Master volume', 'set.vMasterD': 'All sounds', 'set.vMenu': 'Menu sounds', 'set.vMenuD': 'Clicks, windows, map draw', 'set.vMusic': 'Music', 'set.vMusicD': 'Lobby music', 'set.vGame': 'Game sounds', 'set.vGameD': 'Shots, hits, reloads', 'set.preview': 'Preview', 'set.secView': 'View', 'set.secKeys': 'Keys', 'set.fovD': 'Wider angle = see more, smaller objects', 'tx.fee': 'fee {a}', 'set.reserved': 'This key is reserved (weapons 1–4 and Esc)', 'kb.move': 'Movement', 'kb.fight': 'Combat', 'kb.sys': 'Other', 'kb.lmb': 'LMB', 'kb.rmb': 'RMB', 'kb.mmb': 'Wheel', 'kb.fire': 'Fire', 'kb.aim': 'Aim', 'kb.wheel': 'Switch weapon', 'kb.weapons': 'Weapon 1–4', 'kb.pause': 'Pause', 'kb.alt': 'alternate',
   },
   ru: {
     'menu.howto': 'Как играть', 'menu.settings': 'Настройки', 'menu.wallet': 'Кошелёк', 'menu.login': 'Войти', 'menu.account': 'Аккаунт', 'menu.logout': 'Выйти', 'menu.admin': 'Админ-панель',
     'top.guest': 'Гость', 'top.signin': 'Войти',
-    'plate.ready': 'ГОТОВ', 'plate.skin': 'НАЖМИ, ЧТОБЫ СМЕНИТЬ СКИН',
-    'mode.label': 'Режим игры', 'mode.change': 'Сменить', 'mode.range.name': 'Стрельбище', 'mode.range.desc': 'Соло-тренировка – тир в бункере, мишени-фасолины',
-    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Дуэль · до 3 выигранных раундов · Болото / Яхты / Автосалон',
+    'plate.ready': 'ГОТОВ', 'plate.skin': 'НАЖМИ, ЧТОБЫ СМЕНИТЬ СКИН', 'slot.add': 'ДОБАВИТЬ БОТА', 'slot.remove': 'УБРАТЬ БОТА',
+    'mode.label': 'Режим игры', 'mode.change': 'Сменить', 'mode.range.name': 'Стрельбище', 'mode.range.desc': 'Соло-тренировка – сбей мишени',
+    'mode.test.name': 'Тест', 'mode.test.desc': 'Открытый сервер · до 20 игроков · без входа', 'tag.test': 'ONLINE', 'map.Test': 'Тест',
+    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Дуэль · до 3 выигранных раундов · 9 карт в жеребьёвке',
     'tag.range': 'СОЛО', 'skin.locked': 'Скин {s} откроется, если держать {n} (Инвентарь)', 'tag.bot': 'БОТ', 'mode.bot.name': 'С ботом', 'mode.bot.desc': 'Тренировочная дуэль · без ставки и сервера · до 3 побед', 'tag.1v1': '1 НА 1', 'soon': 'СКОРО', 'soon.art': 'СКОРО БОЛЬШЕ',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Бесплатно · до 20 игроков · заходи когда хочешь', 'tag.dm': 'FFA', 'dm.tier': 'Лобби', 'dm.free': 'FREE', 'dm.entry': 'Взнос', 'dm.top1': 'За 1 место до', 'dm.wait': '{n}/{max} в лобби', 'dm.full': 'ЗАПОЛНЕНО', 'dm.fullMsg': 'Лобби Deathmatch заполнено ({max}/{max}). Попробуй чуть позже.', 'dm.noServer': 'Для Deathmatch нужен игровой сервер',
     'cur.tag': 'USD · оплата в SOL', 'cur.in': 'в SOL', 'stake.label': 'Ставка', 'stake.custom': 'Своя', 'stake.win': 'Возможный выигрыш', 'stake.free': 'Тренировка – без ставки', 'stake.range': 'Сумма $1–$1000', 'stake.invalid': 'Введите ставку от $1 до $1000',
-    'play': 'ИГРАТЬ', 'play.login': 'ВОЙТИ', 'picker.title': 'Выбери режим', 'done': 'Готово', 'skins.title': 'Скины', 'close': 'Закрыть',
+    'play': 'ИГРАТЬ', 'play.login': 'ВОЙТИ', 'picker.title': 'Выбери режим', 'skins.title': 'Скины', 'skins.helm': 'Военный шлем', 'skins.cape': 'Плащ', 'done': 'Готово', 'close': 'Закрыть',
     'set.title': 'Настройки', 'set.general': 'Общие', 'set.audio': 'Звук', 'set.controls': 'Управление', 'set.lang': 'Язык', 'set.volume': 'Громкость', 'set.fov': 'Поле зрения (FOV)',
-    'rg.tag': 'СТРЕЛЬБИЩЕ', 'rg.title': 'НАСТРОЙКИ ТРЕНИРОВКИ', 'rg.hits': 'ПОПАДАНИЯ', 'rg.acc': 'ТОЧНОСТЬ', 'rg.zone': 'Дальность целей', 'rg.count': 'Фасолин сразу', 'rg.rate': 'Появление', 'rg.pace': 'Время на попадание', 'rg.moving': 'Движущиеся цели', 'rg.sound': 'Звук', 'rg.all': 'Все', 'rg.near': 'Близко', 'rg.mid': 'Средне', 'rg.far': 'Далеко', 'rg.rate.slow': 'Медленно', 'rg.rate.normal': 'Обычно', 'rg.rate.fast': 'Быстро', 'rg.pace.slow': 'Долго', 'rg.pace.normal': 'Обычно', 'rg.pace.fast': 'Коротко', 'rg.yes': 'Да', 'rg.no': 'Нет', 'rg.reset': 'Сбросить статистику', 'rg.on': 'Тренировка: вкл.', 'rg.off': 'Тренировка: выкл.', 'rg.hint': 'Наведи на кнопку и кликни  ·  Развернись к полю, чтобы продолжить стрельбу',
-    'map.Oaza': 'Болото', 'map.Magazyn': 'Яхты', 'map.Baza': 'Автосалон', 'map.Iglo': 'Иглу', 'map.Kaskady': 'Каскады', 'map.Mars': 'Марс', 'map.Port': 'Порт', 'map.Kanion': 'Каньон', 'map.Strzelnica': 'Стрельбище', 'mt.mode': "РЕЖИМ 1 НА 1", 'mt.stake': "СТАВКА", 'mt.rounds': "РАУНДЫ", 'mt.firstTo': "ДО {n} ПОБЕД", 'mt.you': "ТЫ", 'mt.cancel': "ОТМЕНА", 'mt.round': "РАУНД", 'mt.searching': "ПОИСК СОПЕРНИКА", 'mt.inQueue': "В ОЧЕРЕДИ", 'mt.search': "ПОИСК", 'mt.opponent': "СОПЕРНИК", 'mt.found': "СОПЕРНИК НАЙДЕН", 'mt.drawing': "ВЫБОР КАРТЫ", 'mt.map': "КАРТА", 'mt.loadPlayers': "ЗАГРУЗКА ИГРОКОВ", 'mt.loadMap': "ЗАГРУЗКА КАРТЫ", 'mt.waitOpp': "ОЖИДАНИЕ СОПЕРНИКА", 'mt.bothReady': "ОБА ИГРОКА ГОТОВЫ", 'mt.match': "МАТЧ 1 НА 1", 'mt.clickStart': "НАЖМИ, ЧТОБЫ НАЧАТЬ", 'mt.decider': "РЕШАЮЩИЙ", 'mt.nextDecides': "СЛЕДУЮЩИЙ РАУНД РЕШИТ МАТЧ", 'mt.need1': "ДО ПОБЕДЫ В МАТЧЕ ОСТАЛСЯ 1 РАУНД", 'mt.needN': "ДО ПОБЕДЫ В МАТЧЕ ОСТАЛОСЬ {n} РАУНДА", 'mt.win': "ПОБЕДА", 'mt.loss': "WASTED", 'mt.prize': "ВЫИГРЫШ", 'mt.over': "МАТЧ ОКОНЧЕН", 'mt.forfeit': "СОПЕРНИК ПОКИНУЛ МАТЧ – ТЕХНИЧЕСКАЯ ПОБЕДА", 'mt.again': "ИГРАТЬ ЕЩЁ", 'mt.lobby': "ЛОББИ", 'mt.fight': "В БОЙ!", 'g.switch': "смена оружия", 'g.reload': "перезарядка", 'g.noAmmo': "нет патронов", 'g.viewTps': "Вид из-за плеча (V – сменить вид)", 'g.viewFront': "Вид спереди (V – назад к FPS)", 'g.you': "Ты", 'g.bot': "Бот", 'g.to5': "до 5", 'g.won': "ПОБЕДА!", 'g.lost': "ПОРАЖЕНИЕ", 'g.result': "Счёт {a} : {b}. Следующая карта: {m}. Нажми, чтобы играть.", 'g.playAgain': "ИГРАТЬ СНОВА", 'g.died': "ТЫ ПОГИБ", 'g.hit': "ПОПАДАНИЕ!", 'g.disconnected': "СОЕДИНЕНИЕ С СЕРВЕРОМ ПОТЕРЯНО", 'net.login': "Войди, чтобы играть 1 на 1.", 'net.timeout': "Сервер матчей не отвечает.", 'net.lost': "Соединение с сервером матчей потеряно.", 'net.offline': "Нет связи с сервером матчей.",   // ekrany meczu, gra, połączenie
-    'pm.title': 'Меню', 'pm.text': 'Игра продолжается. Нажми Esc или «Продолжить», чтобы вернуться.', 'pm.resume': 'ПРОДОЛЖИТЬ', 'pm.lobby': 'Вернуться в лобби', 'pm.back': 'Назад', 'pm.tagQuit': 'ВЫХОД ИЗ МАТЧА', 'pm.soundOn': 'Звук: вкл. (M)', 'pm.soundOff': 'Звук: выкл. (M)', 'pm.sure': 'Точно?', 'pm.quitStake': 'Выход во время матча означает <b>техническое поражение и потерю ставки</b>. Это действие нельзя отменить.', 'pm.quitFree': 'Выход во время матча означает <b>техническое поражение</b>.', 'pm.lose': 'ТЫ ТЕРЯЕШЬ СТАВКУ', 'pm.stay': 'Остаться в матче', 'pm.leave': 'Да, выйти', 'pm.lock': 'Нажми, чтобы управлять мышью', 'hud.hits': 'Сбито фасолин',
+    'rg.tag': 'СТРЕЛЬБИЩЕ', 'rg.title': 'НАСТРОЙКИ ТРЕНИРОВКИ', 'rg.hits': 'ПОПАДАНИЯ', 'rg.acc': 'ТОЧНОСТЬ', 'rg.zone': 'Дальность целей', 'rg.count': 'Целей сразу', 'rg.rate': 'Появление', 'rg.pace': 'Время на попадание', 'rg.moving': 'Движущиеся цели', 'rg.sound': 'Звук', 'rg.all': 'Все', 'rg.near': 'Близко', 'rg.mid': 'Средне', 'rg.far': 'Далеко', 'rg.rate.slow': 'Медленно', 'rg.rate.normal': 'Обычно', 'rg.rate.fast': 'Быстро', 'rg.pace.slow': 'Долго', 'rg.pace.normal': 'Обычно', 'rg.pace.fast': 'Коротко', 'rg.yes': 'Да', 'rg.no': 'Нет', 'rg.reset': 'Сбросить статистику', 'rg.on': 'Тренировка: вкл.', 'rg.off': 'Тренировка: выкл.', 'rg.hint': 'Наведи на кнопку и кликни  ·  Развернись к полю, чтобы продолжить стрельбу',
+    'map.OazaBL': 'Оазис', 'map.MagazynBL': 'Склад', 'map.BazaBL': 'База', 'map.Oaza': 'Болото', 'map.Magazyn': 'Яхты', 'map.Baza': 'Автосалон', 'map.Iglo': 'Иглу', 'map.Kaskady': 'Каскады', 'map.Mars': 'Марс', 'map.Port': 'Порт', 'map.Kanion': 'Каньон', 'map.Strzelnica': 'Стрельбище', 'mt.mode': "РЕЖИМ 1 НА 1", 'mt.stake': "СТАВКА", 'mt.rounds': "РАУНДЫ", 'mt.firstTo': "ДО {n} ПОБЕД", 'mt.you': "ТЫ", 'mt.cancel': "ОТМЕНА", 'mt.round': "РАУНД", 'mt.searching': "ПОИСК СОПЕРНИКА", 'mt.inQueue': "В ОЧЕРЕДИ", 'mt.search': "ПОИСК", 'mt.opponent': "СОПЕРНИК", 'mt.found': "СОПЕРНИК НАЙДЕН", 'mt.drawing': "ВЫБОР КАРТЫ", 'mt.map': "КАРТА", 'mt.loadPlayers': "ЗАГРУЗКА ИГРОКОВ", 'mt.loadMap': "ЗАГРУЗКА КАРТЫ", 'mt.waitOpp': "ОЖИДАНИЕ СОПЕРНИКА", 'mt.bothReady': "ОБА ИГРОКА ГОТОВЫ", 'mt.match': "МАТЧ 1 НА 1", 'mt.clickStart': "НАЖМИ, ЧТОБЫ НАЧАТЬ", 'mt.decider': "РЕШАЮЩИЙ", 'mt.nextDecides': "СЛЕДУЮЩИЙ РАУНД РЕШИТ МАТЧ", 'mt.need1': "ДО ПОБЕДЫ В МАТЧЕ ОСТАЛСЯ 1 РАУНД", 'mt.needN': "ДО ПОБЕДЫ В МАТЧЕ ОСТАЛОСЬ {n} РАУНДА", 'mt.win': "ПОБЕДА", 'mt.loss': "WASTED", 'mt.prize': "ВЫИГРЫШ", 'mt.over': "МАТЧ ОКОНЧЕН", 'mt.forfeit': "СОПЕРНИК ПОКИНУЛ МАТЧ – ТЕХНИЧЕСКАЯ ПОБЕДА", 'mt.again': "ИГРАТЬ ЕЩЁ", 'mt.lobby': "ЛОББИ", 'mt.fight': "В БОЙ!", 'g.switch': "смена оружия", 'g.reload': "перезарядка", 'g.noAmmo': "нет патронов", 'g.viewTps': "Вид из-за плеча (V – сменить вид)", 'g.viewFront': "Вид спереди (V – назад к FPS)", 'g.you': "Ты", 'g.bot': "Бот", 'g.to5': "до 5", 'g.won': "ПОБЕДА!", 'g.lost': "ПОРАЖЕНИЕ", 'g.result': "Счёт {a} : {b}. Следующая карта: {m}. Нажми, чтобы играть.", 'g.playAgain': "ИГРАТЬ СНОВА", 'g.died': "ТЫ ПОГИБ", 'g.hit': "ПОПАДАНИЕ!", 'g.disconnected': "СОЕДИНЕНИЕ С СЕРВЕРОМ ПОТЕРЯНО", 'net.login': "Войди, чтобы играть 1 на 1.", 'net.timeout': "Сервер матчей не отвечает.", 'net.lost': "Соединение с сервером матчей потеряно.", 'net.offline': "Нет связи с сервером матчей.",   // ekrany meczu, gra, połączenie
+    'pm.title': 'Меню', 'pm.text': 'Игра продолжается. Нажми Esc или «Продолжить», чтобы вернуться.', 'pm.resume': 'ПРОДОЛЖИТЬ', 'pm.lobby': 'Вернуться в лобби', 'pm.back': 'Назад', 'pm.tagQuit': 'ВЫХОД ИЗ МАТЧА', 'pm.soundOn': 'Звук: вкл. (M)', 'pm.soundOff': 'Звук: выкл. (M)', 'pm.sure': 'Точно?', 'pm.quitStake': 'Выход во время матча означает <b>техническое поражение и потерю ставки</b>. Это действие нельзя отменить.', 'pm.quitFree': 'Выход во время матча означает <b>техническое поражение</b>.', 'pm.lose': 'ТЫ ТЕРЯЕШЬ СТАВКУ', 'pm.stay': 'Остаться в матче', 'pm.leave': 'Да, выйти', 'pm.lock': 'Нажми, чтобы управлять мышью', 'pm.soft': 'Мышь не захвачена: веди курсор к краю, чтобы поворачиваться', 'hud.hits': 'Сбито целей', 'hud.bones': 'V – вид · B – показать кости',
     'set.bindHint': 'Нажми на действие (или клавишу на схеме) и выбери новую клавишу. Esc – отмена.', 'set.press': 'Нажми клавишу…', 'set.reset': 'Сбросить', 'set.mouse': 'Выстрел: левая кнопка мыши · Прицел: правая',
     'act.fwd': 'Вперёд', 'act.back': 'Назад', 'act.left': 'Влево', 'act.right': 'Вправо', 'act.sprint': 'Бег', 'act.jump': 'Прыжок', 'act.crouch': 'Присед / подкат',
-    'act.reload': 'Перезарядка', 'act.inspect': 'Осмотр оружия', 'act.prev': 'Предыдущее оружие', 'act.view': 'Смена вида', 'act.mute': 'Выключить звук',
+    'act.reload': 'Перезарядка', 'act.inspect': 'Осмотр оружия', 'act.prev': 'Предыдущее оружие', 'act.drop': 'Выбросить оружие', 'act.use': 'Поднять / сменить', 'act.view': 'Смена вида', 'act.mute': 'Выключить звук',
     'auth.title': 'Аккаунт', 'auth.login': 'Вход', 'auth.register': 'Регистрация', 'auth.user': 'Имя пользователя', 'auth.pass': 'Пароль', 'auth.pass2': 'Повтори пароль',
     'auth.doLogin': 'Войти', 'auth.doRegister': 'Создать аккаунт', 'auth.userRule': '3–16 символов: буквы, цифры, _', 'auth.passRule': 'Минимум 10 символов',
     'auth.errUser': 'Имя: 3–16 символов (буквы, цифры, _)', 'auth.errPass': 'Пароль – минимум 10 символов', 'auth.errMatch': 'Пароли не совпадают', 'auth.errExists': 'Это имя уже занято',
@@ -110,25 +113,26 @@ const DICT = {
     'tx.deposit': 'Пополнение (тест)', 'tx.withdraw': 'Вывод (тест)', 'tx.stake': 'Ставка 1v1', 'tx.win': 'Победа 1v1', 'tx.loss': 'Поражение 1v1',
     'err.loginToPlay': 'Войди, чтобы играть на ставку', 'err.funds': 'Недостаточно средств для ставки – пополни кошелёк', 'err.needServer': 'Для 1v1 нужно подключение к игровому серверу.', 'err.rematchFunds': 'Недостаточно средств для следующего матча',
     'draw.title': 'Выбор карты', 'draw.map': 'Карта',
-    'stake.fee': 'Комиссия (10%)', 'set.vMaster': 'Общая громкость', 'set.vMasterD': 'Все звуки', 'set.vMenu': 'Звуки меню', 'set.vMenuD': 'Клики, окна, выбор карты', 'set.vMusic': 'Музыка', 'set.vMusicD': 'Гимн GTASSAULT в лобби', 'set.vGame': 'Звуки в игре', 'set.vGameD': 'Выстрелы, попадания, перезарядка', 'set.preview': 'Прослушать', 'set.secView': 'Обзор', 'set.secKeys': 'Клавиши', 'set.fovD': 'Шире угол – больше видно, объекты меньше', 'tx.fee': 'комиссия {a}', 'set.reserved': 'Эта клавиша зарезервирована (оружие 1–4 и Esc)', 'kb.move': 'Движение', 'kb.fight': 'Бой', 'kb.sys': 'Прочее', 'kb.lmb': 'ЛКМ', 'kb.rmb': 'ПКМ', 'kb.mmb': 'Колесо', 'kb.fire': 'Выстрел', 'kb.aim': 'Прицел', 'kb.wheel': 'Смена оружия', 'kb.weapons': 'Оружие 1–4', 'kb.pause': 'Пауза', 'kb.alt': 'запасная',
+    'stake.fee': 'Комиссия (10%)', 'set.vMaster': 'Общая громкость', 'set.vMasterD': 'Все звуки', 'set.vMenu': 'Звуки меню', 'set.vMenuD': 'Клики, окна, выбор карты', 'set.vMusic': 'Музыка', 'set.vMusicD': 'Музыка в лобби', 'set.vGame': 'Звуки в игре', 'set.vGameD': 'Выстрелы, попадания, перезарядка', 'set.preview': 'Прослушать', 'set.secView': 'Обзор', 'set.secKeys': 'Клавиши', 'set.fovD': 'Шире угол – больше видно, объекты меньше', 'tx.fee': 'комиссия {a}', 'set.reserved': 'Эта клавиша зарезервирована (оружие 1–4 и Esc)', 'kb.move': 'Движение', 'kb.fight': 'Бой', 'kb.sys': 'Прочее', 'kb.lmb': 'ЛКМ', 'kb.rmb': 'ПКМ', 'kb.mmb': 'Колесо', 'kb.fire': 'Выстрел', 'kb.aim': 'Прицел', 'kb.wheel': 'Смена оружия', 'kb.weapons': 'Оружие 1–4', 'kb.pause': 'Пауза', 'kb.alt': 'запасная',
   },
   es: {
     'menu.howto': 'Cómo jugar', 'menu.settings': 'Ajustes', 'menu.wallet': 'Cartera', 'menu.login': 'Iniciar sesión', 'menu.account': 'Cuenta', 'menu.logout': 'Cerrar sesión', 'menu.admin': 'Panel de admin',
     'top.guest': 'Invitado', 'top.signin': 'Iniciar sesión',
-    'plate.ready': 'LISTO', 'plate.skin': 'HAZ CLIC PARA CAMBIAR DE SKIN',
-    'mode.label': 'Modo de juego', 'mode.change': 'Cambiar', 'mode.range.name': 'Campo de tiro', 'mode.range.desc': 'Práctica en solitario – galería en un búnker, dianas de judía',
-    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duelo · a 3 rondas ganadas · Pantano / Yates / Concesionario',
+    'plate.ready': 'LISTO', 'plate.skin': 'HAZ CLIC PARA CAMBIAR DE SKIN', 'slot.add': 'AÑADIR BOT', 'slot.remove': 'QUITAR BOT',
+    'mode.label': 'Modo de juego', 'mode.change': 'Cambiar', 'mode.range.name': 'Campo de tiro', 'mode.range.desc': 'Práctica en solitario – dispara a los objetivos',
+    'mode.test.name': 'Test', 'mode.test.desc': 'Servidor abierto · hasta 20 jugadores · sin iniciar sesión', 'tag.test': 'ONLINE', 'map.Test': 'Test',
+    'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duelo · a 3 rondas ganadas · 9 mapas en el sorteo',
     'tag.range': 'SOLO', 'skin.locked': 'Mantén {n} para desbloquear el skin {s} (Inventario)', 'tag.bot': 'BOT', 'mode.bot.name': 'Contra bot', 'mode.bot.desc': 'Duelo de práctica · sin apuesta ni servidor · a 3 rondas', 'tag.1v1': '1 VS 1', 'soon': 'PRONTO', 'soon.art': 'MÁS, MUY PRONTO',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Gratis · hasta 20 jugadores · entra cuando quieras', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Entrada', 'dm.top1': '1.er puesto hasta', 'dm.wait': '{n}/{max} en el lobby', 'dm.full': 'LLENO', 'dm.fullMsg': 'El lobby de Deathmatch está lleno ({max}/{max}). Inténtalo en un rato.', 'dm.noServer': 'Deathmatch necesita el servidor del juego',
     'cur.tag': 'USD · pago en SOL', 'cur.in': 'en SOL', 'stake.label': 'Apuesta', 'stake.custom': 'Otra', 'stake.win': 'Ganancia posible', 'stake.free': 'Práctica – sin apuesta', 'stake.range': 'Importe $1–$1000', 'stake.invalid': 'Introduce una apuesta entre $1 y $1000',
-    'play': 'JUGAR', 'play.login': 'ACCEDER', 'picker.title': 'Elige modo', 'done': 'Listo', 'skins.title': 'Skins', 'close': 'Cerrar',
+    'play': 'JUGAR', 'play.login': 'ACCEDER', 'picker.title': 'Elige modo', 'skins.title': 'Skins', 'skins.helm': 'Casco militar', 'skins.cape': 'Capa', 'done': 'Listo', 'close': 'Cerrar',
     'set.title': 'Ajustes', 'set.general': 'General', 'set.audio': 'Sonido', 'set.controls': 'Controles', 'set.lang': 'Idioma', 'set.volume': 'Volumen', 'set.fov': 'Campo de visión (FOV)',
-    'rg.tag': 'POLÍGONO', 'rg.title': 'AJUSTES DE ENTRENAMIENTO', 'rg.hits': 'ACIERTOS', 'rg.acc': 'PRECISIÓN', 'rg.zone': 'Alcance de objetivos', 'rg.count': 'Alubias a la vez', 'rg.rate': 'Aparición', 'rg.pace': 'Tiempo para acertar', 'rg.moving': 'Objetivos móviles', 'rg.sound': 'Sonido', 'rg.all': 'Todos', 'rg.near': 'Cerca', 'rg.mid': 'Medio', 'rg.far': 'Lejos', 'rg.rate.slow': 'Lento', 'rg.rate.normal': 'Normal', 'rg.rate.fast': 'Rápido', 'rg.pace.slow': 'Largo', 'rg.pace.normal': 'Normal', 'rg.pace.fast': 'Corto', 'rg.yes': 'Sí', 'rg.no': 'No', 'rg.reset': 'Reiniciar estadísticas', 'rg.on': 'Entrenamiento: activo', 'rg.off': 'Entrenamiento: inactivo', 'rg.hint': 'Apunta a un botón y haz clic  ·  Gírate hacia el campo para volver a disparar',
-    'map.Oaza': 'Pantano', 'map.Magazyn': 'Yates', 'map.Baza': 'Concesionario', 'map.Iglo': 'Iglú', 'map.Kaskady': 'Cascadas', 'map.Mars': 'Marte', 'map.Port': 'Puerto', 'map.Kanion': 'Cañón', 'map.Strzelnica': 'Campo de tiro', 'mt.mode': "MODO 1 VS 1", 'mt.stake': "APUESTA", 'mt.rounds': "RONDAS", 'mt.firstTo': "A {n} VICTORIAS", 'mt.you': "TÚ", 'mt.cancel': "CANCELAR", 'mt.round': "RONDA", 'mt.searching': "BUSCANDO RIVAL", 'mt.inQueue': "EN COLA", 'mt.search': "BUSCANDO", 'mt.opponent': "RIVAL", 'mt.found': "RIVAL ENCONTRADO", 'mt.drawing': "SORTEANDO MAPA", 'mt.map': "MAPA", 'mt.loadPlayers': "CARGANDO JUGADORES", 'mt.loadMap': "CARGANDO MAPA", 'mt.waitOpp': "ESPERANDO AL RIVAL", 'mt.bothReady': "AMBOS JUGADORES LISTOS", 'mt.match': "PARTIDA 1 VS 1", 'mt.clickStart': "HAZ CLIC PARA EMPEZAR", 'mt.decider': "DECISIVA", 'mt.nextDecides': "LA PRÓXIMA RONDA DECIDE LA PARTIDA", 'mt.need1': "TE FALTA 1 RONDA PARA GANAR LA PARTIDA", 'mt.needN': "TE FALTAN {n} RONDAS PARA GANAR LA PARTIDA", 'mt.win': "VICTORIA", 'mt.loss': "WASTED", 'mt.prize': "PREMIO", 'mt.over': "FIN DE LA PARTIDA", 'mt.forfeit': "EL RIVAL ABANDONÓ – VICTORIA POR ABANDONO", 'mt.again': "JUGAR DE NUEVO", 'mt.lobby': "LOBBY", 'mt.fight': "¡LUCHA!", 'g.switch': "cambiando", 'g.reload': "recargando", 'g.noAmmo': "sin munición", 'g.viewTps': "Vista sobre el hombro (V – cambiar vista)", 'g.viewFront': "Vista frontal (V – volver a FPS)", 'g.you': "Tú", 'g.bot': "Bot", 'g.to5': "a 5", 'g.won': "¡GANASTE!", 'g.lost': "PERDISTE", 'g.result': "Resultado {a} : {b}. Próximo mapa: {m}. Haz clic para jugar.", 'g.playAgain': "JUGAR OTRA VEZ", 'g.died': "HAS MUERTO", 'g.hit': "¡IMPACTO!", 'g.disconnected': "DESCONECTADO DEL SERVIDOR", 'net.login': "Inicia sesión para jugar 1 vs 1.", 'net.timeout': "El servidor de partidas no responde.", 'net.lost': "Se perdió la conexión con el servidor de partidas.", 'net.offline': "No hay conexión con el servidor de partidas.",   // ekrany meczu, gra, połączenie
-    'pm.title': 'Menú', 'pm.text': 'La partida sigue. Pulsa Esc o haz clic en Reanudar para volver.', 'pm.resume': 'REANUDAR', 'pm.lobby': 'Volver al lobby', 'pm.back': 'Volver', 'pm.tagQuit': 'SALES DE LA PARTIDA', 'pm.soundOn': 'Sonido: activado (M)', 'pm.soundOff': 'Sonido: desactivado (M)', 'pm.sure': '¿Seguro?', 'pm.quitStake': 'Salir durante la partida supone <b>una derrota por abandono y la pérdida de la apuesta</b>. No se puede deshacer.', 'pm.quitFree': 'Salir durante la partida supone <b>una derrota por abandono</b>.', 'pm.lose': 'PIERDES LA APUESTA', 'pm.stay': 'Quedarme en la partida', 'pm.leave': 'Sí, salir', 'pm.lock': 'Haz clic para controlar con el ratón', 'hud.hits': 'Judías abatidas',
+    'rg.tag': 'POLÍGONO', 'rg.title': 'AJUSTES DE ENTRENAMIENTO', 'rg.hits': 'ACIERTOS', 'rg.acc': 'PRECISIÓN', 'rg.zone': 'Alcance de objetivos', 'rg.count': 'Objetivos a la vez', 'rg.rate': 'Aparición', 'rg.pace': 'Tiempo para acertar', 'rg.moving': 'Objetivos móviles', 'rg.sound': 'Sonido', 'rg.all': 'Todos', 'rg.near': 'Cerca', 'rg.mid': 'Medio', 'rg.far': 'Lejos', 'rg.rate.slow': 'Lento', 'rg.rate.normal': 'Normal', 'rg.rate.fast': 'Rápido', 'rg.pace.slow': 'Largo', 'rg.pace.normal': 'Normal', 'rg.pace.fast': 'Corto', 'rg.yes': 'Sí', 'rg.no': 'No', 'rg.reset': 'Reiniciar estadísticas', 'rg.on': 'Entrenamiento: activo', 'rg.off': 'Entrenamiento: inactivo', 'rg.hint': 'Apunta a un botón y haz clic  ·  Gírate hacia el campo para volver a disparar',
+    'map.OazaBL': 'Oasis', 'map.MagazynBL': 'Almacén', 'map.BazaBL': 'Base', 'map.Oaza': 'Pantano', 'map.Magazyn': 'Yates', 'map.Baza': 'Concesionario', 'map.Iglo': 'Iglú', 'map.Kaskady': 'Cascadas', 'map.Mars': 'Marte', 'map.Port': 'Puerto', 'map.Kanion': 'Cañón', 'map.Strzelnica': 'Campo de tiro', 'mt.mode': "MODO 1 VS 1", 'mt.stake': "APUESTA", 'mt.rounds': "RONDAS", 'mt.firstTo': "A {n} VICTORIAS", 'mt.you': "TÚ", 'mt.cancel': "CANCELAR", 'mt.round': "RONDA", 'mt.searching': "BUSCANDO RIVAL", 'mt.inQueue': "EN COLA", 'mt.search': "BUSCANDO", 'mt.opponent': "RIVAL", 'mt.found': "RIVAL ENCONTRADO", 'mt.drawing': "SORTEANDO MAPA", 'mt.map': "MAPA", 'mt.loadPlayers': "CARGANDO JUGADORES", 'mt.loadMap': "CARGANDO MAPA", 'mt.waitOpp': "ESPERANDO AL RIVAL", 'mt.bothReady': "AMBOS JUGADORES LISTOS", 'mt.match': "PARTIDA 1 VS 1", 'mt.clickStart': "HAZ CLIC PARA EMPEZAR", 'mt.decider': "DECISIVA", 'mt.nextDecides': "LA PRÓXIMA RONDA DECIDE LA PARTIDA", 'mt.need1': "TE FALTA 1 RONDA PARA GANAR LA PARTIDA", 'mt.needN': "TE FALTAN {n} RONDAS PARA GANAR LA PARTIDA", 'mt.win': "VICTORIA", 'mt.loss': "WASTED", 'mt.prize': "PREMIO", 'mt.over': "FIN DE LA PARTIDA", 'mt.forfeit': "EL RIVAL ABANDONÓ – VICTORIA POR ABANDONO", 'mt.again': "JUGAR DE NUEVO", 'mt.lobby': "LOBBY", 'mt.fight': "¡LUCHA!", 'g.switch': "cambiando", 'g.reload': "recargando", 'g.noAmmo': "sin munición", 'g.viewTps': "Vista sobre el hombro (V – cambiar vista)", 'g.viewFront': "Vista frontal (V – volver a FPS)", 'g.you': "Tú", 'g.bot': "Bot", 'g.to5': "a 5", 'g.won': "¡GANASTE!", 'g.lost': "PERDISTE", 'g.result': "Resultado {a} : {b}. Próximo mapa: {m}. Haz clic para jugar.", 'g.playAgain': "JUGAR OTRA VEZ", 'g.died': "HAS MUERTO", 'g.hit': "¡IMPACTO!", 'g.disconnected': "DESCONECTADO DEL SERVIDOR", 'net.login': "Inicia sesión para jugar 1 vs 1.", 'net.timeout': "El servidor de partidas no responde.", 'net.lost': "Se perdió la conexión con el servidor de partidas.", 'net.offline': "No hay conexión con el servidor de partidas.",   // ekrany meczu, gra, połączenie
+    'pm.title': 'Menú', 'pm.text': 'La partida sigue. Pulsa Esc o haz clic en Reanudar para volver.', 'pm.resume': 'REANUDAR', 'pm.lobby': 'Volver al lobby', 'pm.back': 'Volver', 'pm.tagQuit': 'SALES DE LA PARTIDA', 'pm.soundOn': 'Sonido: activado (M)', 'pm.soundOff': 'Sonido: desactivado (M)', 'pm.sure': '¿Seguro?', 'pm.quitStake': 'Salir durante la partida supone <b>una derrota por abandono y la pérdida de la apuesta</b>. No se puede deshacer.', 'pm.quitFree': 'Salir durante la partida supone <b>una derrota por abandono</b>.', 'pm.lose': 'PIERDES LA APUESTA', 'pm.stay': 'Quedarme en la partida', 'pm.leave': 'Sí, salir', 'pm.lock': 'Haz clic para controlar con el ratón', 'pm.soft': 'Ratón sin capturar: lleva el cursor al borde para seguir girando', 'hud.hits': 'Objetivos abatidos', 'hud.bones': 'V – vista · B – ver huesos',
     'set.bindHint': 'Haz clic en una acción (o en una tecla del teclado) y pulsa una tecla nueva. Esc cancela.', 'set.press': 'Pulsa una tecla…', 'set.reset': 'Restablecer', 'set.mouse': 'Disparo: botón izquierdo · Apuntar: derecho',
     'act.fwd': 'Adelante', 'act.back': 'Atrás', 'act.left': 'Izquierda', 'act.right': 'Derecha', 'act.sprint': 'Correr', 'act.jump': 'Saltar', 'act.crouch': 'Agacharse / deslizar',
-    'act.reload': 'Recargar', 'act.inspect': 'Inspeccionar arma', 'act.prev': 'Arma anterior', 'act.view': 'Cambiar vista', 'act.mute': 'Silenciar',
+    'act.reload': 'Recargar', 'act.inspect': 'Inspeccionar arma', 'act.prev': 'Arma anterior', 'act.drop': 'Soltar arma', 'act.use': 'Recoger / cambiar', 'act.view': 'Cambiar vista', 'act.mute': 'Silenciar',
     'auth.title': 'Cuenta', 'auth.login': 'Iniciar sesión', 'auth.register': 'Registro', 'auth.user': 'Nombre de usuario', 'auth.pass': 'Contraseña', 'auth.pass2': 'Repite la contraseña',
     'auth.doLogin': 'Entrar', 'auth.doRegister': 'Crear cuenta', 'auth.userRule': '3–16 caracteres: letras, números, _', 'auth.passRule': 'Mínimo 10 caracteres',
     'auth.errUser': 'Nombre: 3–16 caracteres (letras, números, _)', 'auth.errPass': 'La contraseña debe tener al menos 10 caracteres', 'auth.errMatch': 'Las contraseñas no coinciden', 'auth.errExists': 'Ese nombre ya está en uso',
@@ -142,15 +146,11 @@ const DICT = {
     'tx.deposit': 'Depósito (prueba)', 'tx.withdraw': 'Retiro (prueba)', 'tx.stake': 'Apuesta 1v1', 'tx.win': 'Victoria 1v1', 'tx.loss': 'Derrota 1v1',
     'err.loginToPlay': 'Inicia sesión para jugar con apuesta', 'err.funds': 'Fondos insuficientes para la apuesta – recarga la cartera', 'err.needServer': 'El 1v1 necesita conexión con el servidor del juego.', 'err.rematchFunds': 'Fondos insuficientes para otra partida',
     'draw.title': 'Sorteo del mapa', 'draw.map': 'Mapa',
-    'stake.fee': 'Comisión (10%)', 'set.vMaster': 'Volumen general', 'set.vMasterD': 'Todos los sonidos', 'set.vMenu': 'Sonidos del menú', 'set.vMenuD': 'Clics, ventanas, sorteo del mapa', 'set.vMusic': 'Música', 'set.vMusicD': 'Himno de GTASSAULT en el lobby', 'set.vGame': 'Sonidos del juego', 'set.vGameD': 'Disparos, impactos, recargas', 'set.preview': 'Escuchar', 'set.secView': 'Vista', 'set.secKeys': 'Teclas', 'set.fovD': 'Más ángulo = ves más, objetos más pequeños', 'tx.fee': 'comisión {a}', 'set.reserved': 'Esta tecla está reservada (armas 1–4 y Esc)', 'kb.move': 'Movimiento', 'kb.fight': 'Combate', 'kb.sys': 'Otros', 'kb.lmb': 'Clic izq.', 'kb.rmb': 'Clic der.', 'kb.mmb': 'Rueda', 'kb.fire': 'Disparo', 'kb.aim': 'Apuntar', 'kb.wheel': 'Cambiar arma', 'kb.weapons': 'Arma 1–4', 'kb.pause': 'Pausa', 'kb.alt': 'alternativa',
+    'stake.fee': 'Comisión (10%)', 'set.vMaster': 'Volumen general', 'set.vMasterD': 'Todos los sonidos', 'set.vMenu': 'Sonidos del menú', 'set.vMenuD': 'Clics, ventanas, sorteo del mapa', 'set.vMusic': 'Música', 'set.vMusicD': 'Música en el lobby', 'set.vGame': 'Sonidos del juego', 'set.vGameD': 'Disparos, impactos, recargas', 'set.preview': 'Escuchar', 'set.secView': 'Vista', 'set.secKeys': 'Teclas', 'set.fovD': 'Más ángulo = ves más, objetos más pequeños', 'tx.fee': 'comisión {a}', 'set.reserved': 'Esta tecla está reservada (armas 1–4 y Esc)', 'kb.move': 'Movimiento', 'kb.fight': 'Combate', 'kb.sys': 'Otros', 'kb.lmb': 'Clic izq.', 'kb.rmb': 'Clic der.', 'kb.mmb': 'Rueda', 'kb.fire': 'Disparo', 'kb.aim': 'Apuntar', 'kb.wheel': 'Cambiar arma', 'kb.weapons': 'Arma 1–4', 'kb.pause': 'Pausa', 'kb.alt': 'alternativa',
   },
 };
-const SKIN_NAMES = {
-  en: { klasyk: 'Classic', kamuflaz: 'Camo', pustynia: 'Desert', arbuz: 'Watermelon', truskawka: 'Strawberry', jagoda: 'Blueberry', mieta: 'Mint', wegiel: 'Coal', lawa: 'Lava', zlota: 'Golden', teczowa: 'Rainbow', arktyka: 'Arctic' },
-  ru: { klasyk: 'Классика', kamuflaz: 'Камуфляж', pustynia: 'Пустыня', arbuz: 'Арбуз', truskawka: 'Клубника', jagoda: 'Черника', mieta: 'Мята', wegiel: 'Уголь', lawa: 'Лава', zlota: 'Золотая', teczowa: 'Радуга', arktyka: 'Арктика' },
-  es: { klasyk: 'Clásica', kamuflaz: 'Camuflaje', pustynia: 'Desierto', arbuz: 'Sandía', truskawka: 'Fresa', jagoda: 'Arándano', mieta: 'Menta', wegiel: 'Carbón', lawa: 'Lava', zlota: 'Dorada', teczowa: 'Arcoíris', arktyka: 'Ártico' },
-};
-export const LANGS = [{ id: 'pl', name: 'Polski' }, { id: 'en', name: 'English' }, { id: 'ru', name: 'Русский' }, { id: 'es', name: 'Español' }];
+// Polski zdjęty z wyboru języka (decyzja z 2026-12-27); teksty pl zostają w słownikach, ale nie da się ich włączyć.
+export const LANGS = [{ id: 'en', name: 'English' }, { id: 'ru', name: 'Русский' }, { id: 'es', name: 'Español' }];
 const FLAGS = {
   pl: '<svg viewBox="0 0 30 20"><rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#dc143c"/></svg>',
   en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="lbuk1"><path d="M0 0v30h60V0z"/></clipPath><clipPath id="lbuk2"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><g clip-path="url(#lbuk1)"><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#lbuk2)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></g></svg>',
@@ -173,39 +173,32 @@ for (const l in SENS_TXT) if (DICT[l]) Object.assign(DICT[l], SENS_TXT[l]);
 export const AUTH_TXT = {
   pl: { 'auth.tag': 'Strzelanka FPS o prawdziwe pieniądze', 'auth.f1': 'Pojedynki 1v1 do 3 wygranych rund', 'auth.f2': 'Własny portfel Solana i wypłaty na dowolny adres', 'auth.f3': 'Wejdź do gry w kilka sekund',
     'auth.hiLogin': 'Witaj z powrotem', 'auth.subLogin': 'Zaloguj się, aby grać o stawkę i odbierać wygrane.', 'auth.hiReg': 'Dołącz do gry', 'auth.subReg': 'Załóż konto w kilka sekund – dostaniesz własny portfel SOL.',
-    'auth.google': 'Kontynuuj z Google', 'auth.or': 'lub', 'auth.show': 'Pokaż hasło', 'auth.noAcc': 'Nie masz konta?', 'auth.haveAcc': 'Masz już konto?',
+    'auth.google': 'Kontynuuj z Google', 'auth.test': 'Zaloguj jako tester', 'auth.or': 'lub', 'auth.show': 'Pokaż hasło', 'auth.noAcc': 'Nie masz konta?', 'auth.haveAcc': 'Masz już konto?',
     'auth.terms': 'Mam ukończone 18 lat i akceptuję {t} oraz {p}.', 'auth.termsT': 'Regulamin', 'auth.termsP': 'Politykę prywatności', 'auth.errTerms': 'Zaznacz, że masz 18 lat i akceptujesz regulamin.',
     'auth.googleOff': 'Logowanie przez Google działa, gdy gra jest połączona z serwerem.', 'auth.googleErr': 'Nie udało się zalogować przez Google.', 'auth.pw1': 'Słabe', 'auth.pw2': 'Średnie', 'auth.pw3': 'Dobre', 'auth.pw4': 'Mocne' },
   en: { 'auth.tag': 'FPS shooter with real money stakes', 'auth.f1': '1v1 duels, first to 3 rounds', 'auth.f2': 'Your own Solana wallet, withdraw to any address', 'auth.f3': 'Jump into a match in seconds',
     'auth.hiLogin': 'Welcome back', 'auth.subLogin': 'Log in to play for stakes and collect your winnings.', 'auth.hiReg': 'Join the game', 'auth.subReg': 'Create an account in seconds – you get your own SOL wallet.',
-    'auth.google': 'Continue with Google', 'auth.or': 'or', 'auth.show': 'Show password', 'auth.noAcc': 'No account yet?', 'auth.haveAcc': 'Already have an account?',
+    'auth.google': 'Continue with Google', 'auth.test': 'Log in as tester', 'auth.or': 'or', 'auth.show': 'Show password', 'auth.noAcc': 'No account yet?', 'auth.haveAcc': 'Already have an account?',
     'auth.terms': 'I am 18 or older and accept the {t} and the {p}.', 'auth.termsT': 'Terms of Service', 'auth.termsP': 'Privacy Policy', 'auth.errTerms': 'Confirm that you are 18+ and accept the terms.',
     'auth.googleOff': 'Google sign-in works when the game is connected to its server.', 'auth.googleErr': 'Google sign-in failed.', 'auth.pw1': 'Weak', 'auth.pw2': 'Fair', 'auth.pw3': 'Good', 'auth.pw4': 'Strong' },
   ru: { 'auth.tag': 'FPS-шутер на реальные деньги', 'auth.f1': 'Дуэли 1 на 1 до 3 побед', 'auth.f2': 'Свой кошелёк Solana и вывод на любой адрес', 'auth.f3': 'В игру за несколько секунд',
     'auth.hiLogin': 'С возвращением', 'auth.subLogin': 'Войди, чтобы играть на ставки и получать выигрыши.', 'auth.hiReg': 'Присоединяйся', 'auth.subReg': 'Создай аккаунт за пару секунд – получишь свой кошелёк SOL.',
-    'auth.google': 'Продолжить с Google', 'auth.or': 'или', 'auth.show': 'Показать пароль', 'auth.noAcc': 'Нет аккаунта?', 'auth.haveAcc': 'Уже есть аккаунт?',
+    'auth.google': 'Продолжить с Google', 'auth.test': 'Войти как тестер', 'auth.or': 'или', 'auth.show': 'Показать пароль', 'auth.noAcc': 'Нет аккаунта?', 'auth.haveAcc': 'Уже есть аккаунт?',
     'auth.terms': 'Мне есть 18 лет, и я принимаю {t} и {p}.', 'auth.termsT': 'Условия использования', 'auth.termsP': 'Политику конфиденциальности', 'auth.errTerms': 'Подтверди, что тебе 18+ и ты принимаешь условия.',
     'auth.googleOff': 'Вход через Google работает, когда игра подключена к серверу.', 'auth.googleErr': 'Не удалось войти через Google.', 'auth.pw1': 'Слабый', 'auth.pw2': 'Средний', 'auth.pw3': 'Хороший', 'auth.pw4': 'Сильный' },
   es: { 'auth.tag': 'Shooter FPS con apuestas de dinero real', 'auth.f1': 'Duelos 1v1 al mejor de 3 rondas', 'auth.f2': 'Tu propia cartera Solana y retiros a cualquier dirección', 'auth.f3': 'Entra a jugar en segundos',
     'auth.hiLogin': 'Bienvenido de nuevo', 'auth.subLogin': 'Inicia sesión para jugar con apuestas y cobrar tus ganancias.', 'auth.hiReg': 'Únete al juego', 'auth.subReg': 'Crea una cuenta en segundos – recibes tu propia cartera SOL.',
-    'auth.google': 'Continuar con Google', 'auth.or': 'o', 'auth.show': 'Mostrar contraseña', 'auth.noAcc': '¿No tienes cuenta?', 'auth.haveAcc': '¿Ya tienes cuenta?',
+    'auth.google': 'Continuar con Google', 'auth.test': 'Entrar como tester', 'auth.or': 'o', 'auth.show': 'Mostrar contraseña', 'auth.noAcc': '¿No tienes cuenta?', 'auth.haveAcc': '¿Ya tienes cuenta?',
     'auth.terms': 'Tengo 18 años o más y acepto los {t} y la {p}.', 'auth.termsT': 'Términos del servicio', 'auth.termsP': 'Política de privacidad', 'auth.errTerms': 'Confirma que tienes 18+ y aceptas los términos.',
     'auth.googleOff': 'El inicio con Google funciona cuando el juego está conectado al servidor.', 'auth.googleErr': 'No se pudo iniciar sesión con Google.', 'auth.pw1': 'Débil', 'auth.pw2': 'Regular', 'auth.pw3': 'Buena', 'auth.pw4': 'Fuerte' },
 };
 for (const l in AUTH_TXT) if (DICT[l]) Object.assign(DICT[l], AUTH_TXT[l]);   // zakładka Business w ustawieniach
-export function t(key, vars) { let s = (DICT[LANG] && DICT[LANG][key]) ?? DICT.pl[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s; }
-const SKIN_TAGS = {   // napisy pod skinami (tag z panelu admina); nieznany tag zostaje bez zmian
-  en: { 'WŁASNY': 'CUSTOM', 'WOJSKO': 'MILITARY', 'RZADKI': 'RARE', 'LEGENDA': 'LEGENDARY' },
-  ru: { 'WŁASNY': 'СВОЙ', 'WOJSKO': 'АРМИЯ', 'RZADKI': 'РЕДКИЙ', 'LEGENDA': 'ЛЕГЕНДА' },
-  es: { 'WŁASNY': 'PROPIO', 'WOJSKO': 'MILITAR', 'RZADKI': 'RARO', 'LEGENDA': 'LEYENDA' },
-};
-export function skinTag(sk) { const g = sk.tag || ''; return (SKIN_TAGS[LANG] && SKIN_TAGS[LANG][g]) || g; }
-export function skinName(sk) { return (SKIN_NAMES[LANG] && SKIN_NAMES[LANG][sk.id]) || sk.name; }
+export function t(key, vars) { let s = (DICT[LANG] && DICT[LANG][key]) ?? DICT.en[key] ?? DICT.pl[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s; }
 
 // ---------------- sterowanie ----------------
 export const ACTIONS = [
   ['fwd', 'KeyW'], ['back', 'KeyS'], ['left', 'KeyA'], ['right', 'KeyD'], ['sprint', 'ShiftLeft'], ['jump', 'Space'], ['crouch', 'KeyC'],
-  ['reload', 'KeyR'], ['inspect', 'KeyF'], ['prev', 'KeyQ'], ['mute', 'KeyM'],
+  ['reload', 'KeyR'], ['inspect', 'KeyF'], ['prev', 'KeyQ'], ['drop', 'KeyG'], ['use', 'KeyE'], ['mute', 'KeyM'],
 ];
 const keyLabel = c => ({ Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', Tab: 'Tab', CapsLock: 'Caps',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' }[c]
@@ -255,6 +248,24 @@ const money = v => (Math.round(v * 100) / 100).toLocaleString(LANG === 'en' ? 'e
 
 // ---------------- grafiki map do losowania ----------------
 const MAP_ART = {
+  OazaBL: n => `<svg viewBox="0 0 200 124" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ozb${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb35a"/><stop offset=".55" stop-color="#ffd9a0"/><stop offset="1" stop-color="#f6e2b8"/></linearGradient></defs>
+    <rect width="200" height="124" fill="url(#ozb${n})"/><circle cx="150" cy="38" r="16" fill="#fff4cf"/>
+    <path d="M0 92 Q40 78 90 88 T200 84 V124 H0Z" fill="#e7c48a"/><path d="M0 104 Q60 92 120 102 T200 98 V124 H0Z" fill="#d9ad6c"/>
+    <g fill="#f6f0e4" stroke="#c9b28a" stroke-width="1"><rect x="40" y="58" width="34" height="34"/><rect x="78" y="66" width="26" height="26"/><rect x="108" y="54" width="30" height="38"/></g>
+    <path d="M118 54 a10 9 0 0 1 20 0z" fill="#4f8fc9"/><g fill="#7a5a3c"><rect x="50" y="72" width="7" height="12"/><rect x="118" y="70" width="8" height="10"/></g>
+    <path d="M160 92 q2-26 -4-40" stroke="#7a4f2a" stroke-width="4" fill="none"/><g fill="#3e8a3a"><path d="M156 52 q-18-6-26 6 q14-4 26-6z"/><path d="M156 52 q16-10 28-2 q-14 0-28 2z"/><path d="M156 52 q-4-16 8-22 q-6 12-8 22z"/></g></svg>`,
+  MagazynBL: n => `<svg viewBox="0 0 200 124" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="mgb${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3a"/><stop offset="1" stop-color="#4a4f5a"/></linearGradient></defs>
+    <rect width="200" height="124" fill="url(#mgb${n})"/><g stroke="#5c6472" stroke-width="2">${Array.from({ length: 7 }, (_, i) => `<line x1="${i * 34}" y1="0" x2="${i * 34 + 17}" y2="22"/><line x1="${i * 34 + 34}" y1="0" x2="${i * 34 + 17}" y2="22"/>`).join('')}<line x1="0" y1="22" x2="200" y2="22"/></g>
+    <g fill="#bfe6ff" opacity=".7"><rect x="30" y="2" width="30" height="8"/><rect x="120" y="2" width="30" height="8"/></g>
+    <rect x="0" y="96" width="200" height="28" fill="#3a3f48"/>
+    <g><rect x="12" y="58" width="70" height="38" fill="#b0362c"/><rect x="88" y="66" width="56" height="30" fill="#2f5aa8"/><rect x="100" y="38" width="56" height="28" fill="#d9a521"/><rect x="150" y="62" width="44" height="34" fill="#3d7a46"/></g>
+    <g stroke="rgba(0,0,0,.28)" stroke-width="2">${[18, 28, 38, 48, 58, 68].map(x => `<line x1="${x}" y1="60" x2="${x}" y2="94"/>`).join('')}${[94, 104, 114, 124, 134].map(x => `<line x1="${x}" y1="68" x2="${x}" y2="94"/>`).join('')}</g></svg>`,
+  BazaBL: n => `<svg viewBox="0 0 200 124" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="bzb${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd6de"/><stop offset="1" stop-color="#9aa3ad"/></linearGradient></defs>
+    <rect width="200" height="124" fill="url(#bzb${n})"/><g fill="#e2b33a"><rect x="14" y="30" width="44" height="30"/><rect x="140" y="26" width="46" height="34"/></g><g fill="#b9bfc7"><path d="M10 30 L36 16 L62 30Z"/><path d="M136 26 L163 12 L190 26Z"/></g>
+    <rect x="0" y="62" width="200" height="62" fill="#3b3d42"/><g fill="#eef0f2" stroke="#c63a2e" stroke-width="1.5"><rect x="6" y="64" width="188" height="6"/></g>
+    <g><rect x="22" y="80" width="52" height="22" fill="#d2402f"/><rect x="26" y="74" width="44" height="8" fill="#3b6fc2"/><rect x="88" y="84" width="34" height="26" fill="#e2b33a"/><rect x="132" y="82" width="56" height="22" fill="#d2402f"/><rect x="140" y="104" width="30" height="10" fill="#d2402f"/></g>
+    <g stroke="rgba(0,0,0,.25)" stroke-width="2">${[30, 40, 50, 60].map(x => `<line x1="${x}" y1="82" x2="${x}" y2="100"/>`).join('')}${[142, 152, 162, 172].map(x => `<line x1="${x}" y1="84" x2="${x}" y2="102"/>`).join('')}</g>
+    <g fill="#e2b33a"><rect x="104" y="6" width="8" height="56"/></g></svg>`,
   Oaza: n => `<svg viewBox="0 0 200 124" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="oz${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a82d6"/><stop offset=".55" stop-color="#bcd9e8"/><stop offset="1" stop-color="#ecdfc2"/></linearGradient></defs>
     <rect width="200" height="124" fill="url(#oz${n})"/><g fill="#fff" opacity=".85"><path d="M24 34 a8 8 0 0 1 14-6 a10 10 0 0 1 18 2 a7 7 0 0 1 8 4z"/><path d="M134 24 a7 7 0 0 1 12-5 a9 9 0 0 1 16 2 a6 6 0 0 1 7 3z"/></g>
     <g fill="#aebfc6" opacity=".85"><rect x="118" y="38" width="7" height="34"/><rect x="127" y="46" width="9" height="26"/><rect x="138" y="30" width="6" height="42"/><rect x="146" y="50" width="10" height="22"/><rect x="158" y="42" width="7" height="30"/><rect x="104" y="52" width="9" height="20"/></g>
@@ -338,12 +349,15 @@ const MAP_ART = {
     <g stroke="#5c5a63" stroke-width="1.4" fill="none"><path d="M94 100 L78 124 M106 100 L114 124"/></g><g stroke="#8a5226" stroke-width="2"><path d="M90 105 h19 M86 111 h25 M81 118 h33"/></g><path d="M85 100 h26 l-4 -12 h-18z" fill="#565764"/><g fill="#ffcf5a"><circle cx="93" cy="87" r="2"/><circle cx="99" cy="86" r="2.4"/><circle cx="104" cy="87.4" r="1.8"/></g>
     <g fill="#4f8f45"><rect x="156" y="88" width="6" height="26" rx="3"/><path d="M156 104 h-6 v-9" stroke="#4f8f45" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M162 100 h6 v-8" stroke="#4f8f45" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M22 116 l5 -12 h18 l7 12z" fill="#b8683f"/></svg>`,
 };
-const DUEL_MAPS = ['Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion'];
+const DUEL_MAPS = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion'];
 // zrzuty map z lotu ptaka (wyrenderowane z gry); SVG pod spodem zostaje jako zapas, gdyby obrazek się nie wczytał
 // ujęcia z map (z poziomu gracza) do pokazu w oknie logowania
-const SHOTS = [['Oaza', new URL('./maps/shot-oaza-1.jpg', import.meta.url).href], ['Magazyn', new URL('./maps/shot-magazyn-1.jpg', import.meta.url).href], ['Baza', new URL('./maps/shot-baza-1.jpg', import.meta.url).href], ['Iglo', new URL('./maps/shot-iglo-1.jpg', import.meta.url).href], ['Kaskady', new URL('./maps/shot-kaskady-1.jpg', import.meta.url).href], ['Mars', new URL('./maps/shot-mars-1.jpg', import.meta.url).href], ['Port', new URL('./maps/shot-port-1.jpg', import.meta.url).href], ['Kanion', new URL('./maps/shot-kanion-1.jpg', import.meta.url).href],
+const SHOTS = [
+  ['OazaBL', new URL('./maps/shot-oazabl-1.jpg', import.meta.url).href], ['MagazynBL', new URL('./maps/shot-magazynbl-1.jpg', import.meta.url).href], ['BazaBL', new URL('./maps/shot-bazabl-1.jpg', import.meta.url).href],
+  ['OazaBL', new URL('./maps/shot-oazabl-2.jpg', import.meta.url).href], ['MagazynBL', new URL('./maps/shot-magazynbl-2.jpg', import.meta.url).href], ['BazaBL', new URL('./maps/shot-bazabl-2.jpg', import.meta.url).href],
+  ['Oaza', new URL('./maps/shot-oaza-1.jpg', import.meta.url).href], ['Magazyn', new URL('./maps/shot-magazyn-1.jpg', import.meta.url).href], ['Baza', new URL('./maps/shot-baza-1.jpg', import.meta.url).href], ['Iglo', new URL('./maps/shot-iglo-1.jpg', import.meta.url).href], ['Kaskady', new URL('./maps/shot-kaskady-1.jpg', import.meta.url).href], ['Mars', new URL('./maps/shot-mars-1.jpg', import.meta.url).href], ['Port', new URL('./maps/shot-port-1.jpg', import.meta.url).href], ['Kanion', new URL('./maps/shot-kanion-1.jpg', import.meta.url).href],
   ['Oaza', new URL('./maps/shot-oaza-2.jpg', import.meta.url).href], ['Magazyn', new URL('./maps/shot-magazyn-2.jpg', import.meta.url).href], ['Baza', new URL('./maps/shot-baza-2.jpg', import.meta.url).href], ['Iglo', new URL('./maps/shot-iglo-2.jpg', import.meta.url).href], ['Kaskady', new URL('./maps/shot-kaskady-2.jpg', import.meta.url).href], ['Mars', new URL('./maps/shot-mars-2.jpg', import.meta.url).href], ['Port', new URL('./maps/shot-port-2.jpg', import.meta.url).href], ['Kanion', new URL('./maps/shot-kanion-2.jpg', import.meta.url).href]];
-export const MAP_IMG = { Oaza: new URL('./maps/oaza.jpg', import.meta.url).href, Magazyn: new URL('./maps/magazyn.jpg', import.meta.url).href, Baza: new URL('./maps/baza.jpg', import.meta.url).href, Iglo: new URL('./maps/iglo.jpg', import.meta.url).href, Kaskady: new URL('./maps/kaskady.jpg', import.meta.url).href, Mars: new URL('./maps/mars.jpg', import.meta.url).href, Port: new URL('./maps/port.jpg', import.meta.url).href, Kanion: new URL('./maps/kanion.jpg', import.meta.url).href };
+export const MAP_IMG = { OazaBL: new URL('./maps/oazabl.jpg', import.meta.url).href, MagazynBL: new URL('./maps/magazynbl.jpg', import.meta.url).href, BazaBL: new URL('./maps/bazabl.jpg', import.meta.url).href, Oaza: new URL('./maps/oaza.jpg', import.meta.url).href, Magazyn: new URL('./maps/magazyn.jpg', import.meta.url).href, Baza: new URL('./maps/baza.jpg', import.meta.url).href, Iglo: new URL('./maps/iglo.jpg', import.meta.url).href, Kaskady: new URL('./maps/kaskady.jpg', import.meta.url).href, Mars: new URL('./maps/mars.jpg', import.meta.url).href, Port: new URL('./maps/port.jpg', import.meta.url).href, Kanion: new URL('./maps/kanion.jpg', import.meta.url).href };
 Object.values(MAP_IMG).forEach(src => { const im = new Image(); im.src = src; });
 export const HOUSE_FEE = 0.10;                          // prowizja od puli (2 × stawka)
 const r2 = v => Math.round(v * 100) / 100;
@@ -359,7 +373,7 @@ export function initLobbyUI(ctx) {
   const defBinds = Object.fromEntries(ACTIONS);
   let S = { lang: 'en', volume: 80, vMenu: 70, vGame: 100, vMusic: 60, fov: 78, sens: 1, sensAds: 1, binds: { ...defBinds } };
   try { const v = JSON.parse(ls.get('fasolka-settings') || 'null'); if (v) S = { ...S, ...v, binds: { ...defBinds, ...(v.binds || {}) } }; } catch {}
-  if (!S.langPicked || !DICT[S.lang]) S.lang = 'en';
+  if (!S.langPicked || !LANGS.some(l => l.id === S.lang)) S.lang = 'en';
   S.fov = 78;   // pole widzenia stałe – takie samo dla wszystkich graczy (bez ustawienia)   // domyślnie angielski, dopóki gracz sam nie wybierze języka
   LANG = S.lang;
   let pushT = 0;
@@ -371,43 +385,8 @@ export function initLobbyUI(ctx) {
   // zmiany z menu pauzy w grze trafiają do tego samego stanu (lobby nie nadpisze ich starą wartością)
   addEventListener('fasolka:settings-set', e => { S = { ...S, ...(e.detail || {}) }; pushSettings(); try { renderSettings(); } catch {} });
 
-  // ---- muzyka w lobby: hymn GTASSAULT w pętli ----
-  // Gra, gdy body ma klasę 'in-lobby' (lobby, szukanie przeciwnika, losowanie mapy); w meczu i w schowanej karcie płynnie cichnie.
-  // Przeglądarki nie pozwalają grać przed pierwszym kliknięciem / klawiszem, więc start po pierwszym geście gracza.
-  // Głośność = ogólna × „Muzyka” z ustawień. Plik pobiera się dopiero przy starcie (preload none) i dalej strumieniowo.
-  const MUSIC = (() => {
-    const SRC = new URL('./muzyka/gtassault-anthem.mp3', import.meta.url).href;
-    let el = null, unlocked = false, timer = 0;
-    const target = () => (unlocked && document.body.classList.contains('in-lobby') && !document.hidden ? (S.volume / 100) * ((S.vMusic ?? 60) / 100) * 0.6 : 0);
-    function ensure() { if (!el && SRC) { el = new Audio(SRC); el.loop = true; el.preload = 'none'; el.volume = 0; } return el; }
-    function apply() {
-      const t = target(); if (!t && (!el || el.paused)) return;
-      const a = ensure(); if (!a) return;
-      if (t > 0 && a.paused) a.play().catch(() => {});
-      clearInterval(timer);
-      timer = setInterval(() => {                               // płynne wejście / wyciszenie (ok. 1,2 s)
-        const goal = target(), v = a.volume, step = 0.04;
-        a.volume = Math.abs(goal - v) <= step ? goal : v + Math.sign(goal - v) * step;
-        if (a.volume === goal) { clearInterval(timer); if (!goal) a.pause(); }
-      }, 50);
-    }
-    const GESTURES = ['pointerdown', 'keydown', 'touchstart', 'click'];
-    const unlock = () => { if (unlocked) return; unlocked = true; GESTURES.forEach((g) => removeEventListener(g, unlock, true)); apply(); };
-    GESTURES.forEach((g) => addEventListener(g, unlock, true));
-    // próba startu od razu po wejściu na stronę: przeglądarka pozwala, gdy gracz już wcześniej słuchał dźwięku na stronie
-    // (Chrome: „zaangażowanie w multimedia”, Firefox/Safari: zgoda na dźwięk dla strony); inaczej start przy pierwszym geście
-    function tryAuto() {
-      if (unlocked || !document.body.classList.contains('in-lobby') || document.hidden) return;
-      const a = ensure(); if (!a) return;
-      a.volume = 0;
-      a.play().then(() => { unlock(); }).catch(() => {});
-    }
-    setTimeout(tryAuto, 0);
-    document.addEventListener('visibilitychange', tryAuto);
-    new MutationObserver(() => { tryAuto(); apply(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    document.addEventListener('visibilitychange', apply);
-    return { apply };
-  })();
+  // BEANLADEN: bez muzyki w lobby
+  const MUSIC = { apply() {} };
 
   // ---- dźwięki menu (WebAudio, bez plików) ----
   let AC = null, uiGain = null, gestured = false;
@@ -428,10 +407,10 @@ export function initLobbyUI(ctx) {
     o.connect(v).connect(out || uiGain); o.start(t0); o.stop(t0 + d + .03);
   }
   let gSfx = null, gGain = null;
-  function gamePreview(vol) {                          // podgląd „dźwięków w grze”: strzał z AKM (nagranie z biblioteki) i trafienie w głowę
+  function gamePreview(vol) {                          // podgląd „dźwięków w grze”: strzał z AK i trafienie w głowę
     const ac = audio(); if (!ac || vol <= 0) return;
     if (!gSfx) { gGain = ac.createGain(); gGain.connect(ac.destination); try { gSfx = createSfx(ac, gGain); } catch { return; } }
-    gGain.gain.value = vol; if (!weaponSfx(ac, gGain, 'akm', 'shot')) gSfx.shot('ak'); setTimeout(() => gSfx && gSfx.hit(false, true), 170);
+    gGain.gain.value = vol; gSfx.shot('ak'); setTimeout(() => gSfx && gSfx.hit(false, true), 170);
   }
   const SFX = {
     hover: () => tone({ f: 1500, d: .025, g: .035, type: 'triangle' }),
@@ -485,8 +464,7 @@ export function initLobbyUI(ctx) {
   menu.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; openMenu(false);
     ({ settings: () => openModal('lb-set'), wallet: () => openWallet(), tutorial: () => TUT.show(), auth: () => openModal('lb-auth'), logout: () => logout() })[b.dataset.act](); });
 
-  // ---- Arsenał: bronie za trzymanie tokenu (arsenal.js; kafelek w lewym dolnym rogu) ----
-  addEventListener('fasolka:unlock', () => { if (W) W.refresh().catch(() => {}); });   // broń za grę (P90): konto z serwera od razu (Ekwipunek, Strzelnica)
+  // ---- Arsenał: bronie za trzymanie tokenu (arsenal.js; ekran bez kafelka w lobby – otwiera go tylko ARSX.open()) ----
   addEventListener('fasolka:skin-locked', e => { const d = e.detail || {}; toast(t('skin.locked', { s: d.name || '', n: d.need || '' }), 'err'); });   // skin z kreatora poniżej progu Arsenału
   const ARSX = createArsenal({ root: ui, getLang: () => LANG, toast, sfx: SFX, wallet: () => W, acct: () => acct, art: ctx.weaponArt || null, openAuth: () => openModal('lb-auth'), openWallet: () => openWallet() });
 
@@ -510,7 +488,7 @@ export function initLobbyUI(ctx) {
   const langBox = $('lb-langs'), fovR = $('lb-fov'), bindBox = $('lb-binds');
   LANGS.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-seg'; b.dataset.lang = l.id; b.innerHTML = `<i class="lb-flag">${FLAGS[l.id]}</i><span></span><b>${l.id.toUpperCase()}</b>`;
     b.querySelector('span').textContent = l.name; b.addEventListener('click', () => setLang(l.id)); langBox.appendChild(b); });
-  function setLang(id) { S.lang = id; S.langPicked = true; LANG = id; pushSettings(); applyI18n(); renderOnlineText(); }
+  function setLang(id) { S.lang = id; S.langPicked = true; LANG = id; pushSettings(); applyI18n(); }
   // ---- flaga języka w pasku ----
   const langBtn = $('lb-langbtn'), langMenu = $('lb-langmenu');
   const openLang = v => { langMenu.hidden = !v; langBtn.setAttribute('aria-expanded', String(v)); };
@@ -523,7 +501,7 @@ export function initLobbyUI(ctx) {
   document.addEventListener('pointerdown', e => { if (!langMenu.hidden && !e.target.closest('.lb-lang')) openLang(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !langMenu.hidden) { openLang(false); e.stopPropagation(); } }, true);
   const fillRange = r => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
-  const preview = k => k === 'vMusic' ? MUSIC.apply() : k === 'vGame' ? gamePreview((S.volume / 100) * (S.vGame / 100)) : k === 'vMenu' ? SFX.reveal() : (tone({ f: 660, d: .12, g: .5, type: 'triangle', out: masterOut() }));
+  const preview = k => k === 'vGame' ? gamePreview((S.volume / 100) * (S.vGame / 100)) : k === 'vMenu' ? SFX.reveal() : (tone({ f: 660, d: .12, g: .5, type: 'triangle', out: masterOut() }));
   const masterOut = () => { const ac = audio(); if (!ac) return null; const g = ac.createGain(); g.gain.value = S.volume / 100 * .3; g.connect(ac.destination); return g; };
   ui.querySelectorAll('.lb-vrow').forEach(row => { const k = row.dataset.k, r = row.querySelector('input'), last = { v: S[k] || 80 };
     r.addEventListener('input', () => { S[k] = +r.value; if (S[k]) last.v = S[k]; renderVol(); pushSettings(); });
@@ -550,7 +528,7 @@ export function initLobbyUI(ctx) {
     renderSettings(); };
 
   // ---- ilustracja klawiatury 60% z podświetleniem klawiszy w użyciu ----
-  const CAT = { fwd: 'move', back: 'move', left: 'move', right: 'move', sprint: 'move', jump: 'move', crouch: 'move', reload: 'fight', inspect: 'fight', prev: 'fight', view: 'sys', mute: 'sys' };
+  const CAT = { fwd: 'move', back: 'move', left: 'move', right: 'move', sprint: 'move', jump: 'move', crouch: 'move', reload: 'fight', inspect: 'fight', prev: 'fight', drop: 'fight', use: 'fight', view: 'sys', mute: 'sys' };
   const FIXED = { Digit1: ['kb.weapons', 'fight'], Digit2: ['kb.weapons', 'fight'], Digit3: ['kb.weapons', 'fight'], Digit4: ['kb.weapons', 'fight'], Escape: ['kb.pause', 'sys'] };
   const ALT = { ControlLeft: 'crouch', ShiftRight: 'sprint' };      // zapasowe klawisze wbudowane w grę
   const RESERVED = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Escape']);
@@ -623,36 +601,6 @@ export function initLobbyUI(ctx) {
     try { const r = await fetch(API.replace(/\/+$/, '') + '/api/xshare', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
       if (j.profile && /^https:\/\/(www\.)?(x|twitter)\.com\//.test(j.profile)) { a.href = j.profile; a.hidden = false; } } catch {} })();
   const W = API ? createWallet({ api: API, root: ui, getLang: () => LANG, toast, onChange: a => { acct = a; acctId = a ? a.username.toLowerCase() : null; renderAll(); } }) : null;
-  // ---- napis „150 PLAYERS ONLINE” na górze lobby: liczba i tekst z panelu admina (GET /api/online), odświeżane co minutę ----
-  // Serwer podaje liczbę teraz i za minutę (rośnie wykładniczo) – między odświeżeniami lobby płynnie dolicza co sekundę.
-  let onA = 0, onB = 0, onT = 0, onEl = null, onShown = -1, onText = '';
-  // domyślny tekst z panelu tłumaczymy na język gracza; własny tekst admina zostaje taki, jak go wpisał
-  const ONLINE_DEF = '{n} players online';
-  const ONLINE_TX = { pl: '{n} graczy online', en: ONLINE_DEF, ru: '{n} игроков онлайн', es: '{n} jugadores en línea' };
-  function renderOnlineText() {
-    const t = $('lb-online-t'); if (!t || !onText) return;
-    const txt = onText.trim().toLowerCase() === ONLINE_DEF ? (ONLINE_TX[LANG] || ONLINE_DEF) : onText;
-    const [a, ...rest] = txt.split('{n}');
-    if (!onEl || !t.contains(onEl)) { onEl = document.createElement('b'); onShown = -1; tickOnline(); }
-    t.replaceChildren(document.createTextNode(a), onEl, document.createTextNode(rest.join('{n}')));
-  }
-  async function loadOnline() {
-    const box = $('lb-online'); if (!box || !API) return;
-    try {
-      const r = await fetch(API.replace(/\/+$/, '') + '/api/online', { cache: 'no-store' }); if (!r.ok) return;
-      const j = await r.json(), t = $('lb-online-t');
-      if (!j.enabled) { box.hidden = true; onEl = null; return; }
-      onText = String(j.text || ONLINE_DEF); renderOnlineText();
-      onA =Math.max(+j.count || 0, onShown > 0 ? Math.min(onShown, +j.next || 0) : 0); onB = Math.max(onA, +j.next || +j.count || 0); onT = performance.now();
-      tickOnline(); box.hidden = false;
-    } catch {}
-  }
-  function tickOnline() {
-    if (!onEl) return;
-    const k = Math.min(1, (performance.now() - onT) / 60000), v = Math.floor(onA + (onB - onA) * k);
-    if (v !== onShown) { onShown = v; onEl.textContent = v.toLocaleString('en-US'); }
-  }
-  loadOnline(); setInterval(() => { if (!ui.hidden) loadOnline(); }, 60000); setInterval(tickOnline, 1000);
   let activeMatch = null;
   // bez serwera: ten sam nowy portfel, ale na koncie lokalnym (tryb testowy)
   const WL = W ? null : createWallet({ api: '', root: ui, getLang: () => LANG, toast, onChange: () => {}, local: { acct: () => acct, addTx: (a, type, note) => addTx(a, type, note) } });
@@ -742,6 +690,14 @@ export function initLobbyUI(ctx) {
         } }).requestAccessToken();
     } catch { btn.disabled = false; toast(t('auth.googleErr'), 'err'); }
   });
+  // konto testowe: przycisk widać tylko, gdy serwer na to pozwala (TEST_LOGIN=1, gra otwarta z localhost)
+  if (API) fetch(API + '/api/config').then(r => r.json()).then(j => { $('lb-test').hidden = !j.testLogin; }).catch(() => {});
+  $('lb-test').addEventListener('click', async () => {
+    const btn = $('lb-test'); if (!W) return; btn.disabled = true;
+    try { const j = await W.testLogin(); closeAll(); toast(t(j.created ? 'auth.created' : 'auth.welcome', { u: j.account.username }), 'ok'); }
+    catch (er) { toast(er.message, 'err'); }
+    btn.disabled = false;
+  });
   function renderAuth() {
     renderAuthHead();
     const inBox = $('lb-auth-in'), outBox = $('lb-auth-out');
@@ -829,7 +785,14 @@ export function initLobbyUI(ctx) {
     if (!API || (!force && Date.now() - dmFetchT < 8000)) return; dmFetchT = Date.now();
     try { const r = await fetch(API.replace(/\/+$/, '') + '/api/dm/info', { cache: 'no-store' }); if (r.ok) { dmInfo = await r.json(); if (ctx.getMode() === 'dm') renderStake(); } } catch {}
   }
-  setInterval(() => { if (ctx.getMode() === 'dm' && !ui.hidden) loadDmInfo(); }, 10000);
+  setInterval(() => { if (ui.hidden) return; if (ctx.getMode() === 'dm') loadDmInfo(); else if (ctx.getMode() === 'test') loadTestInfo(); }, 10000);
+  // ---- Test: otwarty serwer – ilu graczy jest teraz w środku; bez serwera gry kafelka nie ma (Test rusza wtedy solo) ----
+  let testInfo = null, testT = 0;
+  async function loadTestInfo() {
+    if (Date.now() - testT < 4000) return; testT = Date.now();
+    let i = null; try { const r = await fetch((API || location.origin).replace(/\/+$/, '') + '/api/test/info', { cache: 'no-store' }); if (r.ok) i = await r.json(); } catch {}
+    testInfo = i && Number.isFinite(i.players) ? i : null; if (ctx.getMode() === 'test') renderStake();
+  }
   const dmTierSel = () => dmInfo && (dmInfo.tiers.find(x => x.id === dmTier) || dmInfo.tiers[0]);
   function renderTiers() {
     if (!dmInfo) { tierBox.innerHTML = '<button type="button" disabled><b>…</b><small>DEATHMATCH</small></button>'; loadDmInfo(); return; }
@@ -840,12 +803,20 @@ export function initLobbyUI(ctx) {
     $('lb-stake-feerow').hidden = true; $('lb-stake-winrow').hidden = true; $('lb-stake-slip').hidden = true;   // tryb darmowy: bez wpisowego i nagród
   }
   function renderStake(keepInput) {
-    const dm = ctx.getMode() === 'dm';
-    tierBox.hidden = !dm;
+    const dm = ctx.getMode() === 'dm', test = ctx.getMode() === 'test';
+    if (test) loadTestInfo();
+    tierBox.hidden = !dm && !(test && testInfo);
     $('lb-stake-feerow').querySelector('span').textContent = t('stake.fee'); $('lb-stake-winrow').querySelector('span').textContent = t('stake.win');
-    $('lb-stake-wrap').querySelector('.lb-lbl span').textContent = dm ? t('dm.tier') : t('stake.label');
+    $('lb-stake-wrap').querySelector('.lb-lbl span').textContent = dm || test && testInfo ? t('dm.tier') : t('stake.label');
     if (dm) { $('lb-stake-wrap').classList.remove('off'); stakeBox.hidden = true; $('lb-stake-custom').hidden = true; $('lb-stake-free').hidden = true; $('lb-stake-sol').innerHTML = '';
       renderTiers(); $('lb-play-sub').hidden = true; $('lb-play').querySelector('.lb-pl').textContent = acct ? t('play') : t('play.login'); return; }
+    if (test && testInfo) {
+      $('lb-stake-wrap').classList.remove('off'); stakeBox.hidden = true; $('lb-stake-custom').hidden = true; $('lb-stake-free').hidden = true; $('lb-stake-sol').innerHTML = ''; $('lb-stake-x').textContent = '';
+      tierBox.style.gridTemplateColumns = '1fr';
+      tierBox.innerHTML = `<button type="button" class="on"${testInfo.full ? ' disabled' : ''}><b>${testInfo.full ? t('dm.full') : t('dm.free')}</b><small>${t('dm.wait', { n: testInfo.players, max: testInfo.max })}</small></button>`;
+      for (const id of ['lb-stake-feerow', 'lb-stake-winrow', 'lb-stake-slip']) $(id).hidden = true;
+      $('lb-play-sub').hidden = true; $('lb-play').querySelector('.lb-pl').textContent = t('play'); return;
+    }
     const duel = ctx.getMode() === '1v1';
     $('lb-stake-wrap').classList.toggle('off', !duel);
     // strzelnica: stawki widoczne, ale szare i nieaktywne; prowizja i wygrana $0,00
@@ -862,7 +833,7 @@ export function initLobbyUI(ctx) {
     $('lb-stake-sol').innerHTML = duel && ok && px && stakeSel === 'custom' ? '≈ <b>' + sol(s) + ' SOL</b>' : '';   // własna kwota: SOL obok etykiety (gotowe kwoty mają SOL na kafelku)
     $('lb-stake-x').textContent = duel && ok ? '×' + (payout(s) / s).toFixed(2) : '';
     $('lb-play-sub').textContent = ''; $('lb-play-sub').hidden = true;   // sam duży napis – stawka jest opisana wyżej
-    $('lb-play').querySelector('.lb-pl').textContent = acct ? t('play') : t('play.login');   // bez konta: LOG IN
+    $('lb-play').querySelector('.lb-pl').textContent = acct || ctx.getMode() === 'test' ? t('play') : t('play.login');   // bez konta: LOG IN (tryb Test działa bez konta)
   }
 
   // ---- losowanie mapy ----
@@ -935,7 +906,7 @@ export function initLobbyUI(ctx) {
     activeStake = lastStake; addTx(-lastStake, 'stake');
   });
 
-  function renderAll() { setWeaponAccess(weaponAccessFor(acct)); renderTop(); renderStake(); renderAuth(); renderWallet(); if (P) P.render(); ARSX.render(); }   // dostęp do broni (złoty AKM) zależy od konta
+  function renderAll() { setWeaponAccess(weaponAccessFor(acct)); renderTop(); renderStake(); renderAuth(); renderWallet(); if (P) P.render(); ARSX.render(); }
   // ---- zakładka Business (ustawienia): e-mail do zapytań biznesowych, regulamin, polityka prywatności ----
   var bizDoc = null, bizEmail = OPERATOR.businessEmail, BIZ_IC = {
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',

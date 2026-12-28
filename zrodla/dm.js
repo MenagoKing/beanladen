@@ -1,19 +1,19 @@
 // Deathmatch – tryb po stronie przeglądarki: stałe, darmowe lobby do 20 graczy (wchodzisz od razu do trwającej gry),
-// płynne pokazywanie przeciwników (bufor paczek z serwera i interpolacja ~100 ms wstecz), WANTED, broń za zabójstwa,
+// płynne pokazywanie przeciwników (bufor stanów ze znacznikami czasu serwera, interpolacja – interp.js), WANTED, broń za zabójstwa,
 // ekran WASTED (Spacja – odrodzenie, Esc – wyjście do lobby).
 // Wszystko, co ważne (trafienia, obrażenia, śmierć, kolejna broń), liczy serwer (serwer/dm.mjs) – tu tylko obraz i sterowanie.
 import * as THREE from 'three';
+import { createBronNaZiemi } from './bron-na-ziemi.js';
 import { createDmUi, tx, SKULL_PATH } from './dm-ui.js';
 import { srvText } from './wallet.js';
 import { getLang } from './lobby-ui.js';
-import { makeGear, EMOTES } from './dm-scenes.js';
+import { EMOTES } from './dm-scenes.js';
 import { applyWeaponSkin, skinFor, mySkins } from './weapon-skins.js';
+import { createView, DM_ROW, SEND_EVERY } from './interp.js';
 const EMOTE_IDS = ['', 'wave', 'dance', 'cheer'];
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const now = () => performance.now() / 1000;
-const angLerp = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-const INTERP = 0.1;                                   // opóźnienie obrazu przeciwników (s) – zapas na nierówne paczki z sieci
 
 // tekstura czaszki WANTED (czerwona, z czarnym obrysem) – nad postacią
 function skullTexture() {
@@ -27,8 +27,6 @@ function skullTexture() {
 export function createDM(ctx) {
   const { scene, player, net } = ctx;
   const ui = createDmUi({ sfx: (n) => ctx.sfx(n), gunName: (id) => gunName(id) });
-  const attachGear = makeGear(ctx); ctx.gear = attachGear;
-  attachGear(ctx.me);
   const skullMat = new THREE.SpriteMaterial({ map: skullTexture(), depthWrite: false, transparent: true, fog: false });
   const mySkull = new THREE.Sprite(skullMat); mySkull.scale.setScalar(0.42); mySkull.position.y = 2.05; mySkull.visible = false; ctx.me.add(mySkull);
 
@@ -36,8 +34,10 @@ export function createDM(ctx) {
     active: false, phase: 'idle', tier: null, info: null, cfg: null, pid: 0, map: '', mapLabel: '', players: new Map(), names: new Map(),
     board: [], wanted: 0, wantedPos: null, off: null, deadT: 0, deathMsg: null, minDeath: 2.4, deadReady: false,
     me: { life: 0, money: 0, owned: [ctx.PISTOL_ID], armor: 0, armorMax: 100, helmet: false, hp: 100, kills: 0, deaths: 0, damage: 0, protUntil: 0, rank: 0 },
-    q: 0, sendT: 0, statsBackup: null, boardOpen: false, deploying: false, lastAmmoKey: '', tabHeld: false,
+    q: 0, sendT: 0, fixN: 0, statsBackup: null, boardOpen: false, deploying: false, lastAmmoKey: '', tabHeld: false,
+    test: false, npc: new Set(),                             // otwarty serwer Test (bez drabinki broni i WANTED) i postacie sterowane przez serwer
   };
+  let view = createView(DM_ROW);                         // obraz przeciwników: zegar serwera, bufor na jitter, interpolacja
   const gunName = (id) => (S.cfg && S.cfg.weapons[id] && S.cfg.weapons[id].name) || (ctx.WEAPON_STATS[id] && ctx.WEAPON_STATS[id].name) || id;
   const nameOf = (id) => id === S.pid ? tx('you') : (S.names.get(id) || '?');
 
@@ -53,16 +53,55 @@ export function createDM(ctx) {
   }
   function restoreStats() { if (!S.statsBackup) return; for (const id in S.statsBackup) { const s = ctx.WEAPON_STATS[id]; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, S.statsBackup[id]); } S.statsBackup = null; }
 
+  // ---------------- broń na ziemi (serwer Test, zasady CS:GO: serwer/bron.mjs) ----------------
+  const _oko = V3(), _kier = V3();
+  const ziemia = createBronNaZiemi({ THREE: ctx.THREE, scene, kamera: ctx.camera, vmKam: ctx.vmCam, createWeapon: ctx.createWeapon, skala: ctx.skalaBroni,
+    dzwiek: (p, sila, id) => ctx.upadekBroni(sila, p.distanceTo(player.pos), !ctx.WEAPON_STATS[id].auto),
+    woda: 0.32, plusk: (p, id) => ctx.plusk(p.distanceTo(player.pos), !ctx.WEAPON_STATS[id].auto) });   // 0.32 = lustro wody na Bagnie (WL w klimaty.js); Test z serwera gra tylko tam
+  const nrBroni = (id) => ctx.WEAPON_IDS.indexOf(id), wZasiegu = (id) => S.me.owned.find((q) => ctx.WEAPON_STATS[q].auto === ctx.WEAPON_STATS[id].auto);   // broń zajmująca to samo miejsce
+  // G: krótki zamach rękami, a gdy serwer potwierdzi rzut (albo po chwili bez odpowiedzi), broń wylatuje z dłoni i wychodzi druga (karabin → pistolet)
+  let zamach = null;
+  function wyrzuc() {
+    const i = ctx.trzymana(), id = ctx.WEAPON_IDS[i]; if (zamach || i < 0 || !S.me.owned.includes(id)) return;
+    S.me.owned = S.me.owned.filter((q) => q !== id); net.send({ t: 'bg', w: i }); ctx.sfx('rzut');
+    zamach = { id, t: now(), nast: S.me.owned.length ? nrBroni(S.me.owned[0]) : -1 }; ctx.zamach(true);
+  }
+  const ZAMACH = 0.09;                                       // s: tyle co najmniej trwa zamach (przy wolnym łączu dłużej, do odpowiedzi serwera)
+  function wypusc() { const m = zamach.bd, id = ctx.WEAPON_IDS[m.w]; ziemia.poloz(id, m, now(), zReki(m, id)); poZamachu(); }
+  function poZamachu() { if (!zamach) return; const z = zamach; zamach = null; ctx.zamach(false); if (!player.dead) ctx.poRzucie(z.nast); }
+  // skąd wylatuje broń: z dłoni tego, kto ją trzymał (przy kamerze, zza pleców albo u innego gracza)
+  function zReki(m, id) {
+    if (m.by === S.pid) return !player.dead && ctx.WEAPON_IDS[ctx.trzymana()] === id || (zamach && zamach.id === id) ? { grupa: ctx.bronWReku(), fps: player.view === 'fps' } : null;
+    const p = S.players.get(m.by); return p && p.gun && p.gunId === id && p.gun.group.visible && p.root.visible ? { grupa: p.gun.group, fps: false } : null;
+  }
+  function patrzNaBron() {
+    const z = S.phase === 'live' && !player.dead && ziemia.ile ? (ctx.oko(_oko, _kier), ziemia.pod(_oko, _kier)) : null; S.pod = z;
+    ui.setUse(z ? tx(wZasiegu(z.id) ? 'swap' : 'pick', { n: gunName(z.id) }) : '');
+  }
+  net.on('bd', (m) => {
+    if (!S.active || !S.test) return; const id = ctx.WEAPON_IDS[m.w];
+    if (m.by === S.pid && zamach && zamach.id === id && !zamach.bd) { zamach.bd = m; if (now() - zamach.t >= ZAMACH) wypusc(); return; }   // najpierw zamach, potem broń wychodzi z dłoni
+    ziemia.poloz(id, m, now(), m.k.length > 1 ? zReki(m, id) : null);
+  });
+  net.on('bx', (m) => ziemia.usun(m.n));
+  net.on('bi', (m) => { S.me.owned = m.owned; });
+  net.on('bp', (m) => {
+    ziemia.usun(m.n); const id = ctx.WEAPON_IDS[m.w];
+    if (m.id !== S.pid) { const p = S.players.get(m.id); if (p) { p.wsk = { ...(p.wsk || {}), [id]: m.sk }; if (p.guns[id]) applyWeaponSkin(p.guns[id], m.sk); } return; }
+    if (player.dead) return;
+    const a = ctx.WEAPON_STATS[id].auto; S.me.owned = [...S.me.owned.filter((q) => ctx.WEAPON_STATS[q].auto !== a), id];
+    ctx.podniesiona(m.w, m.m, m.r, m.sk); if (m.s || ctx.puste()) ctx.wezDoReki(m.w); else ctx.sfx('podnies');
+    S.hudK = '';
+  });
+
   // ---------------- przeciwnicy: fasolki z buforem stanów ----------------
   function makeRemote(info) {
-    const sk = ctx.findSkin(info.skin) || { id: 'klasyk', c: 0xf0b440 };
-    const root = ctx.makeBean(sk.c != null ? sk.c : 0xf0b440); scene.add(root); root.visible = false;
-    ctx.skin(root, sk);
-    const holder = new THREE.Group(); holder.position.copy(ctx.HOLDER_PIVOT); root.userData.torso.add(holder);
-    attachGear(root);
+    const root = ctx.makeBean({ skin: info.skin }); scene.add(root); root.visible = false;
+    const holder = root.userData.holder;
     const skull = new THREE.Sprite(skullMat); skull.scale.setScalar(0.42); skull.position.y = 2.05; skull.visible = false; root.add(skull);
-    const p = { id: info.id, nick: info.nick, wsk: info.wsk || null, root, holder, skull, guns: {}, gun: null, gunId: '', buf: [], life: -1, lastSeen: -9, alive: true, dying: 0, fall: 0, phase: 0, left: false, flags: 0, flash: 0, meshes: [] };
-    root.traverse((o) => { if (o.isMesh && !o.userData.gear) { o.userData.dmId = info.id; p.meshes.push(o); } });
+    const p = { id: info.id, npc: info.npc || '', nick: info.nick, wsk: info.wsk || null, wsk0: info.wsk || null, root, holder, skull, guns: {}, gun: null, gunId: '', buf: [], life: -1, lastSeen: -9, alive: true, dying: 0, fall: 0, phase: 0, left: false, flags: 0, flash: 0, meshes: [] };
+    for (const h of root.userData.hits) { h.userData.dmId = info.id; p.meshes.push(h); }
+    view.bind(info.id, p.buf);
     setGun(p, ctx.PISTOL_ID);
     return p;
   }
@@ -72,69 +111,47 @@ export function createDM(ctx) {
     let g = p.guns[id]; if (!g) { g = p.guns[id] = ctx.createWeapon(id, { fx: false }); ctx.placeTP(g); applyWeaponSkin(g, skinFor(p.wsk, id)); }   // skin broni przeciwnika (sprawdzony przez serwer)
     p.holder.add(g.group); p.gun = g; p.gunId = id;
   }
-  function clearRemotes() { for (const p of S.players.values()) { scene.remove(p.root); } S.players.clear(); }
-  function dropRemote(id) { const p = S.players.get(id); if (p) { scene.remove(p.root); S.players.delete(id); } }
-  const _a = V3(), _b = V3(), _gr = V3(), _gl = V3();
+  function clearRemotes() { ctx.cfx.sprzataj(); for (const p of S.players.values()) { ctx.cfx.clear(p.root); scene.remove(p.root); view.drop(p.id); } S.players.clear(); }   // clear: broń wypadła z rąk (leży w scenie) – wraca do postaci
+  function dropRemote(id) { const p = S.players.get(id); if (p) { ctx.cfx.clear(p.root); scene.remove(p.root); S.players.delete(id); view.drop(id); } }
+  const _a = V3(), _b = V3(), _gr = V3(), _gl = V3(), _hd = V3();
   function poseRemote(p, s, dt) {
     const r = p.root, ud = r.userData;
     const [, , x, y, z, yaw, pitch, cr, run, air, sl, legYaw, w, fl] = s;
     r.position.set(x, y, z); r.rotation.y = yaw; r.rotation.z = 0;
-    const id = ctx.WEAPON_IDS[w] || ctx.PISTOL_ID; setGun(p, id);
-    p.phase += dt * 9.7 * run; ud.pelvis.rotation.y = -(legYaw || 0);
-    ctx.poseLegs(ud, p.phase, run * (1 - sl), air, cr * (1 - sl));
-    ud.upper.position.y = -ctx.CROUCH_DROP * cr + Math.abs(Math.sin(p.phase)) * 0.06 * run * (1 - air);
-    ctx.leanTorso(ud, -0.08 - 0.2 * run - 0.18 * cr, Math.sin(p.phase) * 0.08 * run, Math.sin(p.phase) * 0.05 * run);
-    p.holder.rotation.x = Math.max(-0.5, Math.min(0.5, pitch)); p.holder.rotation.y = 0;
-    // przeładowanie (flaga 16): broń opada i przechyla się
-    const rl = fl & 16 ? 1 : 0; p.rl = THREE.MathUtils.damp(p.rl || 0, rl, 10, dt);
-    ctx.placeTP(p.gun, -0.08 * p.rl, 0, -0.35 * p.rl, 0.3 * p.rl);
-    // odrzut po strzale
-    if (p.kick > 0) { p.kick = Math.max(0, p.kick - dt * 8); p.gun.group.position.z += p.kick * 0.06; p.gun.group.rotation.x += p.kick * 0.12; }
-    ctx.keepRifleOut(ud, p.gun.group); r.updateWorldMatrix(true, true);
-    _gr.copy(p.gun.gripR); p.gun.group.localToWorld(_gr); ud.torso.worldToLocal(_gr);
-    _gl.copy(p.gun.gripLTP); p.gun.group.localToWorld(_gl); ud.torso.worldToLocal(_gl);
-    ctx.poseArmsTo(ud, _gr, _gl);
-    ud.gear.set(fl & 2, fl & 4);
+    if (p.npc === 'stoi') { ud.luz = true; ud.czas = now(); p.gun.group.visible = false; p.flags = fl; return; }   // stojąca postać na Test: swobodne stanie jak w lobby, bez broni
+    const id = ctx.WEAPON_IDS[w] || (S.test ? p.gunId : ctx.PISTOL_ID); setGun(p, id);
+    // przeładowanie (flaga 16): broń opada i przechyla się; po strzale krótki odrzut
+    const rl = fl & 16 ? 1 : 0; p.rl = THREE.MathUtils.damp(p.rl || 0, rl, 10, dt); p.kick = Math.max(0, (p.kick || 0) - dt * 8);
+    const em = (fl >> 5) & 3;
+    // oglądanie broni (F) u innego gracza: numer 1–3 w flagach; nowy numer = nowe F, zero = koniec
+    const io = (fl >> 7) & 3; if (io !== (p.insN || 0)) { p.insN = io; if (io) ctx.inspObcyStart(p.insp || (p.insp = ctx.inspObcyNowy()), id); else if (p.insp) p.insp.cancel = true; }
+    const dod = !em && p.insp && p.insp.on ? ctx.inspObcy(p.insp, p.gun, dt) : null;
+    if (!em) ud.ruch({ gun: p.gun, celuje: !!(fl & 1) || p.kick > 0 || !!rl || !!dod, pitch, crouch: cr, air, y: -0.08 * p.rl, z: p.kick * 0.06, rx: -0.35 * p.rl + p.kick * 0.12, rz: 0.3 * p.rl, dod }, dt);
     p.flags = fl;
     // emotka (klawisz G u innego gracza): broń chowa się, postać macha / tańczy / się cieszy
-    const em = (fl >> 5) & 3; p.gun.group.visible = !em;
-    if (em) { if (!p.emT) p.emT = now(); ud.baseY = y; EMOTES[EMOTE_IDS[em]](ctx, r, now() - p.emT); } else p.emT = 0;
-  }
-  function sample(p, rt) {
-    const b = p.buf; if (!b.length) return null;
-    if (rt <= b[0].T) return b[0].v;
-    for (let i = b.length - 1; i >= 0; i--) {
-      if (b[i].T <= rt) {
-        const A = b[i], B = b[i + 1]; if (!B) return A.v;
-        const k = Math.min(1, (rt - A.T) / Math.max(1e-4, B.T - A.T)), a = A.v, c = B.v, o = a.slice();
-        for (const j of [2, 3, 4, 7, 8, 9, 10]) o[j] = a[j] + (c[j] - a[j]) * k;
-        o[5] = angLerp(a[5], c[5], k); o[6] = a[6] + (c[6] - a[6]) * k; o[11] = angLerp(a[11], c[11], k);
-        return o;
-      }
-    }
-    return b[b.length - 1].v;
+    p.gun.group.visible = !em && w >= 0;                       // w = -1: puste ręce (Test, obie bronie wyrzucone)
+    if (em) { ud.tryb = 'lalka'; if (!p.emT) p.emT = now(); ud.baseY = y; EMOTES[EMOTE_IDS[em]](ctx, r, now() - p.emT); } else { p.emT = 0; ctx.cfx.pose(r, dt); }   // szarpnięcie po trafieniu
   }
   function stepRemotes(dt) {
-    const L = now(), rt = S.off == null ? 0 : L - S.off - INTERP;
+    const L = now(); view.frame(L);
     for (const p of S.players.values()) {
       const r = p.root, mats = r.userData.mats;
       if (p.left) { r.visible = false; continue; }
-      if (p.dying > 0) {                                    // padanie po śmierci
-        p.dying -= dt; p.fall = Math.min(1, p.fall + dt * 3.2); r.rotation.z = p.fall * (Math.PI / 2); r.position.y = (p.deadY || 0) + Math.sin(p.fall * Math.PI / 2) * 0.28;
-        p.skull.visible = false; mats.skin.emissive.setScalar(0);
-        if (p.dying <= 0) { r.visible = false; r.rotation.z = 0; }
+      if (p.dying > 0) {                                    // upadek po śmierci: fizyka całego ciała z kolizją mapy (ragdoll.js, upadek.js); ciało nie gaśnie
+        p.dying -= dt; ctx.cfx.stepDeath(r, dt);
+        p.skull.visible = false; ctx.cfx.flash(mats, 0);
+        if (p.dying <= 0) { ctx.cfx.clear(r, true); r.visible = false; }   // true: w miejscu upadku zostaje leżące ciało
         continue;
       }
       const vis = p.buf.length && L - p.lastSeen < 0.35;
       r.visible = !!vis; if (!vis) continue;
-      const s = sample(p, rt); if (!s) { r.visible = false; continue; }
+      const s = view.sample(p.id); if (!s) { r.visible = false; continue; }
       poseRemote(p, s, dt);
       // WANTED nad głową; ochrona po odrodzeniu: niebieska poświata; trafienie: biały błysk
       p.skull.visible = p.id === S.wanted;
-      if (p.flash > 0) { p.flash -= dt; mats.skin.emissive.setRGB(0.9, 0.9, 0.9); }
+      if (p.flash > 0) { p.flash -= dt; ctx.cfx.flash(mats, p.flash / 0.1); }
       else if (p.flags & 8) { const k = 0.25 + 0.2 * Math.sin(L * 10); mats.skin.emissive.setRGB(k * 0.3, k * 0.75, k); }
       else mats.skin.emissive.setScalar(0);
-      if (mats.body) mats.body.emissive.copy(mats.skin.emissive);
     }
   }
 
@@ -143,7 +160,7 @@ export function createDM(ctx) {
   on('error', (m) => {
     const msg = srvText((m && m.message) || 'Error', getLang());
     if (m.code === 'xshare') { exit(false); dispatchEvent(new CustomEvent('fasolka:xshare')); return; }   // brak posta na X: okno udostępniania w lobby
-    if (S.phase === 'connecting') { exit(false, msg); return; }          // np. lobby pełne (20/20)
+    if (S.phase === 'connecting') { if (S.test && m.code === 'start') solo(); else exit(false, msg); return; }          // np. lobby pełne (20/20)
     if (m.code === 'cheat' || m.code === 'idle' || m.code === 'dup') { exit(true, msg); return; }
     ui.notify(msg, 'red');
   });
@@ -153,17 +170,16 @@ export function createDM(ctx) {
   on('spawn', (m) => onSpawn(m));
   on('joined', (m) => {                                    // nowy gracz w trwającym lobby
     if (!S.active || m.id === S.pid || S.players.has(m.id)) return;
-    S.names.set(m.id, m.nick); S.players.set(m.id, makeRemote(m));
-    ui.notify(esc(m.nick) + ' · ' + esc(tx('joined')), '');
+    S.names.set(m.id, m.nick); S.skiny.set(m.id, m.skin); S.players.set(m.id, makeRemote(m));
+    ui.chat(esc(m.nick) + ' – ' + esc(tx('joined')));
   });
+  // stany przeciwników: m.T = chwila paczki (zegar serwera), row[14] = chwila samego stanu (starszy serwer: brak – czas paczki)
   on('s', (m) => {
-    const L = now(), off = L - m.T;
-    S.off = S.off == null ? off : off < S.off ? off : S.off + (off - S.off) * 0.01;
-    const seen = new Set();
+    const L = now(); view.clock(m.T, L);
     for (const row of m.p) {
-      const p = S.players.get(row[0]); if (!p) continue; seen.add(p.id);
-      if (row[1] !== p.life) { p.life = row[1]; p.buf.length = 0; p.dying = 0; p.fall = 0; p.alive = true; p.root.rotation.z = 0; }
-      p.buf.push({ T: m.T, v: row }); if (p.buf.length > 24) p.buf.shift();
+      const p = S.players.get(row[0]); if (!p) continue;
+      if (row[1] !== p.life) { p.life = row[1]; if (S.test && p.wsk !== p.wsk0) { p.wsk = p.wsk0; for (const k in p.guns) applyWeaponSkin(p.guns[k], skinFor(p.wsk, k)); } p.buf.length = 0; p.dying = 0; p.fall = 0; p.alive = true; ctx.cfx.clear(p.root, true); }
+      view.push(p.id, row.length > 14 ? row[14] : m.T, row, L);
       p.lastSeen = L;
     }
   });
@@ -184,6 +200,7 @@ export function createDM(ctx) {
   on('hc', (m) => {
     const p = S.players.get(m.id); if (p) p.flash = 0.1;
     if (m.prot) { ui.notify(tx('protect'), 'pink'); return; }
+    if (p && !m.k) ctx.cfx.react(p.root, _hd.copy(p.root.position).sub(player.pos), !!m.h);   // szarpnięcie: kula leci ode mnie
     ctx.hitFeedback(!!m.h, !!m.k);
     if (p && m.d && ctx.damageNumber) ctx.damageNumber(p.root.position, m.d, !!m.h, !!m.k, p);   // dymek z obrażeniami (liczy serwer)
   });
@@ -191,16 +208,16 @@ export function createDM(ctx) {
     const wid = ctx.WEAPON_IDS[m.w] || ctx.PISTOL_ID;
     ui.killFeed(m.k, m.v, wid, m.h, m.wanted, S.pid, nameOf);
     const p = S.players.get(m.v);
-    if (p) { p.alive = false; p.dying = 2.6; p.fall = 0; p.deadY = p.root.position.y; p.buf.length = 0; }
-    if (m.k === S.pid) { S.me.kills++; if (m.h) ui.notify(tx('head'), 'gold', false, 'head'); else ui.notify(tx('kill') + ' · ' + esc(nameOf(m.v)), ''); ctx.sfx('kill'); }
+    if (p) {
+      p.alive = false; p.dying = 2.6; p.fall = 0; p.deadY = p.root.position.y; p.buf.length = 0;
+      const kp = m.k === S.pid ? player.pos : S.players.get(m.k) && S.players.get(m.k).root.visible ? S.players.get(m.k).root.position : null;   // upadek: od strzelca
+      if (p.root.visible) ctx.cfx.die(p.root, { from: kp, head: !!m.h, gun: S.test ? null : p.gun && p.gun.group, life: 2.6 });
+      if (S.test && p.gun) p.gun.group.visible = false;          // na Test broń zabitego spada osobno (leży na ziemi i można ją podnieść)
+      p.root.userData.luz = false;                              // po starcie upadku: pada z pozy, w której stał
+    }
+    if (m.k === S.pid) { S.me.kills++; ctx.sfx('kill'); }
   });
   // zabójstwo: po 1, potem 2, potem 3… zabójstwach serwer daje następną broń z drabinki (pełny magazynek) – w rękach bez animacji
-  // serwer: konto dostało broń za grę (P90 po minucie w Deathmatch) – w drabince od następnego awansu, w lobby w Ekwipunku
-  on('unlock', (m) => {
-    if (m.item !== 'p90') return;
-    ui.notify(`${esc(tx('unlockP90'))}<small>${esc(tx('unlockP90s'))}</small>`, 'gold', true); ctx.sfx('buy');
-    dispatchEvent(new CustomEvent('fasolka:unlock', { detail: m.item }));
-  });
   on('upgrade', (m) => {
     S.me.owned = m.owned; ui.setNext(m.lk, m.need, m.top, m.locked);
     if (m.up && !player.dead) { ctx.upgrade(m.up); ui.notify(`${esc(tx(m.level >= S.cfg.guns.length - 1 ? 'maxGun' : 'upgrade'))}<small>${esc(gunName(m.up))}</small>`, 'gold', true); ctx.sfx('buy'); }
@@ -222,35 +239,42 @@ export function createDM(ctx) {
     if (S.boardOpen) ui.showBoard(true, S.board, S.pid, S.wanted, nameOf, S.mapLabel);
   });
   on('left', (m) => { dropRemote(m.id); S.names.delete(m.id); });
-  on('fix', (m) => { if (Array.isArray(m.p) && !player.dead) { player.pos.set(+m.p[0], +m.p[1], +m.p[2]); player.vel.set(0, 0, 0); } });
+  // korekta ruchu z serwera: numer odsyłamy w paczkach ruchu (serwer pomija paczki wysłane przed nią – bez wielokrotnego cofania)
+  on('fix', (m) => { if (m.n > S.fixN) S.fixN = m.n; if (Array.isArray(m.p) && !player.dead) { player.pos.set(+m.p[0], +m.p[1], +m.p[2]); player.vel.set(0, 0, 0); } });
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------------- przebieg ----------------
   // wejście do stałego lobby: bez kolejki – serwer od razu wpuszcza (albo odpowiada, że lobby jest pełne)
-  async function join(tier, info) {
+  // test = otwarty serwer Test (także bez konta); gdy serwer gry nie odpowiada, Test rusza solo
+  async function join(tier, info, test) {
     if (S.active) return;
-    S.active = true; S.phase = 'connecting'; S.tier = tier || null; S.info = info;
-    try { await net.connect(); net.send({ t: 'dmq', skin: ctx.skinId() || '', wsk: mySkins() }); }
-    catch (e) { exit(false, (e && e.message) || 'offline'); }
+    S.active = true; S.test = !!test; const nr = S.nr = (S.nr || 0) + 1;
+    if (S.test) setTimeout(() => { if (S.nr === nr && S.active && S.phase === 'connecting') solo(); }, 6000);
+    S.phase = 'connecting'; S.tier = tier || null; S.info = info;
+    try { await net.connect(S.test); if (S.nr !== nr || !S.active) return; net.send({ t: 'dmq', ...(S.test ? { room: 'test' } : {}), skin: ctx.skinId(), wsk: mySkins() }); }
+    catch (e) { if (S.nr !== nr || !S.active) return; if (S.test) return solo(); exit(false, (e && e.message) || 'offline'); }
   }
+  function solo() { S.active = false; S.phase = 'idle'; net.close(); ctx.solo(); }
   function cancel() { if (S.phase === 'connecting') exit(false); }
 
   function startMatch(m) {
-    S.phase = 'live'; S.pid = m.you; S.cfg = m.cfg; S.map = m.map; S.mapLabel = ctx.mapLabel(m.map);
-    S.names = new Map(m.players.map((p) => [p.id, p.nick])); S.board = []; S.wanted = 0; S.wantedPos = null; S.off = null; S.q = 0;
+    S.phase = 'live'; S.pid = m.you; S.cfg = m.cfg; S.map = m.map; S.mapLabel = ctx.mapLabel(S.test ? 'Test' : m.map); S.npc = new Set(m.players.filter((p) => p.npc).map((p) => p.id));
+    document.body.classList.toggle('dm-test', S.test);
+    S.names = new Map(m.players.map((p) => [p.id, p.nick])); S.skiny = new Map(m.players.map((p) => [p.id, p.skin])); S.t0 = now(); S.hudK = ''; S.board = []; S.wanted = 0; S.wantedPos = null; S.q = 0; S.fixN = 0; S.sendT = 0;
+    view = createView(DM_ROW);
     Object.assign(S.me, { life: 0, money: m.money, owned: m.owned, armor: 0, armorMax: 100, helmet: false, hp: 100, kills: 0, deaths: 0, damage: 0, rank: 0 });
     S.me.guns = Array.isArray(m.guns) ? m.guns : null;          // Arsenał: bronie do kupienia (poniżej progu – tylko pistolet); null = wszystkie
     S.me.ars = m.ars || null;                                    // progi Arsenału do kłódek w sklepie ({unit, need})
     patchStats(m.cfg);
     ui.setNext(m.lk, m.need, m.top, m.locked);
-    clearRemotes();
+    clearRemotes(); ziemia.czysc(); for (const b of m.bron || []) ziemia.poloz(ctx.WEAPON_IDS[b.w], b, now());
     for (const p of m.players) if (p.id !== S.pid) S.players.set(p.id, makeRemote(p));
-    ui.setIcons(ctx.icons());
-    const md = ctx.enter(m.map);                               // tryb 'dm' w grze, mapa, widok z 3. osoby
+    ui.setIcons(ctx.icons()); ui.setFaces(ctx.skinArt(), (id) => String((id === S.pid ? ctx.skinId() : S.skiny.get(id)) || 'ziarek').split('+')[0]);   // zdjęcie skina bez dodatków (po plusie jest np. hełm)
+    const md = ctx.enter(m.map, S.test);                               // tryb 'dm' w grze, mapa, widok z 3. osoby
     if (md) ui.mapBase(md.boxes, md.bx, md.bz);
     warmUp();
     ui.show(true); ui.setWantedMe(false); mySkull.visible = false;
-    ui.setBoard(m.players.map((p) => [p.id, 0, 0, 0, 0]), S.pid, 0, nameOf);
+    ui.setBoard(m.players.filter((p) => !p.npc).map((p) => [p.id, 0, 0, 0, 0]), S.pid, 0, nameOf);
     ui.notify(S.mapLabel, 'pink', true);
     ctx.lock(); ctx.sfx('go');
   }
@@ -263,12 +287,13 @@ export function createDM(ctx) {
     try {
       const pos = camera.getWorldPosition(new THREE.Vector3()), fwd = camera.getWorldDirection(new THREE.Vector3());
       g.position.copy(pos).addScaledVector(fwd, 3); g.lookAt(pos);
-      [...(S.cfg.guns || []), 'akmgold'].forEach((id, i) => { const w = ctx.createWeapon(id, { fx: false }); ctx.placeTP(w); w.group.position.x += (i - 2.5) * 0.45; g.add(w.group); });
+      (S.cfg.guns || []).forEach((id, i) => { const w = ctx.createWeapon(id, { fx: false }); ctx.placeTP(w); w.group.position.x += (i - 2.5) * 0.45; g.add(w.group); });
       scene.add(g);
       let i = 0; for (const p of S.players.values()) { saved.push([p.root, p.root.visible, p.root.position.clone()]); p.root.visible = true; p.root.position.copy(g.position).addScaledVector(fwd, 1 + (i++ % 4) * 0.5); }
       scene.updateMatrixWorld(true);
-      const rt = new THREE.WebGLRenderTarget(64, 64), prev = renderer.getRenderTarget();
-      renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(prev); rt.dispose();
+      // rysunek na ekran (nie do tekstury: tekstura ma inną przestrzeń barw = osobny komplet shaderów kompilowany w tej chwili),
+      // przycięty nożycami do 1 piksela – te same shadery co w grze (gotowe od ekranu wczytywania), siatki i tekstury idą na kartę
+      const sc = renderer.getScissorTest(); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.setScissorTest(sc);
     } catch (e) { console.warn('[dm] rozgrzewka', e); }
     scene.remove(g);
     for (const [r, v, p] of saved) { r.visible = v; r.position.copy(p); }
@@ -280,19 +305,20 @@ export function createDM(ctx) {
     ui.hideWasted(); ctx.filter('');
     document.body.classList.remove('dm-dead');
     ctx.respawn(m.p, m.yaw, m.owned);                          // pozycja, pełne HP, amunicja i broń w rękach (najlepsza z drabinki)
-    ctx.me.rotation.z = 0; ctx.me.userData.gear.set(m.armor > 0, m.helmet && m.armor > 0);
+    ctx.setHp(100);
+    ctx.me.rotation.z = 0;
     if (S.phase === 'dead') { S.phase = 'live'; ctx.lock(); ctx.sfx('spawn'); }
     S.deploying = false;
   }
   function die(m) {
+    const strzelec = m.by && S.players.get(m.by); ctx.fallMe && ctx.fallMe(strzelec && strzelec.root.visible ? strzelec.root.position : null, !!m.h);   // widok zza pleców na Test: pada własna postać
     S.phase = 'dead'; S.deadT = now(); S.deathMsg = m; S.minDeath = m.minDeath || 2.4; S.deadReady = false; S.deploying = false; S.emote = null;
-    S.me.hp = 0; S.me.armor = 0; S.me.helmet = false; S.me.owned = [ctx.PISTOL_ID]; ui.setNext(0, 1, 0);
-    ctx.setDead(true); ctx.setHp(0); document.body.classList.add('dm-dead'); ctx.me.userData.gear.set(false, false);
+    S.me.hp = 0; S.me.armor = 0; S.me.helmet = false; S.me.owned = S.test ? [] : [ctx.PISTOL_ID]; ui.setNext(0, 1, 0);
+    ctx.setDead(true); ctx.setHp(0); document.body.classList.add('dm-dead');
     ui.scope(false); S.boardOpen = false; ui.showBoard(false);
     ctx.unlock();                                              // kursor wolny: Esc trafia do gry (wyjście do lobby), a nie tylko zwalnia mysz
-    ctx.filter('grayscale(1) contrast(1.08) brightness(.82)');
     const k = m.by ? nameOf(m.by) : '';
-    ui.showWasted({ killer: k, weapon: ctx.WEAPON_IDS[m.w] || ctx.PISTOL_ID, head: !!m.h, dist: m.d, killerHp: m.killerHp, killerAr: m.killerAr,
+    ui.showWasted({ killer: k, killerId: m.by, weapon: ctx.WEAPON_IDS[m.w] || ctx.PISTOL_ID, head: !!m.h, dist: m.d, killerHp: m.killerHp, killerAr: m.killerAr,
       kills: m.stats.kills, deaths: m.stats.deaths, damage: m.stats.damage });
     ctx.sfx('wasted');
   }
@@ -308,8 +334,8 @@ export function createDM(ctx) {
     try { if (net.open) net.send({ t: 'leave' }); } catch {}
     net.close();
     ui.hideWasted(); ui.showBoard(false); ui.scope(false); ui.countdown(null); ui.show(false);
-    ctx.filter(''); document.body.classList.remove('dm-on', 'dm-dead');
-    clearRemotes(); restoreStats(); mySkull.visible = false; ctx.me.userData.gear.set(false, false); ctx.me.rotation.z = 0;
+    ctx.filter(''); document.body.classList.remove('dm-on', 'dm-dead', 'dm-test');
+    clearRemotes(); ziemia.czysc(); ui.setUse(''); restoreStats(); mySkull.visible = false; ctx.me.rotation.z = 0;
     if (was) ctx.exit(msg);
   }
   function leave() { exit(true); }
@@ -321,13 +347,15 @@ export function createDM(ctx) {
     if (S.phase === 'connecting') return;
     if (S.phase === 'dead' && !S.deadReady && L - S.deadT >= S.minDeath) { S.deadReady = true; ui.wastedReady(true); }
     stepRemotes(dt);
+    if (S.test) { if (zamach) { if (zamach.bd) { if (L - zamach.t >= ZAMACH) wypusc(); } else if (L - zamach.t > 0.35) poZamachu(); } ziemia.krok(L); patrzNaBron(); }
     // własna fasolka: padanie po śmierci (widok z 3. osoby)
     if (player.dead) { S.fallK = Math.min(1, (S.fallK || 0) + dt * 3); ctx.me.rotation.z = S.fallK * (Math.PI / 2); } else S.fallK = 0;
     // HUD
     const w = ctx.curWeapon(), st = ctx.WEAPON_STATS[w.id];
-    ui.setAmmo(w.mag, w.reserve, w.id, ctx.gunState(), w.mag <= Math.ceil(st.mag * 0.2), ctx.reloading());
-    ui.setVitals(S.me.hp, 1 - (player.fatigue || 0), S.me.armor, S.me.armorMax, S.me.helmet);
-    ui.setTimer(S.names.size, S.cfg.maxPlayers, S.me.kills, S.me.rank, S.total || S.names.size);
+    const hk = [w.id, w.mag, w.reserve, ctx.reloading(), ctx.puste(), S.me.owned.join()].join(); if (hk !== S.hudK) { S.hudK = hk; ctx.setHud(); }
+    const ak = S.me.armor + '/' + S.me.armorMax + S.me.helmet; if (ak !== S.arK) { S.arK = ak; ctx.setArmor(S.me.armor, S.me.armorMax, S.me.helmet); }
+    let naj = 0; for (const q of S.board) if (!q[4] && q[0] !== S.pid && q[1] > naj) naj = q[1];
+    ui.setTimer(L - S.t0, S.me.kills, naj);
     ui.setProt(!player.dead && S.me.protUntil > L ? S.me.protUntil - L : 0);
     const scoped = !player.dead && !!st.scope && player.ads > 0.6 && S.phase === 'live'; ui.scope(scoped); S.scoped = scoped;
     // minimapa: widoczni przeciwnicy + WANTED (serwer podaje jego pozycję zawsze)
@@ -335,14 +363,22 @@ export function createDM(ctx) {
     let wp = null; if (S.wanted && S.wanted !== S.pid) { const p = S.players.get(S.wanted); wp = p && p.root.visible ? { id: p.id, x: p.root.position.x, z: p.root.position.z } : S.wantedPos && L - S.wantedPos.t < 1.5 ? S.wantedPos : null; }
     ui.drawMinimap({ x: player.pos.x, z: player.pos.z, yaw: player.yaw }, foes, wp);
   }
-  // paczka ruchu do serwera (20/s)
+  // paczka ruchu do serwera (SEND_EVERY = 30/s, równym rytmem): c = zegar przeglądarki (serwer liczy z niego chwilę stanu),
+  // f = numer ostatniej przyjętej korekty, d = opóźnienie obrazu przeciwników (ms)
   function send(dt) {
     if (!S.active || !net.open || player.dead || S.phase !== 'live' || !S.me.life) return;
-    S.sendT -= dt; if (S.sendT > 0) return; S.sendT = 0.05;
+    S.sendT -= dt; if (S.sendT > 0) return; S.sendT = Math.max(0, S.sendT + SEND_EVERY);
     const p = player, f2 = (v) => +(+v || 0).toFixed(2), f3 = (v) => +(+v || 0).toFixed(3);
-    net.send({ t: 'st', s: [f3(p.pos.x), f3(p.pos.y), f3(p.pos.z), f3(p.yaw), f3(p.pitch), f2(p.crouch), f2(p.run), f2(p.air), f2(p.slideK), f2(p.legYaw), ctx.WEAPON_IDS.indexOf(ctx.curWeapon().id), p.ads > 0.5 ? 1 : 0, S.me.life, S.emote ? S.emote.id : 0] });
+    net.send({ t: 'st', s: [f3(p.pos.x), f3(p.pos.y), f3(p.pos.z), f3(p.yaw), f3(p.pitch), f2(p.crouch), f2(p.run), f2(p.air), 0, f2(p.legYaw), ctx.puste() ? -1 : ctx.WEAPON_IDS.indexOf(ctx.curWeapon().id), p.ads > 0.5 ? 1 : 0, S.me.life, S.emote ? S.emote.id : 0, ctx.inspNr()],
+      c: Math.round(performance.now()), f: S.fixN, d: Math.round(view.delay * 1000) });
   }
-  function shot(o, d) { if (!S.active || S.phase !== 'live') return; net.send({ t: 'sh', o: [o.x, o.y, o.z].map((v) => +v.toFixed(3)), d: [d.x, d.y, d.z].map((v) => +v.toFixed(4)), q: ++S.q }); if (now() < S.me.protUntil) S.me.protUntil = 0; }
+  // strzał: rt = chwila obrazu przeciwników, który gracz widział (serwer cofa ich do niej przy sprawdzaniu trafienia)
+  function shot(o, d) {
+    if (!S.active || S.phase !== 'live') return;
+    const rt = view.renderT;
+    net.send({ t: 'sh', o: [o.x, o.y, o.z].map((v) => +v.toFixed(3)), d: [d.x, d.y, d.z].map((v) => +v.toFixed(4)), q: ++S.q, ...(rt != null ? { rt: +rt.toFixed(3) } : {}) });
+    if (now() < S.me.protUntil) S.me.protUntil = 0;
+  }
   // emotka gracza (widok z 3. osoby): po pozie z gry; ruch, strzał, celowanie albo 4 s przerywają
   function postPose() {
     if (!S.emote) return;
@@ -360,6 +396,11 @@ export function createDM(ctx) {
       if (down && !e.repeat) { if (e.code === 'Space') deploy(); else exit(true); }
       return true;
     }
+    // serwer Test: G – wyrzut broni, E – podniesienie albo zamiana z bronią, na którą gracz patrzy
+    if (S.test && (e.code === 'KeyG' || e.code === 'KeyE')) {
+      if (down && !e.repeat && ctx.gra() && S.phase === 'live' && !player.dead) { if (e.code === 'KeyG') wyrzuc(); else if (S.pod) net.send({ t: 'be', n: S.pod.n }); }
+      return true;
+    }
     if (down && e.code === 'KeyG' && S.phase === 'live' && !player.dead) { S.emote = { id: 1 + ((S.emoteN = (S.emoteN || 0) + 1) - 1) % 3, t0: now() }; return true; }
     if (e.code === 'Tab' && (S.phase === 'live' || S.phase === 'dead')) { e.preventDefault(); S.boardOpen = down; ui.showBoard(down, S.board, S.pid, S.wanted, nameOf, S.mapLabel); return true; }
     return false;
@@ -368,9 +409,9 @@ export function createDM(ctx) {
   addEventListener('fasolka:lang', () => ui.texts());
 
   return {
-    join, cancel, leave, update, send, shot, render, key, hitMeshes, ui, postPose,
+    join, cancel, leave, update, send, shot, render, key, hitMeshes, ui, postPose, ziemia,
     reload() { if (S.active && S.phase === 'live') net.send({ t: 'rl' }); },
-    get active() { return S.active; }, get phase() { return S.phase; }, get inMatch() { return S.active && (S.phase === 'live' || S.phase === 'dead'); },
+    get active() { return S.active; }, get test() { return S.active && S.test; }, get phase() { return S.phase; }, get inMatch() { return S.active && (S.phase === 'live' || S.phase === 'dead'); },
     get frozen() { return S.active && S.phase !== 'live'; }, get scoped() { return !!S.scoped; }, get owned() { return S.me.owned; }, get cfg() { return S.cfg; },
     get tier() { return null; }, get overlay() { return S.phase === 'dead'; },   // ekran śmierci: kursor wolny (klik nie blokuje myszy)
   };

@@ -1,9 +1,11 @@
 // Połączenie gry z serwerem meczów 1v1 (WebSocket /ws na serwerze portfeli).
 // Kolejka: queue({matchId, skin}) -> 'queued' -> 'matched' {seat, map, opp:{nick, skin}} -> obaj 'ready' -> 'go'.
-// W meczu gracz wysyła tylko: 'st' (stan ~20/s + kąty kamery z każdej klatki i z chwili każdego strzału – serwer sprawdza nimi celowanie),
-// 'sh' (skąd i w którą stronę strzelił), 'rl' (przeładowanie), 'rs'/'lv' (start rundy),
+// W meczu gracz wysyła tylko: 'st' (stan 30/s + kąty kamery z każdej klatki i z chwili każdego strzału – serwer sprawdza nimi celowanie;
+// c = zegar przeglądarki w ms, f = numer ostatniej przyjętej korekty 'fix', d = opóźnienie obrazu przeciwnika w ms),
+// 'sh' (skąd i w którą stronę strzelił; rt = chwila obrazu przeciwnika – do kompensacji opóźnienia), 'rl' (przeładowanie), 'rs'/'lv' (start rundy),
 // 'po' (odpowiedź na ping). Trafienia, obrażenia, śmierć, amunicję i ruch sprawdza serwer: odsyła 'dmg', 'hc', 'sh' (smuga),
-// 'fix' (cofnięcie niedozwolonego ruchu), 'st' (przeciwnik; null = nie widać go), 'round' i 'end' {reason: 'score' | 'left' | 'cheat'}.
+// 'fix' (cofnięcie niedozwolonego ruchu, n = numer), 'st' (przeciwnik; T = chwila stanu, N = chwila wysłania; null = nie widać go),
+// 'round' i 'end' {reason: 'score' | 'left' | 'cheat'}. Obraz przeciwników z tych stanów liczy interp.js.
 import { walletApi } from './wallet-config.js';
 import { t as tr } from './lobby-ui.js';
 
@@ -16,21 +18,23 @@ export function createNet() {
   const devId = () => { try { let d = localStorage.getItem('bl-dev'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('bl-dev', d); } return d; } catch { return ''; } };
   const base = () => (walletApi() || location.origin).replace(/\/+$/, '');
   // token sesji nie idzie w adresie /ws (adresy trafiają do logów): serwer daje jednorazowy bilet ważny 30 s
-  async function wsUrl() {
-    const r = await fetch(base() + '/api/ws-ticket', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } });
+  // gosc = true (otwarty serwer Test): bez konta albo z wygasłą sesją bierze bilet gościa
+  async function wsUrl(gosc) {
+    let r = !gosc || token() ? await fetch(base() + '/api/ws-ticket', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }) : null;
+    if (gosc && (!r || r.status === 401)) r = await fetch(base() + '/api/test/ticket', { method: 'POST' });
     if (r.status === 401) throw new Error(tr('net.login'));
     if (!r.ok) throw new Error(tr('net.offline'));
     const { ticket } = await r.json();
     return base().replace(/^http/i, 'ws') + '/ws?k=' + encodeURIComponent(ticket) + '&d=' + encodeURIComponent(devId());
   }
   let pending = null;                                              // trwa pobieranie biletu / łączenie – drugie wywołanie czeka na to samo
-  function connect() {
+  function connect(gosc) {
     if (ws && ws.readyState <= 1) return Promise.resolve();
     if (pending) return pending;
     closing = false;
     return (pending = new Promise(async (ok, fail) => {
-      if (!token()) return fail(new Error(tr('net.login')));
-      let s; try { s = new WebSocket(await wsUrl()); } catch (e) { return fail(e && e.name === 'Error' && e.message ? e : new Error(tr('net.offline'))); }
+      if (!gosc && !token()) return fail(new Error(tr('net.login')));
+      let s; try { s = new WebSocket(await wsUrl(gosc)); } catch (e) { return fail(e && e.name === 'Error' && e.message ? e : new Error(tr('net.offline'))); }
       ws = s; let opened = false;
       const to = setTimeout(() => { if (!opened) { try { s.close(); } catch {} fail(new Error(tr('net.timeout'))); } }, 8000);
       s.onopen = () => { opened = true; clearTimeout(to); ok(); };

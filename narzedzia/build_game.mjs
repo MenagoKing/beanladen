@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2), OFFLINE = args.includes('--offline');
+const args = process.argv.slice(2), OFFLINE = args.includes('--offline'), NOMIN = args.includes('--nominify');   // --nominify: czytelny kod (profilowanie)
 const [srcDir, outFile] = args.filter((a) => !a.startsWith('--'));
 if (!srcDir || !outFile) throw new Error('Użycie: node build_game.mjs <folder_gry> <wynik.html> [--offline]');
 const outDir = path.join(path.dirname(path.resolve(outFile)), 'gra');   // pliki gry obok strony (tylko zwykły build)
@@ -41,7 +41,7 @@ html = html.slice(0, a) + '@@BUNDLE@@' + html.slice(b + '</script>'.length);
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*/, '');
 
 // 2) mapy: dynamiczny import(M.src) -> mapa importów (w zwykłym buildzie każda mapa to osobny plik, pobierany w tle)
-const maps = ['oaza', 'magazyn', 'baza', 'iglo', 'kaskady', 'mars', 'port', 'kanion', 'bunkier'];
+const maps = ['oazabl', 'magazynbl', 'bazabl', 'oaza', 'magazyn', 'baza', 'iglo', 'kaskady', 'mars', 'port', 'kanion', 'strzelnica', 'test'];
 patch('main.js', 'const MAPS=[', 'const MAP_MODS={' + maps.map((m) => `'./${m}-data.js':()=>import('./${m}-data.js')`).join(',') + '};\nconst MAPS=[');
 patch('main.js', 'await import(M.src)', 'await MAP_MODS[M.src]()');
 
@@ -50,7 +50,7 @@ const weapons = fs.readdirSync(path.join(work, 'weapons')).filter((f) => /^[a-z0
 patch('weaponry.js', 'const MODELS = {};', 'const MODELS = {};\nconst WEAPON_MODS = {' + weapons.map((w) => `${w}: () => import('./weapons/${w}.js')`).join(', ') + '};');
 patch('weaponry.js', 'await import(`./weapons/${id}.js`)', 'await WEAPON_MODS[id]()');
 
-// 3b) zwykły build: modele GLB (base64 w *-glb.js i bean-data.js) jako osobne pliki binarne – o 1/3 mniejsze niż base64 i w cache przeglądarki
+// 3b) zwykły build: modele GLB (base64 w *-glb.js) jako osobne pliki binarne – o 1/3 mniejsze niż base64 i w cache przeglądarki
 if (!OFFLINE) {
   const toFile = (jsFile, glbName) => {
     const s = rd(jsFile), m = s.match(/export default\s*['"]([A-Za-z0-9+/=]+)['"]/);
@@ -59,8 +59,15 @@ if (!OFFLINE) {
     wr(jsFile, `import url from './${glbName}';\nexport default new URL(url, import.meta.url).href;\n`);   // ścieżka względem pliku w gra/
   };
   for (const f of fs.readdirSync(path.join(work, 'weapons')).filter((f) => f.endsWith('-glb.js'))) toFile(`weapons/${f}`, f.replace('-glb.js', '.glb'));
-  toFile('bean-data.js', 'fasolka.glb');
-  patch('main.js', 'const bytes=Uint8Array.from(atob(glbB64),c=>c.charCodeAt(0));', 'const bytes=new Uint8Array(await(await fetch(glbB64)).arrayBuffer());');
+  toFile('ziarek-glb.js', 'ziarek.glb');      // Ziarek z mapy Test
+  toFile('bohater-glb.js', 'bohater.glb');    // neutralny bohater z mapy Test
+  for (const m of maps) {                     // mapy z modelem GLB w base64 (BEANLADEN): plik binarny, gra pobiera go przez fetch
+    const f = m + '-data.js'; if (!fs.existsSync(path.join(work, f))) continue;
+    const s = rd(f), g = s.match(/export const GLB\s*=\s*['"]([A-Za-z0-9+/=]+)['"];?/);
+    if (!g) continue;
+    fs.writeFileSync(path.join(work, m + '.glb'), Buffer.from(g[1], 'base64'));
+    wr(f, `import __GLB from './${m}.glb';\n` + s.replace(g[0], 'export const GLB = new URL(__GLB, import.meta.url).href;'));
+  }
 }
 
 // 4) zdjęcia map w lobby: new URL('./maps/x.jpg', import.meta.url) -> plik obok gry albo data-URI (offline)
@@ -69,15 +76,11 @@ let ui = rd('lobby-ui.js');
 const imports = imgs.map((f, i) => `import __IMG${i} from './maps/${f}';`).join('\n');
 imgs.forEach((f, i) => { ui = ui.split(`new URL('./maps/${f}', import.meta.url)`).join(OFFLINE ? `new URL(__IMG${i})` : `new URL(__IMG${i}, import.meta.url)`); });
 if (ui.includes("new URL('./maps/")) throw new Error('lobby-ui.js nadal używa import.meta.url');
-// 4b) muzyka w lobby: new URL('./muzyka/x.mp3', import.meta.url) -> plik w gra/ (zwykły build); offline – bez muzyki (6 MB w jednym pliku to za dużo)
-const MUS = "new URL('./muzyka/gtassault-anthem.mp3', import.meta.url).href";
-if (!ui.includes(MUS)) throw new Error('lobby-ui.js: nie ma adresu muzyki');
-ui = OFFLINE ? ui.replace(MUS, "''") : ui.replace(MUS, 'new URL(__MUSIC, import.meta.url).href');
-wr('lobby-ui.js', imports + (OFFLINE ? '' : "\nimport __MUSIC from './muzyka/gtassault-anthem.mp3';") + '\n' + ui);
+wr('lobby-ui.js', imports + '\n' + ui);
 
 // 5) bundel
 const common = {
-  entryPoints: [path.join(work, 'main.js')], bundle: true, format: 'esm', target: 'es2022', minify: true,
+  entryPoints: [path.join(work, 'main.js')], bundle: true, format: 'esm', target: 'es2022', minify: !NOMIN,
   nodePaths: [path.join(here, 'node_modules')], legalComments: 'none', logLevel: 'warning',
 };
 const bad = (js) => { for (const s of ['import(M.src)', 'cdn.jsdelivr', ...(OFFLINE ? ['import.meta.url'] : [])]) if (js.includes(s)) console.warn('UWAGA: w bundlu zostało', s); };
