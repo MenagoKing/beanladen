@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { Connection, Keypair, PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL, sendAndConfirmTransaction, clusterApiUrl } from '@solana/web3.js';
 import { derivePath } from 'ed25519-hd-key';
@@ -29,10 +30,11 @@ import * as ANTY from './antycheat.mjs';                          // ocena ryzyk
 
 // ---------------- konfiguracja ----------------
 const env = process.env;
+const TU = path.dirname(fileURLToPath(import.meta.url));                  // nie URL.pathname: na Windowsie dawał ścieżkę C:\C:\… i serwer nie startował
 const PORT = +(env.PORT || 8787);
 const CLUSTER = env.SOLANA_CLUSTER || 'devnet';                       // devnet | testnet | mainnet-beta
 const RPC_URL = env.SOLANA_RPC_URL || clusterApiUrl(CLUSTER);
-const DATA_DIR = path.resolve(env.DATA_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), 'dane'));
+const DATA_DIR = path.resolve(env.DATA_DIR || path.join(TU, 'dane'));
 const ORIGINS = (env.CORS_ORIGINS || '*').split(',').map(s => s.trim()).filter(Boolean);
 const HOUSE_FEE = +(env.HOUSE_FEE || 0.10);                             // prowizja od puli (2 × stawka)
 const SCAN_MS = +(env.SCAN_MS || 15000);
@@ -53,7 +55,7 @@ const ADMIN_IDLE_MS = 30 * 60e3, ADMIN_MAX_MS = 12 * 3600e3;            // sesja
 const WD_DAILY_USD = +(env.WITHDRAW_DAILY_USD || 500);                  // limit wypłat na konto w ciągu 24 h
 const WD_REVIEW_USD = +(env.WITHDRAW_REVIEW_USD || 100);                // wypłata powyżej tej kwoty czeka na akceptację admina
 const SEC_HOLD_MS = +(env.SECURITY_HOLD_HOURS || 24) * 3600e3;          // blokada wypłat po zmianie hasła albo e-maila
-const GAME_DIR = path.resolve(env.GAME_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), '..'));   // zbudowana gra (index.html) – serwer może ją podawać pod tym samym adresem                                                   // opłata sieci za prosty przelew (lamporty)
+const GAME_DIR = path.resolve(env.GAME_DIR || path.join(TU, '..'));   // zbudowana gra (index.html) – serwer może ją podawać pod tym samym adresem                                                   // opłata sieci za prosty przelew (lamporty)
 // logowanie jednym kliknięciem na konto testowe (TEST_LOGIN=1): tylko sieć testowa i tylko przeglądarka na tej samej maszynie
 const TEST_LOGIN = env.TEST_LOGIN === '1' && CLUSTER !== 'mainnet-beta';
 const TEST_LAMPORTS = 10 * LAMPORTS_PER_SOL;                            // fikcyjne saldo konta testowego (uzupełniane przy logowaniu); bez pokrycia w skarbcu, więc bez wypłat
