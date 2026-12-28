@@ -8,7 +8,7 @@
 // Obaj gracze mają więc to samo po tej samej ręce: te same narożniki, odległości i linie strzału.
 
 export const HX = 16, HZ = 27;                 // pół szerokości (X) i pół długości (Z) pola gry; grunt na wysokości 0
-export const SLONCE = [-25, 27, 0];            // słońce z boku dla obu stron: nikt nie ma go w oczy (światło: themeWioska)
+export const SLONCE = [-27, 22, 0];            // słońce z boku dla obu stron: nikt nie ma go w oczy (światło: themeWioska)
 export const TOP = 3.2, STROP = 2.95;          // piętro: poddasze, galerie, balkony i kładki na jednej wysokości; STROP to spód
 export const GR = 0.3, MUREK = 0.95;           // grubość ścian domów i wysokość balustrad (osłona w kucki)
 
