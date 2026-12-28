@@ -22,7 +22,7 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
 - **Mapy:** w rotacji 1v1 i Deathmatch jest jedenaście map: trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
-  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port i Kanion. Do tego Strzelnica.
+  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion i Wioska. Do tego Strzelnica.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).
@@ -33,6 +33,8 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
   Kanion to górnicze miasteczko w piaskowcowym wąwozie o zachodzie słońca (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (cztery wejścia i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
+  Wioska to bajkowa osada w zielonej dolinie (`zrodla/wioska-data.js` – kolizje i spawny, `zrodla/wioska-scena.js` – wygląd, `zrodla/bajka.js` – gonty, otoczaki, liściaste kępki, świerki i woda): 32 × 54 m, idealnie symetryczna
+  po obrocie o 180°. W środku stoi dwór z okrągłą wieżą (cztery wejścia, dwie drabiny na poddasze z balkonami); każdy gracz ma po jednej stronie chatę z drewnianą galerią i kładką na poddasze, a po drugiej ogród z głazami, po których wskakuje się na balkon.
 - **Bronie:** AK-47, M4A1-S (z tłumikiem), Glock-18, USP-S (z tłumikiem) – modele liczone w kodzie (`zrodla/weapons/<id>.js`), syntezowane dźwięki;
   oglądanie broni pod klawiszem F. 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18.
 
