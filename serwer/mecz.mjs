@@ -75,7 +75,7 @@ function backOf(room, me, m, now) {
 
 // ---------------- mapy: kolizje z plików gry ----------------
 const MAPS = {};
-export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion']) {
+export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion', 'Lodospad']) {
   for (const name of names) {
     const file = path.join(gameDir, 'zrodla', name.toLowerCase() + '-data.js');
     const mod = await import(pathToFileURL(file).href);

@@ -12,12 +12,15 @@
 //    mapa (kontenery, bary pod mostem, boiska, sklepiki) jest budowana w kodzie: zrodla/port-scena.js + dane w zrodla/port-data.js
 //  • Kanion → „Kanion”: złota godzina w piaskowcowym kanionie (podświetlone chmury, góry stołowe, wiatraki, sępy, pył);
 //    mapa (skała ze starą kopalnią, łuki skalne, miasteczko ze schodami i arkadami) jest budowana w kodzie: zrodla/kanion-scena.js + dane w zrodla/kanion-data.js
+//  • Lodospad → „Lodospad”: różowy zmierzch nad zamarzniętą rzeką (słońce nad jeziorem, podświetlone chmury, góry, padający śnieg, kruki);
+//    mapa (most z bali, chaty z pomostami, śnieżne góry z jaskiniami) jest budowana w kodzie: zrodla/lodospad-scena.js + dane w zrodla/lodospad-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { YACHT, halfAt as yachtHalf } from './magazyn-data.js';   // wymiary jachtów (piana przy burtach)
 import { HALL } from './baza-data.js';                              // wymiary hali salonu (ulica i zabudowa wokół)
 import { SLONCE } from './kanion-data.js';                           // kierunek słońca (musi wpadać przez szyb kopalni)
+import { SLONCE as SLONCE_L } from './lodospad-data.js';              // niskie słońce nad jeziorem (Lodospad)
 import { makeWater2 } from './plener.js';                          // woda z pianą i zmarszczkami (Bagno, Kaskady)
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -1070,7 +1073,68 @@ function themeKanion(M, root) {
   return T;
 }
 
-const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion };
+// ======================================================================================================
+//            LODOSPAD (leśna dolina z zamarzniętą rzeką, różowy zmierzch)
+// ======================================================================================================
+// Mapa i kolizje: lodospad-data.js, grafika z lasem, jeziorem i lodospadem: lodospad-scena.js (ruch wody, dymu i ognia: userData.tick).
+// Tu otoczenie: lawendowo-brzoskwiniowe niebo ze słońcem nisko nad jeziorem (z boku dla obu stron), ośnieżone góry, drobny śnieg i kruki.
+// Światło otoczenia jest jasne i chłodne, słońce ciepłe i miękkie: cienie są niebieskawe, ale nigdzie nie jest ciemno.
+function themeLodospad(M, root) {
+  const rand = rng(1912), FOG = '#e3b3c0', tarcza = V3(1, 0.17, 0.1);
+  const sky = skyTexture({
+    stops: [[90, '#4c5fae'], [62, '#6a76c0'], [44, '#9184c6'], [31, '#bd90bf'], [21, '#e29cac'], [12, '#f7ac9c'], [5, '#ffc6a0'], [0, '#f3b3ad'], [-6, '#d49fb4'], [-90, '#7f7299']],
+    paint: (x, W, H, px, wrap) => {
+      const r = rng(63), [sx, sy] = px(tarcza.clone().normalize());
+      wrap((o) => { for (const [R, c, a] of [[560, '255,178,128', 0.6], [250, '255,206,146', 0.62], [96, '255,238,196', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(sx + o, sy, 25, 0, Math.PI * 2); x.fill(); });
+      for (let i = 0; i < 46; i++) {                          // długie, rozmyte smugi chmur podświetlone od dołu
+        const el = 14 + r() * 46, cy = elevY(H, el), cx = r() * W, len = (150 + r() * 330) * (1 - el / 130), th = 5 + r() * 13, k = r(), col = k < 0.5 ? '255,190,178' : k < 0.8 ? '255,214,196' : '214,160,206', a = 0.16 + r() * 0.24;
+        wrap((o) => { x.save(); x.translate(cx + o, cy); x.scale(len, th); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.55})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI * 2); x.fill(); x.restore(); });
+      }
+      const puff = (cx, cy, s, a) => {                          // miękka chmura: fioletowy spód, coraz cieplejsze plamy od strony słońca
+        const b = []; for (let i = 0; i < 24; i++) { const t = r() - 0.5, q = Math.max(0.08, 1 - Math.abs(t) * 1.9); b.push([t * 300 * s, -(r() ** 1.3) * q * 58 * s, (12 + r() * 22) * s * (0.6 + q * 0.6)]); } let dx0 = ((sx - cx + W * 1.5) % W) - W / 2; dx0 = Math.sign(dx0) * Math.min(1, Math.abs(dx0) / 300);
+        wrap((o) => { x.save(); x.beginPath(); x.rect(cx + o - 320 * s, cy - 240 * s, 640 * s, 246 * s); x.clip();
+          for (const [dx, dy, k, m, col] of [[0, 0, 1.12, 0.6, '196,138,184'], [0.06, -0.12, 1.0, 0.3, '236,160,174'], [0.12, -0.24, 0.92, 0.1, '255,190,176']]) for (const [bx, by, br] of b) { const X = cx + o + bx + dx * br * dx0, Y = cy + by + dy * br, R = br * k, h = 0.45 + 0.55 * Math.min(1, -by / (40 * s)), al = a * (m < 0.85 ? h : 1), g = x.createRadialGradient(X, Y, R * m, X, Y, R); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fill(); }
+          x.restore(); });
+      };
+      for (let i = 0; i < 11; i++) puff((i / 11) * W + r() * 120, elevY(H, 9 + r() * 9), 0.4 + r() * 0.5, 0.5);
+      const y0 = elevY(H, 10), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(248,182,170,0)'); g.addColorStop(1, 'rgba(240,186,186,.9)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
+    },
+  });
+  // ---- góry: wielokątne szczyty ze śniegiem, od strony słońca różowe, po drugiej fioletowe ----
+  const P = [], C = [], c = new THREE.Color(), q = new THREE.Color(), L = V3(...SLONCE_L).normalize(), a1 = V3(), a2 = V3(), nn = V3();
+  const tri = (a, b, d, sn) => { nn.copy(a1.subVectors(b, a)).cross(a2.subVectors(d, a)).normalize(); const l = Math.max(0, nn.dot(L)); c.set(sn ? '#b9b0dc' : '#8a7fae').lerp(q.set(sn ? '#ffe0da' : '#d69aa6'), 0.12 + l * 0.95); for (const v of [a, b, d]) { P.push(v.x, v.y, v.z); C.push(c.r, c.g, c.b); } };
+  const szczyt = (x, z, R, h) => { const n = 9, a0 = rand() * 6, rr = Array.from({ length: n }, (_, i) => (i % 2 ? 0.74 : 1.02) + rand() * 0.2), K = [[1, 0], [0.62, 0.36], [0.34, 0.64], [0.13, 0.88]].map(([k, y], j) => rr.map((w, i) => { const a = a0 + (i / n) * 6.283 + (rand() - 0.5) * 0.16; return V3(x + Math.cos(a) * R * k * w, -3 + h * (y + (j ? (rand() - 0.5) * 0.08 : 0)), z + Math.sin(a) * R * k * w); })), top = V3(x, -3 + h, z); for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n, sn = j > 0 || rand() < 0.35; tri(K[j][i], K[j + 1][i], K[j + 1][k], sn); tri(K[j][i], K[j + 1][k], K[j][k], j > 1 || (j && rand() < 0.7)); } for (let i = 0; i < n; i++) tri(K[3][i], top, K[3][(i + 1) % n], true); };
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + rand() * 0.16, w = Math.cos(a - 0.1), d = 175 + rand() * 60, h = (w > 0.8 ? 14 : 34) + rand() * (w > 0.8 ? 14 : 44); szczyt(Math.cos(a) * d, Math.sin(a) * d, h * (1.15 + rand() * 0.5), h); }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.userData.deco = true; m.raycast = () => {}; root.add(m); }
+  { const g = new THREE.RingGeometry(52, 260, 48, 1, 0.62, 5.04); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#ddd6ea', roughness: 1 })); m.position.y = -0.4; m.userData.deco = true; m.raycast = () => {}; root.add(m); }
+  // ---- dalekie ściany lasu: proste, ośnieżone stożki ----
+  { const K = new Kit(); for (let i = 0; i < 150; i++) { const a = rand() * 6.283, w = Math.cos(a - 0.1); if (w > 0.84) continue; const d = 62 + rand() * 46, h = 8 + rand() * 7, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 4 + rand() * 4; K.add(new THREE.ConeGeometry(h * 0.27, h, 6, 1), i % 2 ? '#8f8fb4' : '#a29cc0', M4(x, y + h / 2 - 3, z, 0, rand() * 6)); K.add(new THREE.ConeGeometry(h * 0.2, h * 0.62, 6, 1), '#efe0ea', M4(x, y + h * 0.71 - 3, z, 0, rand() * 6)); } K.meshes(false).forEach((m) => { m.userData.deco = true; m.raycast = () => {}; root.add(m); }); }
+  // ---- drobny, spokojny śnieg (ruch w shaderze) ----
+  const N = 2600, pos = new Float32Array(N * 3), seed = new Float32Array(N); for (let i = 0; i < N; i++) { pos[i * 3] = (rand() * 2 - 1) * 36; pos[i * 3 + 1] = rand() * 22; pos[i * 3 + 2] = (rand() * 2 - 1) * 44; seed[i] = rand() * 6.283; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); geo.boundingSphere = new THREE.Sphere(V3(0, 11, 0), 70);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; { const x = cv.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); } const flake = new THREE.CanvasTexture(cv), uT = { value: 0 };
+  // pod dachem i w jaskini nie pada: płatek niższy niż strop chowa się pod ziemię
+  const mat = new THREE.PointsMaterial({ color: '#fff4f6', size: 0.085, map: flake, transparent: true, opacity: 0.85, depthWrite: false }); mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT;\nattribute float aSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.y = mod(position.y - uT * (0.45 + 0.4 * fract(aSeed * 3.7)), 22.0);
+      transformed.x = mod(position.x + 36.0 + uT * 0.22 + sin(uT * 0.6 + aSeed) * 0.6, 72.0) - 36.0;
+      transformed.z += cos(uT * 0.45 + aSeed * 1.3) * 0.5;
+      vec2 sA = transformed.xz * (transformed.z < 0.0 ? 1.0 : -1.0);
+      if (transformed.y < 3.3 && ((sA.x > -16.0 && sA.x < -5.4 && sA.y > -15.5 && sA.y < -6.1) || (sA.x > 5.0 && sA.x < 14.8 && sA.y > -12.4 && sA.y < -3.4))) transformed.y = -5.0;
+      if (transformed.y < 2.3 && abs(transformed.x) < 2.2 && abs(transformed.z) < 3.2) transformed.y = -5.0;`);
+  }; mat.customProgramCacheKey = () => 'bean-lodospad-snieg'; const snow = new THREE.Points(geo, mat); snow.frustumCulled = false; snow.renderOrder = 3; snow.userData.deco = true; snow.raycast = () => {}; root.add(snow);
+  // ---- kruki nad lasem ----
+  const kruki = birds(6, rand, '#3a2f45'); kruki.forEach((b) => { b.userData.deco = true; b.scale.setScalar(1.3); root.add(b); });
+  const top = root.parent || root; let tick = null; top.traverse((o) => { if (o.userData.tick) tick = o.userData.tick; });
+  const T = {
+    sky, fog: FOG, near: 48, far: 330, hemi: ['#bfc6ff', '#b8a0c2', 1.04], sun: ['#ffbd90', 2.35], sunOff: V3(...SLONCE_L), env: sky, envI: 0.42, cien: 0.05,
+    update(t) { uT.value = t; if (tick) tick(t); kruki.forEach((b, i) => { const u = b.userData, a = u.a + t * 0.09 * u.s; b.position.set(34 * Math.cos(a) * u.r + (i % 2 ? 26 : -26), 22 + u.h, 44 * Math.sin(a) * u.r); b.rotation.y = -a; b.scale.set(1.3, 1.3 * Math.sin(t * 5.5 + u.ph), 1.3); }); },
+  };
+  T.update(0);
+  return T;
+}
+
+const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Lodospad: themeLodospad };
 
 // klocki low poly wspólne z mapami budowanymi w kodzie (zrodla/bagno-scena.js)
 export { Kit, M4, V3, between, jitter, rng, mats, addPalm, addRushes, addLily, neonSign };
