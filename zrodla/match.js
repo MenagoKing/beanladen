@@ -2,7 +2,7 @@
 // Po GRAJ w lobby (stawka i losowanie mapy są w lobby): szukanie przeciwnika → wczytywanie obu graczy (nad sceną lobby);
 // bez mapy z lobby mecz sam ją losuje (karty map z miniaturami z silnika).
 // potem w grze: plansza meczu (mapa, stawka, rundy, przeciwnik) → odliczanie → runda → ZWYCIĘSTWO / PORAŻKA z wynikiem.
-// Każde zabójstwo kończy rundę, mecz trwa do 3 wygranych rund. Podczas plansz i odliczania gracze stoją w miejscu.
+// Każde zabójstwo kończy rundę, mecz trwa do S.need wygranych rund (1v1: 6, z botem: do wyboru). Podczas plansz i odliczania gracze stoją w miejscu.
 //
 // Użycie: const match = createMatch(hooks); match.start({map, stake}) po GRAJ; match.kill('me' | 'op') przy zabójstwie;
 // match.update(dt, paused) w każdej klatce. Haki gry opisane są przy createMatch.
@@ -12,7 +12,7 @@
 import { loader } from './loader.js';
 import { MAP_IMG, t as tr, mapName } from './lobby-ui.js';
 
-export const ROUNDS_TO_WIN = 3;
+export const RUND_1V1 = 6;                // tyle samo co na serwerze (mecz.mjs)
 const OPP_NAMES = ['Groszek', 'Bobek_PL', 'Fasolino', 'Cieciorka', 'Soczewica', 'Edamame', 'Pinto', 'Mung', 'Wielki Bób',
   'Fasolada', 'Strączek', 'Kidney', 'BeanSniper', 'ZiarnoX', 'Lima', 'Adzuki', 'Tyczny', 'Szparag'];
 const LOBBY_PHASES = new Set(['search', 'found', 'draw', 'load']);
@@ -220,7 +220,7 @@ const HTML = `
 <div id="mt-curtain"></div>`;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pipsHtml = n => Array.from({ length: ROUNDS_TO_WIN }, (_, i) => `<u class="${i < n ? 'f' : ''}"></u>`).join('');
+const pipsHtml = (n, need) => Array.from({ length: need }, (_, i) => `<u class="${i < n ? 'f' : ''}"></u>`).join('');
 const rand = (a, b) => a + Math.random() * (b - a);
 // tło karty mapy, zanim gotowa jest miniatura z silnika
 const MAP_TINT = { oazabl: ['#ffd9a0', '#c98a3a'], magazynbl: ['#9aa3ad', '#2a2f3a'], bazabl: ['#cfd6de', '#5c6672'], oaza: ['#b9c97a', '#3f5a2e'], magazyn: ['#7fc4f0', '#1d5a9a'], baza: ['#ff7ac8', '#5a2a8a'], iglo: ['#e6f2fb', '#5f8fbf'], kaskady: ['#f2a23a', '#c8693c'], mars: ['#e0a07c', '#7a3220'], port: ['#f5c2ae', '#2a7f8c'], kanion: ['#ffb26a', '#7a3f7c'] };
@@ -254,7 +254,7 @@ export function createMatch(g) {
   const mm = $('mt-mm'), vs = $('mt-vs'), opCard = $('mt-opcard'), mapsEl = $('mt-maps'), title = $('mt-title');
   const strip = $('mt-strip'), hud = $('mt-hud'), dim = $('mt-dim'), count = $('mt-count'), curtain = $('mt-curtain');
 
-  const S = { me: 0, op: 0, round: 1, nick: 'Gracz', opp: '', mapIdx: -1, mapName: '', stake: 0, preset: null };
+  const S = { me: 0, op: 0, round: 1, nick: 'Gracz', opp: '', mapIdx: -1, mapName: '', stake: 0, preset: null, need: RUND_1V1 };
   let opts = {};                             // z lobby: { map: nazwa wylosowanej mapy, stake: stawka pobrana z portfela }
   const money = v => g.money ? g.money(v) : String(v);
   const stakeChip = () => S.stake ? `<span class="mt-chip"><small>${tr('mt.stake')}</small>${COIN}<b>${esc(money(S.stake))}</b></span>` : '';
@@ -272,15 +272,15 @@ export function createMatch(g) {
   const hideStrip = () => { strip.classList.remove('on'); };
   function renderHud(bump) {
     $('mt-hme').textContent = S.nick; $('mt-hop').textContent = S.opp;
-    $('mt-hpme').innerHTML = pipsHtml(S.me); $('mt-hpop').innerHTML = pipsHtml(S.op);
+    $('mt-hpme').innerHTML = pipsHtml(S.me, S.need); $('mt-hpop').innerHTML = pipsHtml(S.op, S.need);
     $('mt-hround').textContent = S.round;
     const a = $('mt-hsme'), b = $('mt-hsop'); a.textContent = S.me; b.textContent = S.op;
     if (bump) { const el = bump === 'me' ? a : b; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
   function scoreRow() {
-    return `<div class="mt-score"><div class="me"><span class="nm">${esc(S.nick)}</span><span class="pips">${pipsHtml(S.me)}</span></div>`
+    return `<div class="mt-score"><div class="me"><span class="nm">${esc(S.nick)}</span><span class="pips">${pipsHtml(S.me, S.need)}</span></div>`
       + `<b class="${S.me >= S.op ? 'lead' : ''}">${S.me}</b><i>:</i><b class="${S.op >= S.me ? 'lead' : ''}">${S.op}</b>`
-      + `<div class="op"><span class="nm">${esc(S.opp)}</span><span class="pips">${pipsHtml(S.op)}</span></div></div>`;
+      + `<div class="op"><span class="nm">${esc(S.opp)}</span><span class="pips">${pipsHtml(S.op, S.need)}</span></div></div>`;
   }
   function setCount(txt, go) {
     const b = $('mt-cnum'); b.textContent = txt; b.className = ''; void b.offsetWidth; b.className = go ? 'go' : 'pop';
@@ -291,7 +291,7 @@ export function createMatch(g) {
   function go(p) { phase = p; t = 0; (ENTER[p] || (() => {}))(); }
   const ENTER = {
     search() {
-      Object.assign(S, { me: 0, op: 0, round: 1, nick: g.nick(), opp: '', mapIdx: -1, mapName: '', stake: +opts.stake > 0 ? +opts.stake : 0, preset: opts.map || null, forceWin: false });
+      Object.assign(S, { me: 0, op: 0, round: 1, nick: g.nick(), opp: '', mapIdx: -1, mapName: '', stake: +opts.stake > 0 ? +opts.stake : 0, preset: opts.map || null, need: opts.need || RUND_1V1, forceWin: false });
       oppGo = false; sentReady = false; inSent = false; srvCount = false;
       frozen = false; lastWinner = null; switched = false; roul = null; drawDone = -1;
       root.classList.remove('needclick');
@@ -345,19 +345,19 @@ export function createMatch(g) {
       renderHud(); hud.classList.add('on'); dim.classList.add('on'); document.body.classList.add('mt-on');
       showStrip('intro', `<span class="mt-tag">${tr('mt.match')}</span>
         <div class="mt-vsrow"><div class="me"><span class="nm">${esc(S.nick)}</span><small>${tr('mt.you')}</small></div><div class="mt-vsx">VS</div><div class="op"><span class="nm">${esc(S.opp)}</span><small>${tr('mt.opponent')}</small></div></div>
-        <div class="mt-chips"><span class="mt-chip"><small>${tr('mt.map')}</small><b>${esc(mapName(S.mapName).toUpperCase())}</b></span>${stakeChip()}<span class="mt-chip"><small>${tr('mt.rounds')}</small><b>${tr('mt.firstTo', { n: ROUNDS_TO_WIN })}</b></span></div>
+        <div class="mt-chips"><span class="mt-chip"><small>${tr('mt.map')}</small><b>${esc(mapName(S.mapName).toUpperCase())}</b></span>${stakeChip()}<span class="mt-chip"><small>${tr('mt.rounds')}</small><b>${tr('mt.firstTo', { n: S.need })}</b></span></div>
         <div class="mt-clickhint">${tr('mt.clickStart')}</div>`);
     },
     count() {
       frozen = true; hideStrip(); dim.classList.remove('on'); renderHud();
-      $('mt-cround').textContent = tr('mt.round') + ' ' + S.round + (S.me === ROUNDS_TO_WIN - 1 && S.op === ROUNDS_TO_WIN - 1 ? ' · ' + tr('mt.decider') : '');
+      $('mt-cround').textContent = tr('mt.round') + ' ' + S.round + (S.me === S.need - 1 && S.op === S.need - 1 ? ' · ' + tr('mt.decider') : '');
       count.classList.add('on'); countN = 3; setCount('3'); sfx('count');
     },
     live() { frozen = false; if (g.live) g.live(); },
     killcam() { frozen = true; },
     result() {
-      const won = lastWinner === 'me', k = ROUNDS_TO_WIN - S.me;
-      const note = S.me === ROUNDS_TO_WIN - 1 && S.op === ROUNDS_TO_WIN - 1 ? tr('mt.nextDecides')
+      const won = lastWinner === 'me', k = S.need - S.me;
+      const note = S.me === S.need - 1 && S.op === S.need - 1 ? tr('mt.nextDecides')
         : k === 1 ? tr('mt.need1') : tr('mt.needN', { n: k });
       dim.classList.add('on'); curtainT = -1;
       showStrip(won ? 'win' : 'loss', `<span class="mt-sub">${tr('mt.round')} ${S.round}</span><div class="mt-big">${tr(won ? 'mt.win' : 'mt.loss')}</div>${scoreRow()}<span class="mt-note">${note}</span>`);
@@ -447,16 +447,16 @@ export function createMatch(g) {
       if (t >= 4.4 && !inSent) { inSent = true; if (g.introDone) g.introDone(); hideStrip(); count.classList.add('on'); $('mt-cround').textContent = tr('mt.waitOpp'); $('mt-cnum').textContent = ''; }
     },
     count() {
-      const n = 3 - Math.floor(t / .8);
+      const n = 3 - Math.floor(t);
       if (n !== countN && n > 0) { countN = n; setCount(String(n)); sfx('count'); }
-      if (t >= 2.4) { countN = 0; setCount(tr('mt.fight'), true); sfx('go'); go('live'); }
+      if (t >= 3) { countN = 0; setCount(tr('mt.fight'), true); sfx('go'); go('live'); }
     },
     live() { if (t >= 1 && count.classList.contains('on')) count.classList.remove('on'); },
     killcam() {
-      if (t >= 1.0) go(S.me >= ROUNDS_TO_WIN || S.op >= ROUNDS_TO_WIN ? 'final' : 'result');
+      if (t >= 1.0) go(S.me >= S.need || S.op >= S.need ? 'final' : 'result');
     },
     result() {
-      if (t >= 3.1 && curtainT < 0) { curtainT = 0; curtain.classList.add('on'); }
+      if (t >= 2 && curtainT < 0) { curtainT = 0; curtain.classList.add('on'); }
       if (curtainT >= 0) {
         curtainT += DT;
         if (curtainT >= .4 && curtainT < 1) { curtainT = 1; S.round++; hideStrip(); g.resetRound(); go('count'); curtain.classList.remove('on'); }
@@ -478,7 +478,7 @@ export function createMatch(g) {
     (TICK[phase] || (() => {}))();
   }
   // napisy statycznego HTML w języku gracza (data-i18n), odświeżane przy każdym starcie meczu
-  function i18nStatic() { root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n, { n: ROUNDS_TO_WIN }); });
+  function i18nStatic() { root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n, { n: S.need }); });
     root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = tr(el.dataset.i18nTitle); }); }
   function hideAll() {
     mm.hidden = true; hideStrip(); hud.classList.remove('on'); dim.classList.remove('on'); count.classList.remove('on');
@@ -501,7 +501,7 @@ export function createMatch(g) {
 
   return {
     // o = { map, stake } z lobby; bez mapy mecz sam ją losuje
-    start(o) { opts = o || {}; i18nStatic(); hideAll(); go('search'); },
+    start(o) { opts = o || {}; S.need = opts.need || RUND_1V1; i18nStatic(); hideAll(); go('search'); },
     abort, cancel, update,
     // zabójstwo kończy rundę: 'me' = gracz wygrał rundę, 'op' = przeciwnik
     kill(w) {

@@ -319,9 +319,9 @@ function accept(p, s, now) {
   const map = p._map, ladder = MECZ.inLadder(map, s.x, s.y, s.z), sup = MECZ.supportTop(map, s.x, s.z, s.y);
   const sp = Math.hypot(s.x - p.x, s.z - p.z) / Math.max(0.02, now - p.lastT);
   Object.assign(p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, cr: s.cr, sl: s.sl, ads: s.ads, run: s.run, air: s.air, legYaw: s.legYaw, lastT: now });
-  p.speed01 = Math.min(1, sp / 6.8);
-  if (ladder || Math.abs(s.y - sup) < 0.15) { p.lastGroundY = ladder ? Math.max(s.y, sup) : s.y; p.airSince = 0; p.ground = true; p.gx = s.x; p.gy = s.y; p.gz = s.z; }
-  else { if (!p.airSince) p.airSince = now; p.ground = false; }
+  p.speed01 = Math.min(1, sp / 7.2);
+  if (ladder || Math.abs(s.y - sup) < 0.15) { p.lastGroundY = ladder ? Math.max(s.y, sup) : s.y; p.podY = p.lastGroundY; p.airSince = 0; p.ground = true; p.gx = s.x; p.gy = s.y; p.gz = s.z; }
+  else { if (!p.airSince) p.airSince = now; p.ground = false; p.podY = Math.max(p.podY || 0, sup); }   // podY: podłoże widziane w locie (checkMove w mecz.mjs)
   MECZ.pushHist(p, s.ts); p.ts = s.ts;                         // historia do kompensacji opóźnienia: chwila z zegara gracza (stampOf)
   p.trail.push({ t: now, x: s.x, z: s.z }); while (p.trail.length && now - p.trail[0].t > 2.5) p.trail.shift();
   // ruch kończy ochronę po odrodzeniu dopiero po wyjściu ze strefy (2 m) – gracz nie jest zabijany na spawnie, ale też nie biega nietykalny

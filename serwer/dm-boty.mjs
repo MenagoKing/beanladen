@@ -143,7 +143,7 @@ export function botStep(game, b, now, dt, send) {
   b.pitch += clamp(tPitch - b.pitch, -b.turn * dt, b.turn * dt);
 
   // nogi i animacja biegu jak w grze (kierunek ruchu względem patrzenia)
-  b.run += (Math.min(1, sp / 6.8) - b.run) * Math.min(1, dt * 9);
+  b.run += (Math.min(1, sp / 7.2) - b.run) * Math.min(1, dt * 9);
   if (sp > 0.35) {
     const vx = -Math.sin(b.dir), vz = -Math.cos(b.dir), fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw), rx = Math.cos(b.yaw), rz = -Math.sin(b.yaw);
     const a = Math.atan2(vx * rx + vz * rz, vx * fx + vz * fz), ab = Math.abs(a);

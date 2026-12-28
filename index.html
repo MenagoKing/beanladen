@@ -135,8 +135,6 @@
   #banner{left:50%;top:32%;transform:translate(-50%,-50%);font:800 44px/1 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 3px 14px rgba(0,0,0,.55);opacity:0;white-space:nowrap}
   #banner.show{animation:bn 1.3s ease forwards}
   @keyframes bn{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
-  #fatigue{left:50%;top:calc(50% + 34px);width:64px;height:4px;margin-left:-32px;border-radius:2px;background:rgba(0,0,0,.35);overflow:hidden;opacity:0;transition:opacity .25s}
-  #fatigue i{display:block;height:100%;width:0;background:#ffb347}
   #dmg{inset:0;box-shadow:inset 0 0 120px rgba(255,0,0,0);transition:box-shadow .2s}
   body.mt-on #score{display:none}body.mt-on #vlabel{top:78px}
   /* HUD w stylu gry: granatowe szkło ze skośnymi krawędziami i złoty akcent jak tablica wyniku meczu; liczby krojem Anton */
@@ -159,6 +157,16 @@
   #hp i b{background:currentColor;transition:width .12s}
   #hp .ar.off svg,#hp .ar.off i{opacity:.4}
   #hp.low .zd{color:var(--cs-red)}
+  /* stamina ślizgu: podziałka co 34% = jeden ślizg */
+  #hp .st{margin-left:calc(20*var(--u));gap:calc(8*var(--u))}
+  #hp .st.full{opacity:.55}
+  #hp .st i{width:calc(104*var(--u));overflow:hidden}
+  #hp .st i b{background:#f0d36a;transition:width .08s linear,background .2s}
+  #hp .st i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(34% - 1px),rgba(0,0,0,.6) calc(34% - 1px) 34%,transparent 34% calc(68% - 1px),rgba(0,0,0,.6) calc(68% - 1px) 68%,transparent 68%)}
+  #hp .st.low i b{background:rgba(255,224,138,.45)}
+  #hp .st.low svg,#hp .st.deny svg{fill:var(--cs-red);opacity:1}
+  #hp .st.deny{animation:st-deny .25s steps(2) 2}
+  @keyframes st-deny{50%{transform:translateX(3px)}}
   /* amunicja: magazynek / zapas i pięć pochylonych nabojów (znikają przy ostatnich pięciu, przy strzale podskakują) */
   #ammo{right:0;padding:0 calc(34*var(--u)) 0 calc(110*var(--u));background:linear-gradient(270deg,rgba(0,0,0,.5),rgba(0,0,0,.34) 60%,transparent)}
   #ammo small,#ammo .rl{display:none}
@@ -181,9 +189,9 @@
   #slots .sl b{position:absolute;right:0;top:0;font:700 calc(16*var(--u))/1 var(--cs-num);opacity:.75}
   #slots .sl.on img{opacity:1;filter:drop-shadow(0 0 calc(3*var(--u)) rgba(0,0,0,.8))}
   #slots .sl.on span{display:block}#slots .sl.on b{opacity:1}
-  /* w CS:GO nie ma krzyżyka trafienia, liczb obrażeń ani paska zmęczenia */
-  #marker,#dmgnums,#fatigue{display:none}
-  @media (prefers-reduced-motion:reduce){#bullets.kick{animation:none}}
+  /* w CS:GO nie ma krzyżyka trafienia, liczb obrażeń */
+  #marker,#dmgnums{display:none}
+  @media (prefers-reduced-motion:reduce){#bullets.kick,#hp .st.deny{animation:none}}
   /* menu pauzy: granatowe szkło, złota linia, krój Anton – jak tablica wyniku i HUD */
   #overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;cursor:default;
     background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(8,18,40,.38),rgba(3,7,18,.8))}
@@ -245,14 +253,13 @@
 <div id="vlabel" class="hud"></div>
 <div id="slots" class="hud"></div>
 <div id="score" class="hud">Trafione cele <b id="kills">0</b></div>
-<div id="hp" class="hud"><div class="v zd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"/></svg><em id="hpnum">100</em><i><s id="hpghost"></s><b id="hpbar"></b></i></div><div class="v ar off" id="arv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3h17v9.2c0 4.5-3.6 7.7-8.5 9.8-4.900-2.100-8.500-5.300-8.500-9.800z"/></svg><em id="arnum">0</em><i><b id="arbar" style="width:0"></b></i></div></div>
+<div id="hp" class="hud"><div class="v zd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 2h7v6.5H22v7h-6.5V22h-7v-6.5H2v-7h6.5z"/></svg><em id="hpnum">100</em><i><s id="hpghost"></s><b id="hpbar"></b></i></div><div class="v ar off" id="arv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3h17v9.2c0 4.5-3.6 7.7-8.5 9.8-4.900-2.100-8.500-5.300-8.500-9.800z"/></svg><em id="arnum">0</em><i><b id="arbar" style="width:0"></b></i></div><div class="v st" id="stam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.5 4.500 13.700h5.900L8.900 22.500 19.500 9.600h-6.300z"/></svg><i><b id="stambar"></b></i></div></div>
 <div id="dmg" class="hud"></div>
 <div id="lockHint" class="hud" hidden>Kliknij, aby sterować myszą</div>
-<div id="fatigue" class="hud"><i id="fatbar"></i></div>
 <div id="banner" class="hud"></div>
 <div id="ammo" class="hud"><small id="state"></small><div class="row"><b id="mag">30</b><span class="res" id="reserve">120</span><div id="bullets"></div></div><i class="rl"><b></b></i></div>
 <div id="overlay"><div id="pm" role="dialog" aria-modal="true" aria-labelledby="ovTitle"><small class="pm-tag" id="pmTag">STRZELNICA</small><h1 id="ovTitle">Menu</h1><p id="ovText">Gra toczy się dalej. Naciśnij Esc albo kliknij Wznów, aby wrócić.</p><div class="pm-list" id="pmMenu"><button type="button" class="pm-btn pri" id="pmResume"><span id="ovGo">WZNÓW</span><kbd>ESC</kbd></button><button type="button" class="pm-btn" id="pmOpenSet"><span>Ustawienia</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button><button type="button" class="pm-btn danger" id="toLobby"><span>Wróć do lobby</span></button></div><div id="pmSet" hidden><div class="pm-rows" id="pmRows"></div><button type="button" class="pm-btn ghost" id="pmBack"><span>‹&nbsp; Wróć</span></button></div><div id="pmQuit" hidden><h2>Na pewno?</h2><div class="pm-warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg><p id="pmQuitTxt"></p></div><div class="pm-loss" id="pmLoss"><small>TRACISZ STAWKĘ</small><b id="pmLossAmt"></b></div><div class="pm-list"><button type="button" class="pm-btn pri" id="pmStay"><span>Zostań w meczu</span><kbd>ESC</kbd></button><button type="button" class="pm-btn quit" id="pmQuitYes"><span>Tak, wychodzę</span></button></div></div></div></div>
-<link rel="modulepreload" href="gra/c-DSMXXVK2.js"><link rel="modulepreload" href="gra/c-YNMUTOYG.js"><link rel="modulepreload" href="gra/c-JABO3BL5.js"><link rel="modulepreload" href="gra/c-P6MGIJ4F.js"><link rel="modulepreload" href="gra/c-PWN5V3QN.js"><link rel="modulepreload" href="gra/c-LGZH5UVJ.js"><link rel="modulepreload" href="gra/c-BR4MPUMV.js"><link rel="modulepreload" href="gra/c-CC7SQYIW.js"><link rel="modulepreload" href="gra/c-4UTR4ZGQ.js"><link rel="modulepreload" href="gra/c-HOVKKKLS.js"><link rel="modulepreload" href="gra/c-GESGGPFB.js"><link rel="modulepreload" href="gra/c-JPQCGHAY.js"><script type="module" src="gra/gra-IQCLJD6C.js"></script>
+<link rel="modulepreload" href="gra/c-4MNXXGMN.js"><link rel="modulepreload" href="gra/c-YNMUTOYG.js"><link rel="modulepreload" href="gra/c-JABO3BL5.js"><link rel="modulepreload" href="gra/c-P6MGIJ4F.js"><link rel="modulepreload" href="gra/c-PWN5V3QN.js"><link rel="modulepreload" href="gra/c-LGZH5UVJ.js"><link rel="modulepreload" href="gra/c-BR4MPUMV.js"><link rel="modulepreload" href="gra/c-CC7SQYIW.js"><link rel="modulepreload" href="gra/c-4UTR4ZGQ.js"><link rel="modulepreload" href="gra/c-HOVKKKLS.js"><link rel="modulepreload" href="gra/c-GESGGPFB.js"><link rel="modulepreload" href="gra/c-JPQCGHAY.js"><script type="module" src="gra/gra-YKX4WFX2.js"></script>
 
 
 </body></html>

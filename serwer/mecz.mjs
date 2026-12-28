@@ -8,6 +8,8 @@
 // Moduł nie zna WebSocketu: serwer.mjs woła handleMessage/tick i wysyła to, co zwróci funkcja send.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { RUCH, NAJSZYBSZA } from '../zrodla/ruch.js';
+import { BARIERY } from '../zrodla/bariery.js';
 
 // ---------------- stałe zgodne z grą (zrodla/index.html, weaponry.js) ----------------
 export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];          // 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18; indeksy jak w paczkach ruchu
@@ -18,15 +20,16 @@ export const WEAPONS = {
   glock: { rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
   usps: { rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24, reload: 1.95, spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
 };
-const R = 0.3;                         // promień gracza w fizyce gry
 const K = 1.62 / 1.5;                  // wzrost postaci (1,62 m) względem dawnego 1,5 m: mnożnik wysokości oczu i stref trafień (w grze: WZR w index.html)
 const CROUCH_DROP = 0.25 * K;          // o tyle opada tułów w przysiadzie
 const EYE = (s) => s.y + K * (1.3 - 0.1 * (s.sl || 0)) - s.cr * (CROUCH_DROP + 0.12 * K);
-// ruch (fizyka gracza: sprint 6,8 m/s, wślizg do ~10,4 m/s, skok 1,09 m, drabina 3,4 m/s)
-const V_MAX = 11.5, V_AVG = 9.0, SLACK = 1.0, JUMP_H = 1.35, UP_V = 7.5, SUP_M = 0.45;
-const ROUND_DELAY = 6.6;               // od zabójstwa do „WALCZ!” (killcam 1 s + wynik 3,1 s + kurtyna + odliczanie 2,4 s)
-const START_DELAY = 6.8;               // od 'go' do „WALCZ!” (wczytanie + intro 4,4 s + odliczanie 2,4 s)
-const COUNT_DELAY = 2.4;               // pierwsza runda: od 'count' (obaj gracze są już na mapie, po intro) do „WALCZ!”
+// ruch: limity z fizyki gry (ruch.js: bieg 7,2 m/s × broń, ślizg do ~10,2 m/s, skok 1,6 m) z zapasem na sieć
+const V_SLIZG = RUCH.BIEG * NAJSZYBSZA + RUCH.SLIZG_V;
+const V_MAX = V_SLIZG + 1.6, V_AVG = 9.6, SLACK = 1.0, JUMP_H = RUCH.SKOK ** 2 / (2 * RUCH.G) + 0.25, UP_V = RUCH.SKOK + 0.6, SUP_M = RUCH.R + 0.07;
+export const ROUNDS_TO_WIN = 6;         // mecz 1v1 do tylu wygranych rund (tak samo RUND_1V1 w zrodla/match.js)
+const ROUND_DELAY = 6.4;               // od zabójstwa do „WALCZ!” (killcam 1 s + wynik 2 s + kurtyna 0,4 s + odliczanie 3 s)
+const START_DELAY = 7.4;               // od 'go' do „WALCZ!” (wczytanie + intro 4,4 s + odliczanie 3 s)
+const COUNT_DELAY = 3.0;               // pierwsza runda: od 'count' (obaj gracze są już na mapie, po intro) do „WALCZ!”
 const INTRO_MAX = 20;                  // gdy klient nie zgłosi końca intro ('in') tyle sekund po 'go', odliczanie i tak rusza
 const LIVE_GRACE = 2.5;               // po tylu sekundach od planowanego startu gracz jest w grze, nawet bez 'lv'
 const REWIND_MAX = 0.35;               // kompensacja opóźnienia: maksymalne cofnięcie przeciwnika (s) – więcej nie daje sztuczny lag
@@ -80,7 +83,7 @@ export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL'
     const ladders = (D.ladders || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
     const bx = Math.max(...D.colliders.map((c) => Math.max(-c[0], c[3]))), bz = Math.max(...D.colliders.map((c) => Math.max(-c[2], c[5])));
     // clips: niewidzialne blokady ruchu (np. relingi nad wodą na mapie Jachty) – zatrzymują gracza, nie kule
-    const clips = (D.clips || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
+    const clips = (D.clips || []).concat(BARIERY[name] || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
     MAPS[name] = { name, boxes, ladders, clips, spawns: D.spawns, bx, bz, grid: makeGrid(boxes), clipGrid: makeGrid(clips) };
   }
   return MAPS;
@@ -241,20 +244,23 @@ function supportTop(map, x, z, y) {
   for (const b of near(map, x, z, SUP_M)) if (b.y1 <= y + 0.2 && x > b.x0 - SUP_M && x < b.x1 + SUP_M && z > b.z0 - SUP_M && z < b.z1 + SUP_M && b.y1 > top) top = b.y1;
   return top;
 }
-const inLadder = (map, x, y, z) => map.ladders.some((l) => x > l.x0 - 0.5 && x < l.x1 + 0.5 && z > l.z0 - 0.5 && z < l.z1 + 0.5 && y >= l.y0 - 0.2 && y <= l.y1 + 0.6);
-function insideSolid(map, x, y, z) {
-  for (const b of near(map, x, z, 0.3)) {
-    if (b.y1 <= y + 0.75 || b.y0 >= y + 1.6) continue;                       // stopnie pod nogami (gra potrafi na chwilę wcisnąć w stopień) i bryły nad głową
+const ladderAt = (map, x, y, z) => map.ladders.find((l) => x > l.x0 - 0.5 && x < l.x1 + 0.5 && z > l.z0 - 0.5 && z < l.z1 + 0.5 && y >= l.y0 - 0.2 && y <= l.y1 + 0.6);
+const inLadder = (map, x, y, z) => !!ladderAt(map, x, y, z);
+// krawędź podestu nad drabiną nie zatrzymuje wchodzącego (tak samo ruch.js)
+const nadDrabina = (l, b) => l && b.y0 > l.y0 + 1.2 && b.y1 < l.y1 + 0.2;
+function insideSolid(map, x, y, z, h = 1.6, lista = near(map, x, z, 0.3)) {
+  for (const b of lista) {
+    if (b.y1 <= y + 0.75 || b.y0 >= y + h) continue;                       // stopnie pod nogami (gra potrafi na chwilę wcisnąć w stopień) i bryły nad głową
     if (x > b.x0 + 0.12 && x < b.x1 - 0.12 && z > b.z0 + 0.12 && z < b.z1 - 0.12) return b;   // środek gracza w ścianie
   }
   return null;
 }
 // odcinek (ax,az)->(bx,bz) przecina wnętrze bryły na wysokości ciała -> przejście przez ścianę
-function crossesWall(map, a, b) {
+function crossesWall(map, a, b, drab) {
   const yLo = Math.min(a.y, b.y) + 0.8, yHi = Math.max(a.y, b.y) + 1.4;
   const minx = Math.min(a.x, b.x), maxx = Math.max(a.x, b.x), minz = Math.min(a.z, b.z), maxz = Math.max(a.z, b.z);
   for (const box of near(map, (a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.5)) {
-    if (box.y1 <= yLo || box.y0 >= yHi) continue;
+    if (box.y1 <= yLo || box.y0 >= yHi || nadDrabina(drab, box)) continue;
     const x0 = box.x0 + 0.1, x1 = box.x1 - 0.1, z0 = box.z0 + 0.1, z1 = box.z1 - 0.1; if (x0 >= x1 || z0 >= z1) continue;
     if (maxx < x0 || minx > x1 || maxz < z0 || minz > z1) continue;
     // Liang–Barsky dla odcinka w prostokącie
@@ -278,11 +284,16 @@ export function checkMove(room, p, s, now) {
   const old = p.trail.find((q) => now - q.t <= 2.2 && now - q.t >= 1.5);
   if (old && Math.hypot(s.x - old.x, s.z - old.z) > V_AVG * (now - old.t) + SLACK) return 'za szybko (średnio)';
   if (s.y - p.y > UP_V * dt + 0.6) return 'za szybko w górę';
-  const ladder = inLadder(map, s.x, s.y, s.z);
-  if (!ladder && s.y > p.lastGroundY + JUMP_H) return 'za wysoko';
-  const wall = insideSolid(map, s.x, s.y, s.z);
-  if (wall && insideSolid(map, p.x, p.y, p.z) !== wall) return 'w ścianie';   // wejście w ścianę (zakleszczenia z fizyki gry przepuszczamy)
-  if (crossesWall(map, p, s)) return 'przez ścianę';
+  const ladder = ladderAt(map, s.x, s.y, s.z), drab = ladder || ladderAt(map, p.x, p.y, p.z);
+  // odbicie ze stopnia, na którym gracz był tylko między paczkami: liczy się podłoże widziane w locie, najwyżej o jeden stopień wyżej
+  if (!ladder && s.y > Math.max(p.lastGroundY, Math.min(p.podY || 0, p.lastGroundY + RUCH.STOPIEN)) + JUMP_H) return 'za wysoko';
+  const h = s.cr > 0.25 ? RUCH.WYS_KUC - 0.1 : 1.6;                 // w przysiadzie i ślizgu mieści się pod niskim przejściem
+  const bryly = near(map, s.x, s.z, 0.3), wall = insideSolid(map, s.x, s.y, s.z, h, drab ? bryly.filter((b) => !nadDrabina(drab, b)) : bryly);
+  if (wall && insideSolid(map, p.x, p.y, p.z, h) !== wall) return 'w ścianie';   // wejście w ścianę (zakleszczenia z fizyki gry przepuszczamy)
+  // niewidzialne blokady (relingi, dachy i mury – bariery.js): gra przez nie nie przepuszcza, więc serwer też nie
+  const clip = map.clips.length ? insideSolid(map, s.x, s.y, s.z, h, nearClips(map, s.x, s.z, 0.3)) : null;
+  if (clip && insideSolid(map, p.x, p.y, p.z, h, nearClips(map, p.x, p.z, 0.3)) !== clip) return 'w ścianie';
+  if (crossesWall(map, p, s, drab)) return 'przez ścianę';
   // wiszenie w powietrzu: czas lotu ograniczony fizyką skoku i spadania
   const sup = supportTop(map, s.x, s.z, s.y);
   if (!ladder && s.y > sup + 0.25) {
@@ -295,9 +306,9 @@ function acceptMove(room, p, s, now) {
   const map = room.map, ladder = inLadder(map, s.x, s.y, s.z), sup = supportTop(map, s.x, s.z, s.y);
   const prevSpeed = Math.hypot(s.x - p.x, s.z - p.z) / Math.max(0.02, now - p.lastT);
   Object.assign(p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, cr: s.cr, sl: s.sl, ads: s.ads, w: s.w, run: s.run, air: s.air, legYaw: s.legYaw, lastT: now });
-  p.speed01 = Math.min(1, prevSpeed / 6.8);
-  if (ladder || Math.abs(s.y - sup) < 0.15) { p.lastGroundY = ladder ? Math.max(s.y, sup) : s.y; p.airSince = 0; p.ground = true; p.gx = s.x; p.gy = s.y; p.gz = s.z; }
-  else { if (!p.airSince) p.airSince = now; p.ground = false; }
+  p.speed01 = Math.min(1, prevSpeed / RUCH.BIEG);
+  if (ladder || Math.abs(s.y - sup) < 0.15) { p.lastGroundY = ladder ? Math.max(s.y, sup) : s.y; p.podY = p.lastGroundY; p.airSince = 0; p.ground = true; p.gx = s.x; p.gy = s.y; p.gz = s.z; }
+  else { if (!p.airSince) p.airSince = now; p.ground = false; p.podY = Math.max(p.podY || 0, sup); }
   const ts = s.ts != null ? s.ts : now; pushHist(p, ts); p.ts = ts;   // historia do kompensacji opóźnienia: chwila z zegara gracza (stampOf)
   p.trail.push({ t: now, x: s.x, z: s.z }); while (p.trail.length && now - p.trail[0].t > 2.5) p.trail.shift();
   const seat = room.p.indexOf(p), r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
@@ -493,7 +504,7 @@ function roundWon(room, w, now, out) {
   room.rec.rd.push([Math.round((now - room.t0) * 100) / 100, w]);
   room.p.forEach((p) => { p.live = false; });
   out(-1, { t: 'round', winner: w, score: room.score.slice() });
-  if (room.score[w] >= 3) { room.over = true; room.winner = w; return; }
+  if (room.score[w] >= ROUNDS_TO_WIN) { room.over = true; room.winner = w; return; }
   startRound(room, now, ROUND_DELAY);
 }
 

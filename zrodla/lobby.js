@@ -166,6 +166,21 @@ const CSS = `
 #lb-ui .lb-stake button.on b{color:#ffe28a;text-shadow:0 0 18px rgba(255,198,41,.35)}
 #lb-ui .lb-stake button.on small{color:rgba(255,226,138,.85)}
 #lb-ui .lb-stake button.on::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+/* ustawienia trybów „Z botem” i arena treningowa (w miejscu stawki) */
+#lb-ui .lb-op{display:grid;gap:7px}
+#lb-ui .lb-op[hidden]{display:none}
+#lb-ui .lb-op .r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+#lb-ui .lb-op .r>span{font:600 12px/1.15 Inter,sans-serif;color:#cfd6ea}
+#lb-ui .lb-op .s{display:flex;gap:3px;flex:none}
+#lb-ui .lb-op button,#lb-ui .lb-op select{height:30px;padding:0 9px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#eef1f7;font:600 11.5px/1 Inter,sans-serif;cursor:pointer}
+#lb-ui .lb-op select{min-width:150px;background:#1a2138}
+#lb-ui .lb-op button:hover,#lb-ui .lb-op select:hover{border-color:rgba(255,255,255,.28)}
+#lb-ui .lb-op button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d1300}
+#lb-ui .lb-op button:focus-visible,#lb-ui .lb-op select:focus-visible,#lb-ui .lb-op input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#lb-ui .lb-op .z{display:flex;align-items:center;gap:10px}
+#lb-ui .lb-op input{width:130px;accent-color:var(--acc)}
+#lb-ui .lb-op output{min-width:20px;text-align:right;font:700 16px/1 Rajdhani,sans-serif;color:#eef1f7}
+#lb-ui .lb-op small{font:500 11px/1.3 Inter,sans-serif;color:var(--mut)}
 #lb-ui .lb-stakewrap.off .lb-stake button{opacity:.38;filter:grayscale(1);cursor:not-allowed;transform:none;box-shadow:none}
 #lb-ui .lb-stakewrap.off .lb-slip{opacity:.55}
 #lb-ui .lb-stakewrap.off .lb-slip b{text-shadow:none}
@@ -533,7 +548,7 @@ const CSS = `
 #lb-ui .lb-picker{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
   padding:24px 16px;background:rgba(3,6,14,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:lb-in .18s ease;z-index:4}
 #lb-ui .lb-picker h2{margin:0;font:700 clamp(28px,3.4vw,40px)/1 Rajdhani,Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-#lb-ui .lb-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:18px;width:100%;justify-content:center}
+#lb-ui .lb-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,280px));gap:18px;width:100%;justify-content:center}
 #lb-ui .lb-tile{position:relative;display:block;aspect-ratio:16/10;padding:0;text-align:left;cursor:pointer;overflow:hidden;
   border:0;border-radius:14px;background:#0c1630;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 12px 28px rgba(0,0,0,.45);
   transition:transform .14s ease,box-shadow .14s ease}
@@ -550,11 +565,13 @@ const CSS = `
 #lb-ui .lb-tile.soon{cursor:default}
 #lb-ui .lb-tile.soon:hover{transform:none;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 12px 28px rgba(0,0,0,.45)}
 #lb-ui .lb-tile.soon:hover svg.art{transform:none}
-#lb-ui .lb-tile.soon .tag{background:#9aa7c0}
+#lb-ui .lb-tile.soon svg.art{filter:grayscale(.85) brightness(.55)}
+#lb-ui .lb-tile.soon .tag{top:auto;left:0;right:0;bottom:0;padding:9px 0;text-align:center;border-radius:0;font-size:13px;background:#ffc629}
 #lb-ui .lb-picker .lb-btn{width:auto;min-width:180px;padding:0 28px}
 /* panel trybu, stawki i GRAJ – skala na komputerze (cały element w tej samej proporcji) */
 @media (min-width:641px) and (min-height:640px){#lb-ui .lb-dock{zoom:1.012}}
 @media (min-width:1500px) and (min-height:860px){#lb-ui .lb-dock{zoom:1.1}}
+@media (max-width:1000px){#lb-ui .lb-tiles{grid-template-columns:repeat(2,minmax(0,280px))}#lb-ui .lb-picker{justify-content:flex-start;overflow-y:auto}}
 @media (max-width:640px){
   #lb-ui .lb-dock{left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom))}
   #lb-ui .lb-card{padding:10px}
@@ -860,7 +877,20 @@ const ART = {
       ${(() => { const w = String(tr('mode.range.name')).toUpperCase().replace(/[<&>"]/g, ''), fs = Math.min(62, Math.round(600 / Math.max(w.length, 1) * (/[А-яЁё]/.test(w) ? .76 : 1))); return bigText(u, 100, fs, w, '<tspan fill="url(#slv' + u + ')">' + w + '</tspan>', '#4a0d0a'); })()}   <!-- napis w języku gry -->
       ${finish(u)}</svg>`;
   },
-  duel() {
+  team() { return ART.duel('5'); },
+  // arena treningowa: celownik na fioletowym polu, napis w dwóch wierszach w języku gry
+  trening() {
+    const u = ++artN, w = String(tr('mode.trening.name')).toUpperCase().replace(/[<&>"]/g, ''), i = w.lastIndexOf(' '), l = i > 0 ? [w.slice(0, i), w.slice(i + 1)] : [w];
+    const fs = Math.min(56, Math.round(560 / Math.max(...l.map(x => x.length)) * (/[А-яЁё]/.test(w) ? .76 : 1)));
+    return `<svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><defs>${DEFS(u)}
+      <linearGradient id="ag${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a57bff"/><stop offset=".5" stop-color="#5a35c9"/><stop offset="1" stop-color="#1c0f52"/></linearGradient></defs>
+      <rect width="320" height="200" fill="url(#ag${u})"/>${stripes(18, .06)}${halftone(u)}
+      <g fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="5"><circle cx="160" cy="100" r="84"/><path d="M160 2v44M160 154v44M62 100h44M214 100h44"/></g>
+      <rect width="320" height="200" fill="url(#hl${u})"/>
+      ${l.map((x, k) => bigText(u, l.length > 1 ? 100 + (k - .5) * fs * 1.12 : 100, fs, x, '<tspan fill="url(#slv' + u + ')">' + x + '</tspan>', '#170b45')).join('')}
+      ${finish(u)}</svg>`;
+  },
+  duel(ile = '1') {
     // niebieski | biała błyskawica | czerwony; duże jedynki, mniejsze złote VS, wszystko na środku
     const u = ++artN;
     // błyskawica / _ / : stroma, zygzak na środku za VS
@@ -877,7 +907,7 @@ const ART = {
       <polygon points="${bolt}" fill="#fff" opacity=".55" filter="url(#bl${u})"/>
       <polygon points="${bolt}" fill="#000" opacity=".3" transform="translate(3 2)"/>
       <polygon points="${bolt}" fill="url(#wb${u})" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/>
-      ${glyph(u, 94, 136, 100, '1', `url(#slv${u})`, '#0a2a66')}${glyph(u, 232, 136, 100, '1', `url(#slv${u})`, '#5a0712')}
+      ${glyph(u, 94 - (ile !== '1') * 14, 136, 100, ile, `url(#slv${u})`, '#0a2a66')}${glyph(u, 232 + (ile !== '1') * 14, 136, 100, ile, `url(#slv${u})`, '#5a0712')}
       ${glyph(u, 162, 131, 86, 'VS', `url(#gold${u})`, '#3a1a04')}
       ${finish(u)}</svg>`;
   },
@@ -910,12 +940,13 @@ export const LOBBY_MAPS = [
 ];
 export const SKINS = CUSTOM_SKINS;   // skiny z kreatora: tylko dla panelu admina (rysunki były na kształt fasolki)
 const DEFAULT_MODES = [
-  { id: 'range', name: 'Strzelnica', desc: 'Solo · zestrzel czerwone fasolki', icon: 'range', tag: 'SOLO' },
-  { id: '1v1', name: '1v1', desc: 'Mapa Oaza · bot · do 5 trafień', icon: 'duel', tag: '1 NA 1' },
+  { id: '1v1', name: '1v1', desc: 'Pojedynek o stawkę · do 6 wygranych rund', icon: 'duel', tag: '1 NA 1' },
+  { id: '5v5', name: '5v5', desc: 'Wkrótce', icon: 'team', tag: 'WKRÓTCE', soon: true },   // jeszcze niedostępny: kafelek tylko zapowiada tryb
+  { id: 'bot', name: 'Z botem', desc: 'Pojedynek 1 na 1 z botem · bez stawki', icon: 'bot', tag: 'BOT' },
+  { id: 'trening', name: 'Arena treningowa', desc: 'Solo · do 20 celów na dowolnej mapie', icon: 'trening', tag: 'SOLO' },
+  { id: 'range', name: 'Strzelnica', desc: 'Solo · zestrzel cele', icon: 'range', tag: 'SOLO' },
   { id: 'dm', name: 'Deathmatch', desc: 'Za darmo · do 20 graczy · wchodzisz kiedy chcesz', icon: 'dm', tag: 'FFA' },
   { id: 'test', name: 'Test', desc: 'Otwarty serwer · do 20 graczy · bez logowania', icon: 'test', tag: 'ONLINE' },
-  // tryb „Z botem” schowany (kod trybu zostaje w grze); żeby go przywrócić, dopisz kafelek:
-  // { id: 'bot', name: 'Z botem', desc: 'Trening 1 na 1 · bez stawki i serwera · do 3 wygranych rund', icon: 'bot', tag: 'BOT' },
 ];
 
 // deterministyczny generator losowy, żeby las wyglądał zawsze tak samo
@@ -950,12 +981,12 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
     $('lb-mode-name').textContent = mName(mode); $('lb-mode-desc').textContent = mDesc(mode);
     $('lb-mode-ic').innerHTML = ART[mode.icon] ? ART[mode.icon]() : '';
     // napisy na obrazkach trybów (Strzelnica, Wkrótce) są w języku gry – po zmianie języka rysujemy je od nowa
-    const lk = tr('mode.range.name') + '|' + tr('mode.bot.name') + '|' + tr('soon.art');
+    const lk = tr('mode.range.name') + '|' + tr('mode.bot.name') + '|' + tr('mode.trening.name') + '|' + tr('soon.art');
     if (tiles._lk !== lk) { tiles._lk = lk; tiles.querySelectorAll('.lb-tile[data-icon]').forEach(t => { const a = t.querySelector('svg.art'); if (a && ART[t.dataset.icon]) a.outerHTML = ART[t.dataset.icon](); }); }
     tiles.querySelectorAll('.lb-tile').forEach(t => {
       if (t.dataset.id) { const m = modes.find(x => x.id === t.dataset.id); t.classList.toggle('sel', m === mode); t.setAttribute('aria-pressed', m === mode);
         t.querySelector('.tag').textContent = mTag(m); t.setAttribute('aria-label', mName(m) + ' – ' + mDesc(m)); t.title = mDesc(m); }
-      else { t.querySelector('.tag').textContent = tr('soon'); t.setAttribute('aria-label', tr('soon.art')); }
+      else { const m = modes.find(x => x.id === t.dataset.soon); t.querySelector('.tag').textContent = mTag(m); t.setAttribute('aria-label', mName(m) + ' – ' + mDesc(m)); }
     });
     if (uiApi) uiApi.renderStake();
   }
@@ -963,9 +994,9 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   modes.forEach(m => {
     const t = document.createElement('button'); t.type = 'button';
     t.className = 'lb-tile' + (m.soon ? ' soon' : '');
-    const icon = m.soon ? 'soon' : m.icon; t.dataset.icon = icon;
+    const icon = m.icon || 'soon'; t.dataset.icon = icon;
     t.innerHTML = (ART[icon] ? ART[icon]() : '') + '<i class="tag"></i><i class="check">✓</i>';
-    if (m.soon) { t.disabled = true; t.setAttribute('aria-label', 'Coming soon'); }
+    if (m.soon) { t.disabled = true; t.dataset.soon = m.id; }
     else {
       t.dataset.id = m.id;
       t.addEventListener('click', () => { mode = m; store.set('fasolka-mode', m.id); renderMode(); });

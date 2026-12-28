@@ -126,7 +126,7 @@ export function createDM(ctx) {
     // oglądanie broni (F) u innego gracza: numer 1–3 w flagach; nowy numer = nowe F, zero = koniec
     const io = (fl >> 7) & 3; if (io !== (p.insN || 0)) { p.insN = io; if (io) ctx.inspObcyStart(p.insp || (p.insp = ctx.inspObcyNowy()), id); else if (p.insp) p.insp.cancel = true; }
     const dod = !em && p.insp && p.insp.on ? ctx.inspObcy(p.insp, p.gun, dt) : null;
-    if (!em) ud.ruch({ gun: p.gun, celuje: !!(fl & 1) || p.kick > 0 || !!rl || !!dod, pitch, crouch: cr, air, y: -0.08 * p.rl, z: p.kick * 0.06, rx: -0.35 * p.rl + p.kick * 0.12, rz: 0.3 * p.rl, dod }, dt);
+    if (!em) ud.ruch({ gun: p.gun, celuje: !!(fl & 1) || p.kick > 0 || !!rl || !!dod, pitch, crouch: cr, air, slide: sl, y: -0.08 * p.rl, z: p.kick * 0.06, rx: -0.35 * p.rl + p.kick * 0.12, rz: 0.3 * p.rl, dod }, dt);
     p.flags = fl;
     // emotka (klawisz G u innego gracza): broń chowa się, postać macha / tańczy / się cieszy
     p.gun.group.visible = !em && w >= 0;                       // w = -1: puste ręce (Test, obie bronie wyrzucone)
@@ -369,7 +369,7 @@ export function createDM(ctx) {
     if (!S.active || !net.open || player.dead || S.phase !== 'live' || !S.me.life) return;
     S.sendT -= dt; if (S.sendT > 0) return; S.sendT = Math.max(0, S.sendT + SEND_EVERY);
     const p = player, f2 = (v) => +(+v || 0).toFixed(2), f3 = (v) => +(+v || 0).toFixed(3);
-    net.send({ t: 'st', s: [f3(p.pos.x), f3(p.pos.y), f3(p.pos.z), f3(p.yaw), f3(p.pitch), f2(p.crouch), f2(p.run), f2(p.air), 0, f2(p.legYaw), ctx.puste() ? -1 : ctx.WEAPON_IDS.indexOf(ctx.curWeapon().id), p.ads > 0.5 ? 1 : 0, S.me.life, S.emote ? S.emote.id : 0, ctx.inspNr()],
+    net.send({ t: 'st', s: [f3(p.pos.x), f3(p.pos.y), f3(p.pos.z), f3(p.yaw), f3(p.pitch), f2(p.crouch), f2(p.run), f2(p.air), f2(p.slideK), f2(p.legYaw), ctx.puste() ? -1 : ctx.WEAPON_IDS.indexOf(ctx.curWeapon().id), p.ads > 0.5 ? 1 : 0, S.me.life, S.emote ? S.emote.id : 0, ctx.inspNr()],
       c: Math.round(performance.now()), f: S.fixN, d: Math.round(view.delay * 1000) });
   }
   // strzał: rt = chwila obrazu przeciwników, który gracz widział (serwer cofa ich do niej przy sprawdzaniu trafienia)
@@ -405,11 +405,13 @@ export function createDM(ctx) {
     if (e.code === 'Tab' && (S.phase === 'live' || S.phase === 'dead')) { e.preventDefault(); S.boardOpen = down; ui.showBoard(down, S.board, S.pid, S.wanted, nameOf, S.mapLabel); return true; }
     return false;
   }
+  // ciała graczy w pobliżu: ruch gracza nie przechodzi przez innych (ruch.js, odepchnij)
+  const ciala = () => { const out = []; for (const p of S.players.values()) if (p.root.visible && p.alive && p.dying <= 0 && !p.npc) out.push(p.root); return out; };
   const hitMeshes = () => { const out = []; for (const p of S.players.values()) if (p.root.visible && p.dying <= 0) out.push(...p.meshes); return out; };
   addEventListener('fasolka:lang', () => ui.texts());
 
   return {
-    join, cancel, leave, update, send, shot, render, key, hitMeshes, ui, postPose, ziemia,
+    join, cancel, leave, update, send, shot, render, key, hitMeshes, ciala, ui, postPose, ziemia,
     reload() { if (S.active && S.phase === 'live') net.send({ t: 'rl' }); },
     get active() { return S.active; }, get test() { return S.active && S.test; }, get phase() { return S.phase; }, get inMatch() { return S.active && (S.phase === 'live' || S.phase === 'dead'); },
     get frozen() { return S.active && S.phase !== 'live'; }, get scoped() { return !!S.scoped; }, get owned() { return S.me.owned; }, get cfg() { return S.cfg; },

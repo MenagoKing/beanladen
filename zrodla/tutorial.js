@@ -19,7 +19,7 @@ const T = {
     s: [
       ['hello', 'Witaj w BEANLADEN', 'Szybka strzelanka FPS w przeglądarce. Grasz za darmo albo o prawdziwe SOL. Bez pobierania, bez instalacji.',
         ['<b>1v1</b> – mecz o stawkę z prawdziwym graczem', '<b>Deathmatch</b> – darmowe lobby, wchodzisz kiedy chcesz', '<b>Strzelnica</b> – trening celowania']],
-      ['duel', '1v1 o stawkę', 'Wybierasz stawkę, serwer dobiera rywala z tą samą stawką. Gracie do 3 wygranych rund.',
+      ['duel', '1v1 o stawkę', 'Wybierasz stawkę, serwer dobiera rywala z tą samą stawką. Gracie do 6 wygranych rund.',
         ['Stawki <b>$1 · $5 · $10</b> albo własna (płacisz w SOL po bieżącym kursie)', 'Zwycięzca bierze pulę obu stawek minus <b>10% prowizji</b>', 'Nowe konto: najpierw do $5, wyższe stawki po kolejnych meczach', 'Wyjście z meczu = przegrana walkowerem']],
       ['dm', 'Deathmatch – za darmo', 'Stałe lobby do 20 osób (gracze i boty). Wchodzisz i wychodzisz w dowolnej chwili.',
         ['Startujesz z <b>Glockiem</b>', 'Lepsza broń za 1 kill, potem za kolejne 2, 3, 4…', 'Śmierć cofa o jedną broń – odzyskasz ją za 3 kille', '<b>Spacja</b> – odrodzenie, <b>Tab</b> – ranking, <b>Esc</b> – wyjście']],
@@ -42,7 +42,7 @@ coinHoldT: 'Coin {sym} – bronie za trzymanie', coinHoldL: 'Na start masz pisto
     s: [
       ['hello', 'Welcome to BEANLADEN', 'A fast browser FPS. Play for free or for real SOL. No download, no install.',
         ['<b>1v1</b> – a match for a stake against a real player', '<b>Deathmatch</b> – a free lobby, drop in any time', '<b>Shooting range</b> – aim training']],
-      ['duel', '1v1 for a stake', 'Pick a stake and the server finds an opponent with the same stake. First to 3 rounds wins.',
+      ['duel', '1v1 for a stake', 'Pick a stake and the server finds an opponent with the same stake. First to 6 rounds wins.',
         ['Stakes <b>$1 · $5 · $10</b> or custom (paid in SOL at the current rate)', 'The winner takes both stakes minus a <b>10% fee</b>', 'New accounts: up to $5 first, higher stakes after more matches', 'Leaving a match = loss by forfeit']],
       ['dm', 'Deathmatch – free', 'A persistent lobby for up to 20 (players and bots). Join and leave whenever you like.',
         ['You start with a <b>Glock</b>', 'A better gun after 1 kill, then after 2, 3, 4 more…', 'Dying drops you one gun – win it back with 3 kills', '<b>Space</b> – respawn, <b>Tab</b> – scoreboard, <b>Esc</b> – leave']],
@@ -65,7 +65,7 @@ coinHoldT: '{sym} coin – guns for holding', coinHoldL: 'You start with a pisto
     s: [
       ['hello', 'Добро пожаловать в BEANLADEN', 'Быстрый FPS-шутер в браузере. Играй бесплатно или на реальные SOL. Без скачивания и установки.',
         ['<b>1v1</b> – матч на ставку против живого игрока', '<b>Deathmatch</b> – бесплатное лобби, заходи когда хочешь', '<b>Стрельбище</b> – тренировка прицеливания']],
-      ['duel', '1v1 на ставку', 'Выбираешь ставку, сервер подбирает соперника с такой же ставкой. Играете до 3 выигранных раундов.',
+      ['duel', '1v1 на ставку', 'Выбираешь ставку, сервер подбирает соперника с такой же ставкой. Играете до 6 выигранных раундов.',
         ['Ставки <b>$1 · $5 · $10</b> или своя (оплата в SOL по текущему курсу)', 'Победитель забирает обе ставки минус <b>10% комиссии</b>', 'Новый аккаунт: сначала до $5, ставки выше – после следующих матчей', 'Выход из матча = техническое поражение']],
       ['dm', 'Deathmatch – бесплатно', 'Постоянное лобби до 20 человек (игроки и боты). Заходишь и выходишь в любой момент.',
         ['Старт с <b>Glock</b>', 'Оружие лучше за 1 убийство, потом за следующие 2, 3, 4…', 'Смерть отнимает одно оружие – вернёшь его за 3 убийства', '<b>Пробел</b> – возрождение, <b>Tab</b> – рейтинг, <b>Esc</b> – выход']],
@@ -88,7 +88,7 @@ coinHoldT: 'Монета {sym} – оружие за удержание', coinHo
     s: [
       ['hello', 'Bienvenido a BEANLADEN', 'Un shooter FPS rápido en el navegador. Juega gratis o por SOL de verdad. Sin descargas ni instalación.',
         ['<b>1v1</b> – partida con apuesta contra un jugador real', '<b>Deathmatch</b> – lobby gratis, entras cuando quieras', '<b>Campo de tiro</b> – entrenamiento de puntería']],
-      ['duel', '1v1 con apuesta', 'Eliges la apuesta y el servidor busca un rival con la misma apuesta. Gana quien llegue a 3 rondas.',
+      ['duel', '1v1 con apuesta', 'Eliges la apuesta y el servidor busca un rival con la misma apuesta. Gana quien llegue a 6 rondas.',
         ['Apuestas de <b>$1 · $5 · $10</b> o personalizada (pagas en SOL al cambio actual)', 'El ganador se lleva ambas apuestas menos una <b>comisión del 10%</b>', 'Cuenta nueva: primero hasta $5, apuestas mayores tras más partidas', 'Salir de la partida = derrota por abandono']],
       ['dm', 'Deathmatch – gratis', 'Lobby permanente de hasta 20 personas (jugadores y bots). Entras y sales cuando quieras.',
         ['Empiezas con una <b>Glock</b>', 'Mejor arma tras 1 baja, luego tras otras 2, 3, 4…', 'Morir te quita un arma – la recuperas con 3 bajas', '<b>Espacio</b> – reaparecer, <b>Tab</b> – clasificación, <b>Esc</b> – salir']],

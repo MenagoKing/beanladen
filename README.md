@@ -15,8 +15,10 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
 - **Tryby:**
   - **Strzelnica:** trening solo na placu o zachodzie słońca (oryginalna mapa BEANLADEN, `zrodla/strzelnica-data.js`), cele-Ziarki i tablica ustawień.
   - **Test:** otwarty serwer na mapie Bagno (z wodnosamolotem), bez logowania i stawek: gracze widzą się nawzajem, do tego jedna postać stoi, a druga chodzi w losowe strony. Widok z oczu, pod V zza pleców. Gdy serwer nie odpowiada (albo z `?solo`), mapa działa w pojedynkę.
-  - **Z botem:** mecz 1v1 z botem do 3 wygranych rund, bez serwera i stawki.
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 3 wygranych rund (serwer meczów), na jednej z jedenastu map.
+  - **Z botem:** mecz 1v1 z botem bez stawki, na wybranej albo losowej mapie, do 3, 6 albo 9 wygranych rund, trzy poziomy trudności (`zrodla/bot.js`, drogi po mapie: `zrodla/siatka.js`).
+  - **Arena treningowa:** do 20 celów na wybranej mapie, gracz chodzi swobodnie; liczba, odległość, strony, ruch i życie celów oraz statystyki – ustawienia w lobby i w grze pod B (`zrodla/trening.js`).
+  - **5v5:** na razie tylko zapowiedź (nieaktywny kafelek).
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z jedenastu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
 - **Mapy:** w rotacji 1v1 i Deathmatch jest jedenaście map: trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
@@ -54,7 +56,7 @@ trafienia w głowę i tułów z kompensacją opóźnienia, zabójstwa, WANTED, k
 
 Sterowanie w Deathmatch: jak wyżej, do tego Tab – tabela wyników, G – emotka (machanie / taniec / radość); na ekranie śmierci Spacja – odrodzenie, Esc – lobby.
 
-Sterowanie: WASD ruch, Shift bieg, Spacja skok, C kucanie, LPM strzał, PPM celowanie, R przeładowanie,
+Sterowanie: WASD ruch (bieg jest domyślny), Shift ciche chodzenie, Spacja skok, C / Ctrl kucanie, kucnięcie w biegu – ślizg (zużywa staminę), LPM strzał, PPM celowanie, R przeładowanie,
 F oglądanie broni, 1–4 / kółko zmiana broni, V widok zza pleców (tylko na Test), M dźwięk, Esc pauza.
 
 ## Ekwipunek (bronie za trzymanie SOL)

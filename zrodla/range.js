@@ -323,6 +323,7 @@ export function createRange(g) {
       if (h !== hover || dirty) { hover = h; dirty = false; panel.draw(h); }
     }
   };
+  api.swiatlo = (on) => (on ? applyEnv() : restoreEnv());   // samo światło Strzelnicy (arena treningowa na tej mapie)
   api.cfg = cfg;
   api.stats = stats;
   api.debug = () => ({ t, nextSpawn, enabled, frozen, living: enemies.filter((e) => e.rg).map((e) => e.rg.spot.id + ':' + e.rg.state), yaw: player.yaw });   // do testów
