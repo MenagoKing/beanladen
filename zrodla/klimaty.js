@@ -12,6 +12,8 @@
 //    mapa (kontenery, bary pod mostem, boiska, sklepiki) jest budowana w kodzie: zrodla/port-scena.js + dane w zrodla/port-data.js
 //  • Kanion → „Kanion”: złota godzina w piaskowcowym kanionie (podświetlone chmury, góry stołowe, wiatraki, sępy, pył);
 //    mapa (skała ze starą kopalnią, łuki skalne, miasteczko ze schodami i arkadami) jest budowana w kodzie: zrodla/kanion-scena.js + dane w zrodla/kanion-data.js
+//  • Wioska → „Wioska”: ciepłe przedpołudnie w zielonej dolinie (pogodne niebo, zalesione góry, dym z kominów, motyle, ptaki);
+//    mapa (dwór z wieżą, chaty z galeriami, stawy, ogrody z głazami) jest budowana w kodzie: zrodla/wioska-scena.js + dane w zrodla/wioska-data.js
 //  • Lodospad → „Lodospad”: różowy zmierzch nad zamarzniętą rzeką (słońce nad jeziorem, podświetlone chmury, góry, padający śnieg, kruki);
 //    mapa (most z bali, chaty z pomostami, śnieżne góry z jaskiniami) jest budowana w kodzie: zrodla/lodospad-scena.js + dane w zrodla/lodospad-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
@@ -19,8 +21,9 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { YACHT, halfAt as yachtHalf } from './magazyn-data.js';   // wymiary jachtów (piana przy burtach)
 import { HALL } from './baza-data.js';                              // wymiary hali salonu (ulica i zabudowa wokół)
-import { SLONCE } from './kanion-data.js';                           // kierunek słońca (musi wpadać przez szyb kopalni)
+import { SLONCE as SLONCE_W, KOMINY } from './wioska-data.js';         // słońce i kominy wioski (dym)
 import { SLONCE as SLONCE_L } from './lodospad-data.js';              // niskie słońce nad jeziorem (Lodospad)
+import { SLONCE } from './kanion-data.js';                           // kierunek słońca (musi wpadać przez szyb kopalni)
 import { makeWater2 } from './plener.js';                          // woda z pianą i zmarszczkami (Bagno, Kaskady)
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -1074,6 +1077,66 @@ function themeKanion(M, root) {
 }
 
 // ======================================================================================================
+//            WIOSKA (bajkowa wioska w zielonej dolinie, ciepłe przedpołudnie)
+// ======================================================================================================
+// Mapa i kolizje: wioska-data.js, grafika z lasem dookoła: wioska-scena.js. Tu otoczenie: pogodne niebo z puchatymi obłokami, zalesione góry
+// za mgiełką, dym z kominów, motyle nad kwiatami, ptaki, pyłki w słońcu i ruch wody w stawach ('wioska-woda').
+function themeWioska(M, root) {
+  const rand = rng(3107), sunOff = V3(...SLONCE_W), FOG = '#f2dcc0';
+  const sky = skyTexture({
+    stops: [[90, '#7fa6dc'], [58, '#9dbbe4'], [34, '#c3cfe8'], [19, '#ecd5dc'], [9, '#fbdcc4'], [2, '#ffe6bd'], [0, FOG], [-6, '#d6cfa0'], [-90, '#93a86a']],
+    paint: (x, W, H, px, wrap) => {
+      const r = rng(53), [sx, sy] = px(sunOff.clone().normalize());
+      wrap((o) => { for (const [R, c, a] of [[620, '255,224,178', 0.55], [260, '255,236,196', 0.65], [84, '255,250,226', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fffdf2'; x.beginPath(); x.arc(sx + o, sy, 17, 0, Math.PI * 2); x.fill(); });
+      const puff = (cx, cy, s, a) => {                          // puchaty obłok: chłodny spód, kremowy środek, biały wierzch od strony słońca
+        const b = []; for (let i = 0; i < 26; i++) { const t = r() - 0.5, q = Math.max(0.1, 1 - Math.abs(t) * 1.9); b.push([t * 250 * s, -(r() ** 1.2) * q * 62 * s, (13 + r() * 22) * s * (0.6 + q * 0.6)]); }
+        wrap((o) => { x.save(); x.beginPath(); x.rect(cx + o - 280 * s, cy - 240 * s, 560 * s, 246 * s); x.clip();
+          for (const [dx, dy, k, m, col] of [[0, 0, 1.12, 0.45, '214,190,214'], [-0.04, -0.1, 1.02, 0.3, '246,208,208'], [-0.1, -0.28, 0.9, 0.15, '255,226,208'], [-0.16, -0.46, 0.68, 0.05, '255,246,226']]) for (const [bx, by, br] of b) { const X = cx + o + bx + dx * br, Y = cy + by + dy * br, R = br * k, g = x.createRadialGradient(X, Y, R * m, X, Y, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.fill(); }
+          x.restore(); });
+      };
+      for (let i = 0; i < 15; i++) puff((i / 15) * W + r() * 90, elevY(H, 13 + r() * 26), 0.4 + r() * 0.72, 0.9);
+      const y0 = elevY(H, 14), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,228,190,0)'); g.addColorStop(1, 'rgba(244,220,190,.96)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
+    },
+  });
+  // ---- zalesione góry: gładkie grzbiety, coraz bledsze w oddali ----
+  const wzg = [], gora = (kolor, m, sk = 1) => {
+    const g0 = new THREE.IcosahedronGeometry(1, 4); g0.deleteAttribute('normal'); g0.deleteAttribute('uv'); const g = mergeVertices(g0, 1e-3), p = g.attributes.position, a = rand() * 6, b = rand() * 6, c = new THREE.Color(kolor), col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 3.1 + a) * Math.cos(z * 2.7 + b) + 0.07 * Math.sin(x * 7.3 + z * 5.1 + b) + 0.035 * Math.sin(z * 13 + y * 9 + a) * sk, f = 0.84 + 0.22 * Math.max(0, y) + 0.08 * Math.sin(x * 11 + z * 9 + a) * Math.sin(y * 13 + b); p.setXYZ(i, x * k, y * k, z * k); col[i * 3] = c.r * f; col[i * 3 + 1] = c.g * f; col[i * 3 + 2] = c.b * f; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.applyMatrix4(m); g.computeVertexNormals(); wzg.push(g);
+  };
+  for (let i = 0; i < 13; i++) { const a = (i / 13) * 6.283 + rand() * 0.25, d = 104 + rand() * 26, R = 26 + rand() * 18; gora(['#8fbb74', '#9cc47a', '#88b478', '#a8cc82'][i % 4], M4(Math.cos(a) * d, 0, Math.sin(a) * d, 0, rand() * 6, 0, R, 20 + rand() * 13, R)); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + rand() * 0.3, d = 180 + rand() * 45, R = 44 + rand() * 30; gora(['#a9c4a4', '#b0c8b0', '#a2bda8'][i % 3], M4(Math.cos(a) * d, 0, Math.sin(a) * d, 0, rand() * 6, 0, R, 40 + rand() * 26, R)); }
+  { const m = new THREE.Mesh(mergeGeometries(wzg, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); m.userData.deco = true; root.add(m); }
+  { const g = new THREE.CircleGeometry(300, 40); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a6c676', roughness: 1 })); m.position.y = -0.6; m.userData.deco = true; root.add(m); }
+  // ---- dym z kominów: puchate kłęby rosną, jaśnieją i odpływają z wiatrem ----
+  const DN = 7, kominy = []; for (const [x, z, , y] of KOMINY) for (const s of [1, -1]) kominy.push([x * s, y + 0.75, z * s, rand() * 6]);
+  const dymG = new THREE.IcosahedronGeometry(1, 1), dym = new THREE.InstancedMesh(dymG, new THREE.MeshStandardMaterial({ color: '#fff6ec', emissive: '#e8cfc4', emissiveIntensity: 0.45, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false }), kominy.length * DN); dym.userData.deco = true; dym.frustumCulled = false; dym.raycast = () => {}; root.add(dym); const dm = new THREE.Matrix4();
+  // ---- motyle nad kwiatami ----
+  const moG = new THREE.BufferGeometry(); moG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.05, 0.13, 0, 0.09, 0.03, 0, -0.03, 0.03, 0, -0.03, 0.13, 0, 0.09, 0.1, 0, -0.09], 3)); moG.computeVertexNormals();
+  const motyle = Array.from({ length: 14 }, (_, i) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: ['#ffd24a', '#ffffff', '#ff9a5a', '#a9c8ff', '#f3a6e0'][i % 5], side: THREE.DoubleSide }), a = new THREE.Mesh(moG, m), b = new THREE.Mesh(moG, m); b.scale.x = -1; g.scale.setScalar(0.62); for (const o of [a, b]) { o.userData.deco = true; o.raycast = () => {}; g.add(o); } root.add(g); const s = i % 2 ? 1 : -1, P = [[-9.0, -13.0], [-13.6, -8.4], [5.6, -8.0], [-14.6, -14.8], [10.2, -14.6], [2.0, -10.0], [-7.2, -20.4]][(i >> 1) % 7]; return { g, a, b, x: P[0] * s, z: P[1] * s, f: rand() * 6.28, r: 0.7 + rand() * 1.3, y: 1.1 + rand() * 0.8 }; });
+  // ---- ptaki ----
+  const ptaki = birds(7, rand, '#4a5666').map((m, i) => { m.scale.setScalar(0.8 + rand() * 0.5); m.userData.deco = true; m.frustumCulled = false; root.add(m); return { m, r: 18 + rand() * 22, y: 20 + rand() * 9, a: i * 0.35 + rand() * 0.3, v: 0.13, cx: (rand() - 0.5) * 14, cz: (rand() - 0.5) * 20 }; });
+  // ---- pyłki w słońcu ----
+  const n = 120, pos = new Float32Array(n * 3), baza = Array.from({ length: n }, () => [rand() * 34 - 17, 0.3 + rand() * 5, rand() * 56 - 28, rand() * 6.28, 0.12 + rand() * 0.25]), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.boundingSphere = new THREE.Sphere(V3(0, 3, 0), 40);
+  const pc = document.createElement('canvas'); pc.width = pc.height = 32; { const x = pc.getContext('2d'), g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
+  const pyl = new THREE.Points(pg, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(pc), color: '#ffe9b0', size: 0.075, transparent: true, opacity: 0.7, depthWrite: false })); pyl.userData.deco = true; pyl.raycast = () => {}; root.add(pyl);
+  const top = root.parent || root; let woda = null; top.traverse((q) => { if (q.name === 'wioska-woda') woda = q; }); if (woda) woda.material.envMap = sky;
+  const T = {
+    sky, fog: FOG, near: 30, far: 250,
+    hemi: ['#d6d0fa', '#e2b084', 1.3], sun: ['#ffcd86', 3.05], sunOff, env: sky, envI: 0.42, cien: 0.03, miekki: 4, sila: 0.84,
+    update(t) {
+      kominy.forEach(([x, y, z, f], k) => { for (let i = 0; i < DN; i++) { const q = ((t * 0.085 + f + i / DN) % 1 + 1) % 1, s = (0.16 + q * 0.62) * Math.min(1, q * 9) * Math.min(1, (1 - q) * 3.2), w = Math.sin(t * 0.5 + f + i * 1.7) * 0.22 * q; dym.setMatrixAt(k * DN + i, dm.makeScale(s, s * 0.9, s).setPosition(x + q * q * 1.7 + w, y + q * 3.6, z + w * 0.8 + q * 0.4)); } }); dym.instanceMatrix.needsUpdate = true;
+      for (const m of motyle) { const a = m.f + t * 0.55, x = m.x + Math.cos(a) * m.r + Math.sin(a * 2.7) * 0.3, z = m.z + Math.sin(a * 1.3) * m.r; m.g.rotation.y = Math.atan2(x - m.g.position.x, z - m.g.position.z) || 0; m.g.position.set(x, m.y + Math.sin(t * 2.1 + m.f) * 0.18, z); const w = Math.sin(t * 13 + m.f * 5) * 0.9 + 0.35; m.a.rotation.z = w; m.b.rotation.z = -w; }
+      for (const b of ptaki) { const a = b.a + t * b.v; b.m.position.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * 0.5 + b.a * 3) * 0.8, b.cz + Math.sin(a) * b.r); b.m.rotation.set(0, -a, 0.2 + Math.sin(t * 7 + b.a * 9) * 0.12); }
+      for (let i = 0; i < n; i++) { const [x, y, z, f, v] = baza[i]; pos[i * 3] = ((x + t * v + 17) % 34) - 17; pos[i * 3 + 1] = y + Math.sin(t * 0.5 + f) * 0.4; pos[i * 3 + 2] = z + Math.sin(t * 0.3 + f * 2) * 0.7; } pg.attributes.position.needsUpdate = true;
+      if (woda) woda.userData.uT.value = t % 600;
+    },
+  };
+  T.update(0);
+  return T;
+}
+
+// ======================================================================================================
 //            LODOSPAD (leśna dolina z zamarzniętą rzeką, różowy zmierzch)
 // ======================================================================================================
 // Mapa i kolizje: lodospad-data.js, grafika z lasem, jeziorem i lodospadem: lodospad-scena.js (ruch wody, dymu i ognia: userData.tick).
@@ -1134,7 +1197,7 @@ function themeLodospad(M, root) {
   return T;
 }
 
-const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Lodospad: themeLodospad };
+const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Wioska: themeWioska, Lodospad: themeLodospad };
 
 // klocki low poly wspólne z mapami budowanymi w kodzie (zrodla/bagno-scena.js)
 export { Kit, M4, V3, between, jitter, rng, mats, addPalm, addRushes, addLily, neonSign };
@@ -1170,18 +1233,18 @@ export function createClimates({ scene, hemi, sun }) {
       hemi.color.set(A.hemi[0]); hemi.groundColor.set(A.hemi[1]); hemi.intensity = A.hemi[2];
       sun.color.set(A.sun[0]); sun.intensity = A.sun[1]; sunOff.copy(A.sunOff);
       scene.environment = A.env; scene.environmentIntensity = A.envI;
-      sun.shadow.normalBias = A.cien || 0;                      // odsunięcie cienia wzdłuż normalnej (duże ściany skał prawie równoległe do słońca)
+      sun.shadow.radius = A.miekki || 1; sun.shadow.intensity = A.sila ?? 1; sun.shadow.normalBias = A.cien || 0;                      // odsunięcie cienia wzdłuż normalnej (duże ściany skał prawie równoległe do słońca)
     },
     // pełny stan nieba i świateł (miniatury map renderują się w klimacie mapy, a potem wszystko wraca – też niebo Strzelnicy)
     save() {
       return { bg: scene.background, fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far], hemi: [hemi.color.clone(), hemi.groundColor.clone(), hemi.intensity],
-        sun: [sun.color.clone(), sun.intensity], off: sunOff.clone(), env: scene.environment, envI: scene.environmentIntensity, cien: sun.shadow.normalBias, cur, curName };
+        sun: [sun.color.clone(), sun.intensity], off: sunOff.clone(), env: scene.environment, envI: scene.environmentIntensity, cien: sun.shadow.normalBias, miekki: sun.shadow.radius, sila: sun.shadow.intensity, cur, curName };
     },
     restore(s) {
       scene.background = s.bg; scene.fog.color.copy(s.fog[0]); scene.fog.near = s.fog[1]; scene.fog.far = s.fog[2];
       hemi.color.copy(s.hemi[0]); hemi.groundColor.copy(s.hemi[1]); hemi.intensity = s.hemi[2];
       sun.color.copy(s.sun[0]); sun.intensity = s.sun[1]; sunOff.copy(s.off);
-      scene.environment = s.env; scene.environmentIntensity = s.envI; sun.shadow.normalBias = s.cien; cur = s.cur; curName = s.curName;
+      scene.environment = s.env; scene.environmentIntensity = s.envI; sun.shadow.normalBias = s.cien; sun.shadow.radius = s.miekki; sun.shadow.intensity = s.sila; cur = s.cur; curName = s.curName;
     },
     update(dt) { t += dt; if (cur) cur.update(t, dt); },
   };

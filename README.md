@@ -18,11 +18,11 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   - **Z botem:** mecz 1v1 z botem bez stawki, na wybranej albo losowej mapie, do 3, 6 albo 9 wygranych rund, trzy poziomy trudności (`zrodla/bot.js`, drogi po mapie: `zrodla/siatka.js`).
   - **Arena treningowa:** do 20 celów na wybranej mapie, gracz chodzi swobodnie; liczba, odległość, strony, ruch i życie celów oraz statystyki – ustawienia w lobby i w grze pod B (`zrodla/trening.js`).
   - **5v5:** na razie tylko zapowiedź (nieaktywny kafelek).
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z dwunastu map.
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z trzynastu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
-- **Mapy:** w rotacji 1v1 jest dwanaście map (Deathmatch gra na wszystkich poza Portem, Kanionem i Lodospadem): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
+- **Mapy:** w rotacji 1v1 jest trzynaście map (Deathmatch gra na wszystkich poza Portem, Kanionem, Wioską i Lodospadem): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
-  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion i Lodospad. Do tego Strzelnica.
+  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion, Wioska i Lodospad. Do tego Strzelnica.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).
@@ -33,6 +33,8 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
   Kanion to górnicze miasteczko w piaskowcowym wąwozie o zachodzie słońca (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (cztery wejścia i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
+  Wioska to bajkowa osada w zielonej dolinie (`zrodla/wioska-data.js` – kolizje i spawny, `zrodla/wioska-scena.js` – wygląd, `zrodla/bajka.js` – gonty, otoczaki, liściaste kępki, świerki i woda): 32 × 54 m, idealnie symetryczna
+  po obrocie o 180°. W środku stoi dwór z okrągłą wieżą (cztery wejścia, dwie drabiny na poddasze z balkonami); każdy gracz ma po jednej stronie chatę z drewnianą galerią i kładką na poddasze, a po drugiej ogród z głazami, po których wskakuje się na balkon.
   Lodospad to leśna dolina o różowym zmierzchu, przecięta zamarzniętą rzeką (`zrodla/lodospad-data.js` – kolizje i spawny, `zrodla/lodospad-scena.js` – wygląd, `zrodla/snieg.js` – świerki, głazy ze śniegiem, bale, sople i kry): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Rzeka leży metr niżej niż brzegi; środkiem idzie most z bali, a każdy gracz ma po jednej stronie chatę z pomostem, po drugiej śnieżną górę z lodową jaskinią (trzy wejścia i dziura w stropie).
 - **Bronie:** AK-47, M4A1-S (z tłumikiem), Glock-18, USP-S (z tłumikiem) – modele liczone w kodzie (`zrodla/weapons/<id>.js`), syntezowane dźwięki;

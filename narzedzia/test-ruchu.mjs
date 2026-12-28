@@ -8,7 +8,7 @@ import { RUCH, siatkaBryl, nowyRuch, krokRuchu } from '../zrodla/ruch.js';
 import { siatkaMapy, najblizszy, droga } from '../zrodla/siatka.js';
 import * as MECZ from '../serwer/mecz.mjs';
 
-const tu = path.dirname(fileURLToPath(import.meta.url)), WSZYSTKIE = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion', 'Lodospad'];
+const tu = path.dirname(fileURLToPath(import.meta.url)), WSZYSTKIE = ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Port', 'Kanion', 'Wioska', 'Lodospad'];
 const MAPY = process.argv.slice(2).length ? process.argv.slice(2) : WSZYSTKIE, GRACZE = 6, SEK = 60, DT = 1 / 60;
 let ziarno = +(process.env.ZIARNO || 7); const los = () => (ziarno = (ziarno * 16807) % 2147483647) / 2147483647, r = (a, b) => a + los() * (b - a);
 let zle = 0; const sprawdz = (ok, co) => { console.log((ok ? 'ok   ' : 'BŁĄD ') + co); if (!ok) zle++; };
