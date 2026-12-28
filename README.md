@@ -82,7 +82,7 @@ na sprężynach, magazynki i zapas. M4A1-S i Glock-18 mają liczby 1:1 z SIROCCO
 Pusty magazynek nie przeładowuje się sam: suchy trzask i przeładowanie po kolejnym naciśnięciu spustu (albo R). Obrażenia są osobno (`weaponry.js`, `serwer/mecz.mjs`, `serwer/dm.mjs`).
 Test: `node narzedzia/test-strzelania.mjs`.
 
-**Dźwięki** (`zrodla/weapons/*-snd.js`, odtwarza `_audio.js`) to nagrania z SIROCCO spakowane przez `narzedzia/assety/dzwieki-broni.mjs`. M4A1-S i Glock-18 mają własne strzały i magazynki,
+**Dźwięki** (`zrodla/weapons/*-snd.js`, odtwarza `_audio.js`) to nagrania z SIROCCO spakowane przez `narzedzia/assety/dzwieki-broni.mjs`. M4A1-S i Glock-18 mają własne strzały i magazynki (strzał M4A1-S jest wytłumiany przy odtwarzaniu: `TLUMIK` w `zrodla/weaponry.js`),
 strzały AK-47 i USP-S syntezuje `weaponSynth` w `zrodla/weaponry.js`, a przeładowanie i suchy strzał mają z nagrań wspólnych. Uwaga na licencję: strzały i większość przeładowań pochodzą z paczki
 `weapons.zip` bez pliku licencji (autor nieznany, opis w `public/sfx/ZRODLA.txt` w repo sirocco-gra) – przed publicznym wydaniem trzeba ustalić prawa albo podmienić pliki. Reszta jest na CC0.
 

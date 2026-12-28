@@ -333,18 +333,20 @@ const RODZAJ = Object.fromEntries(Object.values(WEAPON_STATS).map((s) => [s.snd,
 // bank, w którym jest dany dźwięk: własny broni → wspólny karabinów / pistoletów → wspólny wszystkich
 const bankFor = (B, id, key) => { const s = soundBank(id); return [s, RODZAJ[s], 'common'].find((b) => b && B.has(b, key)); };
 // odtwórz nagranie broni: weaponSfx(AC, master, 'ak47', 'magIn'); zwraca false, gdy go nie ma (albo jeszcze się dekoduje)
-export function weaponSfx(AC, out, id, key, { vol = 1, rate = 1, lp = 0, at = 0 } = {}) {
+export function weaponSfx(AC, out, id, key, { vol = 1, rate = 1, lp = 0, at = 0, zanik = 0 } = {}) {
   if (!AC || !out) return false;
   const B = weaponAudio(AC), b = bankFor(B, id, key);
-  return !!b && B.play(b, key, { out, vol: vol * NAGRANIA, rate, lp, at });
+  return !!b && B.play(b, key, { out, vol: vol * NAGRANIA, rate, lp, at, zanik });
 }
 weaponSfx.has = (AC, id, key) => !!AC && !!bankFor(weaponAudio(AC), id, key);
+// Tłumik: nagranie strzału bez tłumika (M4A1 z SIROCCO) → ciszej, bez wysokich tonów, z krótszym ogonem i słyszalną pracą zamka
+const TLUMIK = { rifleSup: { vol: .76, lp: 1900, zanik: .3, zamek: .16 } };
 // strzał: kind = WEAPON_STATS[id].snd; dist [m] – strzał innego gracza (od 14 m nagranie z dystansu, dalej coraz mniej wysokich tonów)
 export function weaponSound(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
   if (!AC) return;
-  const rate = .985 + Math.random() * .03, lp = dist > 6 ? Math.max(1200, 16000 / (1 + (dist - 6) * .12)) : 0;
-  if (dist > 14 && weaponSfx(AC, out, kind, 'far', { vol, rate, lp })) return;
-  if (weaponSfx(AC, out, kind, 'shot', { vol, rate, lp })) return;
+  const T = TLUMIK[kind], rate = .985 + Math.random() * .03, lpD = dist > 6 ? Math.max(1200, 16000 / (1 + (dist - 6) * .12)) : 0;
+  const o = T ? { vol: vol * T.vol, rate, lp: Math.min(T.lp, lpD || T.lp), zanik: T.zanik } : { vol, rate, lp: lpD };
+  if ((dist > 14 && weaponSfx(AC, out, kind, 'far', o)) || weaponSfx(AC, out, kind, 'shot', o)) { if (T && dist < 14) zamek(AC, out, noiseBuf, T.zamek * vol); return; }
   weaponSynth(AC, out, noiseBuf, kind, vol, dist);
 }
 function weaponSynth(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
@@ -365,9 +367,11 @@ function weaponSynth(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
   const o = AC.createOscillator(); o.frequency.setValueAtTime(P.th * 1.4, t); o.frequency.exponentialRampToValueAtTime(P.th * .35, t + P.td);
   const g2 = AC.createGain(); g2.gain.setValueAtTime(P.tg * vol, t); g2.gain.exponentialRampToValueAtTime(.001, t + P.td + .02);
   o.connect(g2).connect(out); o.start(t); o.stop(t + P.td + .05);
-  if (P.click) {                                     // mechanika zamka słyszalna przy tłumiku
-    const c = AC.createBufferSource(); c.buffer = noiseBuf; const bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 4;
-    const cg = AC.createGain(); cg.gain.setValueAtTime(P.click * vol, t + .012); cg.gain.exponentialRampToValueAtTime(.001, t + .06);
-    c.connect(bf).connect(cg).connect(out); c.start(t + .01, .1); c.stop(t + .08);
-  }
+  if (P.click) zamek(AC, out, noiseBuf, P.click * vol);
+}
+function zamek(AC, out, noiseBuf, vol) {              // mechanika zamka słyszalna przy tłumiku
+  if (!noiseBuf) return;
+  const t = AC.currentTime, c = AC.createBufferSource(); c.buffer = noiseBuf; const bf = AC.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 4;
+  const cg = AC.createGain(); cg.gain.setValueAtTime(vol, t + .012); cg.gain.exponentialRampToValueAtTime(.001, t + .06);
+  c.connect(bf).connect(cg).connect(out); c.start(t + .01, .1); c.stop(t + .08);
 }

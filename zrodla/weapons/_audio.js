@@ -38,15 +38,17 @@ export function weaponAudio(AC) {
   B = {
     ready,
     has: (id, key) => !!(buf[id] && buf[id][key] && buf[id][key].some(Boolean)),
-    // losowy wariant (nie ten sam dwa razy z rzędu); lp = filtr dolnoprzepustowy [Hz], at = opóźnienie [s]
-    play(id, key, { out, vol = 1, rate = 1, lp = 0, at = 0 } = {}) {
+    // losowy wariant (nie ten sam dwa razy z rzędu); lp = filtr dolnoprzepustowy [Hz], at = opóźnienie [s], zanik = po ilu s dźwięk ma ucichnąć (0 = całe nagranie)
+    play(id, key, { out, vol = 1, rate = 1, lp = 0, at = 0, zanik = 0 } = {}) {
       const list = buf[id] && buf[id][key] && buf[id][key].filter(Boolean); if (!out || !list || !list.length) return false;
       let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === last[id + key]) i = (i + 1) % list.length; last[id + key] = i;
       const s = AC.createBufferSource(); s.buffer = list[i]; s.playbackRate.value = rate;
       let node = s;
       if (lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .5; node.connect(f); node = f; }
-      const g = AC.createGain(); g.gain.value = vol * DATA[id][key].g; node.connect(g); g.connect(out);
-      s.start(AC.currentTime + at); return true;
+      const g = AC.createGain(); const t = AC.currentTime + at, v = vol * DATA[id][key].g; node.connect(g); g.connect(out);
+      if (zanik) { g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(Math.max(1e-5, v * .003), t + zanik); s.start(t); s.stop(t + zanik + .02); }
+      else { g.gain.value = v; s.start(t); }
+      return true;
     },
   };
   banks.set(AC, B); return B;
