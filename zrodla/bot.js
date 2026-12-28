@@ -2,7 +2,7 @@
 // widzi w stożku przed sobą, słyszy strzały i bieg, szuka przeciwnika tam, gdzie go ostatnio widział albo słyszał,
 // a ranny lub przy przeładowaniu chowa się za osłoną. Chodzi tą samą fizyką co gracz (ruch.js) po siatce mapy (siatka.js).
 // Moduł nie zna three.js ani dźwięku: gra podaje haki i rysuje postać z pól bota.
-import { RUCH, krokRuchu, nowyRuch } from './ruch.js';
+import { RUCH, CIALO, krokRuchu, nowyRuch } from './ruch.js';
 import { siatkaMapy, drogiMapy, najblizszy, droga, prosto, widac } from './siatka.js';
 
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a), los = (l) => l[(Math.random() * l.length) | 0];
@@ -11,17 +11,17 @@ const obrot = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => 
 export const TRUDNOSC = { easy: { react: 1.7, err: 1.7, head: 0.5, gap: 1.35 }, normal: { react: 1, err: 1, head: 1, gap: 1 }, hard: { react: 0.62, err: 0.6, head: 1.6, gap: 0.75 } };
 // sposób strzelania: długość serii, przerwa między seriami, dodatkowa chwila na wycelowanie
 const STRZELA = { auto: { seria: [4, 8], przerwa: [0.14, 0.3], celuje: 0 }, pojedynczo: { seria: [1, 1], przerwa: [0.28, 0.48], celuje: 0.05 } };
-const OKO = 1.4, GLOWA = 1.42, TULOW = 0.94;                 // wysokości na Ziarku (1,62 m)
+const OKO = 1.4, GLOWA = 1.56, TULOW = 1.03;                 // oczy bota oraz głowa i tułów celu (Ziarek w meczu: 1,78 m)
 const plask = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Ile z przeciwnika trafia promień: { t, glowa } albo null. u: {pos, kuca (0..1)}
 function wPostac(o, d, u) {
-  const w = 1.62 - 0.27 * (u.kuca || 0), P = u.pos;
+  const w = 1.62 * CIALO.wys - 0.3 * (u.kuca || 0), P = u.pos;
   const box = (r, y0, y1) => { let a = 0, b = Infinity;
     for (const [oo, dd, lo, hi] of [[o.x, d.x, P.x - r, P.x + r], [o.y, d.y, P.y + y0, P.y + y1], [o.z, d.z, P.z - r, P.z + r]]) {
       if (Math.abs(dd) < 1e-12) { if (oo < lo || oo > hi) return Infinity; continue; } let u0 = (lo - oo) / dd, u1 = (hi - oo) / dd; if (u0 > u1) [u0, u1] = [u1, u0]; if (u0 > a) a = u0; if (u1 < b) b = u1; if (a > b) return Infinity; }
     return a; };
-  const g = box(0.2, w - 0.4, w), t = box(0.31, 0, w - 0.38);
+  const g = box(0.24, w - 0.44, w), t = box(0.38, 0, w - 0.42);
   return g === Infinity && t === Infinity ? null : { t: Math.min(g, t), glowa: g <= t };
 }
 

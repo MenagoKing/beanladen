@@ -73,7 +73,7 @@ function atlas() {
   cell('strzalki', 160, 100, (x) => { x.fillStyle = '#6b3d1c'; x.globalAlpha = 0.85; for (const k of [44, 116]) { x.beginPath(); x.moveTo(k, 8); x.lineTo(k + 32, 44); x.lineTo(k + 11, 44); x.lineTo(k + 11, 84); x.lineTo(k - 11, 84); x.lineTo(k - 11, 44); x.lineTo(k - 32, 44); x.fill(); } });
   for (const s of ['A', 'B', '07']) cell('st' + s, 170, 170, (x, w) => { x.globalAlpha = 0.9; szablon(x, s, w / 2, w / 2, 150, w - 14, '#f4c03a', 1); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  ATLAS = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.4, polygonOffsetUnits: -4 });
+  ATLAS = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -16 });
   return ATLAS;
 }
 
@@ -322,7 +322,7 @@ function bar(S, rand) {
   for (const zz of [z0 + 0.07, z1 - 0.07]) S.cham('H', x1 - x0 - 0.3, 0.17, 0.15, FRAME, M4(cx, h - 0.085, zz), 0.03);
   S.span('H', x0 + 0.06, h - 0.13, z0 + 0.06, x1 - 0.06, h, z1 - 0.06, '#8c93a3');
   for (let i = 0; i < 12; i++) S.box('R', x1 - x0 - 0.3, 0.012, 0.09, '#a3aab8', M4(cx, h + 0.004, z0 + 0.3 + i * 0.49));
-  for (const zz of [z0 + 0.1, z1 - 0.1]) S.decal('hazard', 0.9, 0.16, M4(cx, h + 0.012, zz, -H2)); for (const zz of [-2.2, 2.2]) S.decal('hazard', 0.16, 0.9, M4(x0 + 0.1, h + 0.012, zz, -H2));
+  for (const zz of [z0 + 0.1, z1 - 0.1]) S.decal('hazard', 0.9, 0.16, M4(cx, h + 0.018, zz, -H2)); for (const zz of [-2.2, 2.2]) S.decal('hazard', 0.16, 0.9, M4(x0 + 0.1, h + 0.018, zz, -H2));
   // ściany
   S.wall('H', z0 + 0.17, z1 - 0.17, 0.18, h - 0.15, 'x+', x1 - 0.02, c); S.wall('H', x0 + 0.17, x1 - 0.17, 0.0, h - 0.15, 'z-', z0 + 0.02, c);
   S.wall('H', z0 + 0.17, d0 - 0.02, 0, h - 0.15, 'x-', x0 + 0.02, c); S.wall('H', d1 + 0.02, w0 - 0.02, 0, h - 0.15, 'x-', x0 + 0.02, c); S.wall('H', w1 + 0.02, z1 - 0.17, 0, h - 0.15, 'x-', x0 + 0.02, c);
@@ -361,21 +361,23 @@ function bridge(S, rand) {
   const { x0, x1, z0, z1, y, h, floor: f, win, winY: [a, b] } = BRIDGE, c = '#efc25a', W = z1 - z0;
   for (const sz of [-1, 1]) {
     const zz = sz * (W / 2 - 0.07), face = sz > 0 ? 'z+' : 'z-', at = sz * (W / 2 - 0.02);
-    S.cham('H', x1 - x0, 0.26, 0.16, FRAME, M4(0, y + 0.0, zz), 0.04); S.cham('H', x1 - x0, 0.17, 0.16, FRAME, M4(0, y + h - 0.085, zz), 0.04);
+    S.cham('H', x1 - x0, 0.26, 0.16, FRAME, M4(0, y + 0.13, zz), 0.04); S.cham('H', x1 - x0, 0.17, 0.16, FRAME, M4(0, y + h - 0.085, zz), 0.04);
     let x = x0 + 0.1; for (const [w0, w1] of [...win, [x1 - 0.1, null]]) {
       S.wall('H', x, w0 - (w1 ? 0.02 : 0), y + f, y + h - 0.15, face, at, c); if (w1 == null) break;
       S.wall('H', w0 - 0.02, w1 + 0.02, y + f, y + a, face, at, c); S.wall('H', w0 - 0.02, w1 + 0.02, y + b, y + h - 0.15, face, at, c);
       for (const xx of [w0 - 0.03, w1 + 0.03]) S.cham('H', 0.08, b - a + 0.14, 0.2, FRAME, M4(xx, y + (a + b) / 2, zz), 0.02); S.cham('H', w1 - w0 + 0.14, 0.08, 0.24, FRAME, M4((w0 + w1) / 2, y + a - 0.01, zz), 0.02); S.cham('H', w1 - w0 + 0.14, 0.08, 0.2, FRAME, M4((w0 + w1) / 2, y + b + 0.01, zz), 0.02);
       x = w1 + 0.02;
     }
-    for (const xx of [x0 + 0.1, x1 - 0.1]) S.cham('H', 0.2, h + 0.1, 0.2, FRAME, M4(xx, y + h / 2, sz * (W / 2 - 0.1)), 0.035);
-    { const sc = sciana(face, at, 0, y); kolo(S, sc, 0, 1.45); pnacze(S, sc, -3.88, -3.0, h, 2.0, rand, { bok: -1, n: 7 }); lina(S, sc, [[-2.75, 0.72], [-0.95, 0.72], [0.95, 0.72], [2.75, 0.72]], 0.2, { ogon: 0.3 }); for (const [n, w, u, yy, kos] of sz > 0 ? [['zuraw', 0.6, -0.36, 1.42, 0.03], ['mewa', 0.56, 0.38, 1.5, -0.04]] : [['statek', 0.6, -0.36, 1.48, -0.03], ['latarnia', 0.56, 0.38, 1.4, 0.05]]) S.mural('p_' + n, w, u, y + yy, -0.98, 0.98, face, at, 0.36, null, true, kos); }
-    for (const xx of [-3.45, 3.45]) S.decal('hazard', 0.7, 0.24, M4(xx, y + 0.0, sz * (W / 2 + 0.014), 0, sz > 0 ? 0 : PI));
+    for (const xx of [x0 + 0.1, x1 - 0.1]) S.cham('H', 0.2, h + 0.06, 0.2, FRAME, M4(xx, y + h / 2 + 0.02, sz * (W / 2 - 0.1)), 0.035);
+    { const sc = sciana(face, at, 0, y); kolo(S, sc, 0, 1.45); pnacze(S, sc, -4.7, -3.75, h, 2.0, rand, { bok: -1, n: 7 }); lina(S, sc, [[-2.75, 0.72], [-0.95, 0.72], [0.95, 0.72], [2.75, 0.72]], 0.2, { ogon: 0.3 }); for (const [n, w, u, yy, kos] of sz > 0 ? [['zuraw', 0.6, -0.36, 1.42, 0.03], ['mewa', 0.56, 0.38, 1.5, -0.04]] : [['statek', 0.6, -0.36, 1.48, -0.03], ['latarnia', 0.56, 0.38, 1.4, 0.05]]) S.mural('p_' + n, w, u, y + yy, -0.98, 0.98, face, at, 0.36, null, true, kos); }
+    for (const xx of [-4.2, 4.2]) S.decal('hazard', 0.7, 0.16, M4(xx, y + 0.13, sz * (W / 2 + 0.018), 0, sz > 0 ? 0 : PI));
     streaks(S, x0 + 0.4, x1 - 0.4, y + h - 0.16, face, sz * (W / 2 - 0.008), rand, 7);
     // kable z żarówkami pod mostem i nad tarasem
-    for (let i = 0; i < 9; i++) { const xx = x0 + 0.5 + i * 0.875, sag = Math.sin((i / 8) * PI) * 0.12; S.add('R', new THREE.IcosahedronGeometry(0.05, 1), '#ffdf9a', M4(xx, y - 0.24 - sag, sz * (W / 2 + 0.03)), 'glow'); if (i) S.rod('R', V3(xx - 0.875, y - 0.19 - Math.sin(((i - 1) / 8) * PI) * 0.12, sz * (W / 2 + 0.03)), V3(xx, y - 0.19 - sag, sz * (W / 2 + 0.03)), 0.01, DARK, 3); }
+    for (let i = 0; i < 9; i++) { const xx = -3.5 + i * 0.875, sag = Math.sin((i / 8) * PI) * 0.12; S.add('R', new THREE.IcosahedronGeometry(0.05, 1), '#ffdf9a', M4(xx, y - 0.24 - sag, sz * (W / 2 + 0.03)), 'glow'); if (i) S.rod('R', V3(xx - 0.875, y - 0.19 - Math.sin(((i - 1) / 8) * PI) * 0.12, sz * (W / 2 + 0.03)), V3(xx, y - 0.19 - sag, sz * (W / 2 + 0.03)), 0.01, DARK, 3); }
   }
-  slab(S, x0, z0 + 0.14, x1, z1 - 0.14, y + f, 0.08, '#b98a58', 9, 'H'); S.box('H', x1 - x0, 0.14, W - 0.3, '#98a0b4', M4(0, y - 0.06, 0)); S.box('H', x1 - x0 - 0.1, 0.08, W - 0.12, shade(c, 0.95), M4(0, y + h - 0.05, 0));
+  slab(S, x0, z0 + 0.14, x1, z1 - 0.14, y + f, 0.08, '#b98a58', 9, 'H'); S.box('H', BAR.x0 * 2 - 0.04, 0.14, W - 0.3, '#98a0b4', M4(0, y - 0.06, 0));
+  // kontener leży końcami na dachach obu barów: progi na dachu i dwa stalowe dźwigary pod spodem, od baru do baru
+  for (const s of [-1, 1]) { S.cham('H', 0.16, 0.115, W - 0.34, FRAME, M4(s * (x1 - 0.08), y + 0.0575, 0), 0.02); for (const q of [0.085, 0.015]) S.box('H', BAR.x0 * 2 - 0.02, 0.022, 0.2, STEEL, M4(0, y - q - 0.011, s * (W / 2 - 0.08))); S.box('H', BAR.x0 * 2 - 0.02, 0.07, 0.05, STEEL, M4(0, y - 0.06, s * (W / 2 - 0.08))); } S.box('H', x1 - x0 - 0.1, 0.08, W - 0.12, shade(c, 0.95), M4(0, y + h - 0.05, 0));
   for (let i = -3; i <= 3; i++) S.box('D', 0.1, 0.1, W - 0.3, FRAME, M4(i * 1.2, y - 0.16, 0));
   for (const xx of [-2.2, 2.2]) { S.box('R', 0.14, 0.04, 1.2, '#ffe2ae', M4(xx, y + h - 0.17, 0), 'glow'); S.box('R', 0.5, 0.04, 0.16, '#ffe9c2', M4(xx, y - 0.23, 0), 'glow'); }
   ivy(S, -3.3, y + h, 1.05, rand, { n: 9, sx: 0.6, sz: 0.2 }); ivy(S, 3.3, y + h, -1.05, rand, { n: 9, sx: 0.6, sz: 0.2 });

@@ -133,7 +133,7 @@ export function botStep(game, b, now, dt, send) {
   let aimYaw = b.dir, aimPitch = 0, aimDist = 0;
   if (tgt) {
     const st = MECZ.stateAt(tgt, now - 0.1);                        // tam, gdzie serwer cofnie przeciwnika przy sprawdzaniu trafienia
-    const hy = st.y + (b.aimHead ? 1.45 : 1.0) * MECZ.K - MECZ.CROUCH_DROP * (st.cr || 0);
+    const hy = st.y + (b.aimHead ? 1.4 : 1.0) * MECZ.KC - MECZ.CIALO_DROP * (st.cr || 0);
     const dx = st.x - p.x, dz = st.z - p.z; aimDist = Math.hypot(dx, dz);
     aimYaw = angTo(dx, dz); aimPitch = Math.atan2(hy - eye, aimDist);
     const k = Math.exp(-dt * (1.2 + b.skill * 2.5)); b.err[0] *= k; b.err[1] *= k;   // błąd maleje, im dłużej celuje

@@ -10,11 +10,14 @@ export const RUCH = {
   SLIZG_T: 0.85, SLIZG_V: 2.6, SLIZG_CD: 0.3, SLIZG_BUF: 0.35, SLIZG_MIN: 4.2, SLIZG_PROG: 0.75,
   STAM_KOSZT: 0.34, STAM_WZROST: 0.22, STAM_PRZERWA: 0.8,   // pełny pasek = trzy ślizgi (ostatni ledwo), wraca po chwili
   WYS: 1.75, WYS_KUC: 1.35,                             // wysokość kolizji: Ziarek ma 1,62 m, w przysiadzie głowa jest na ok. 1,35 m
-  WROG_R: 0.4, WROG_H: 1.62,                            // przeciwnik jest pełną bryłą: nie da się przez niego przejść
+  WROG_R: 0.42, WROG_H: 1.78,                           // przeciwnik jest pełną bryłą: nie da się przez niego przejść
   PUSTE: 1.06,                                          // puste ręce (serwer Test po wyrzuceniu broni): jak z pistoletem
-  DRABINA: 3.4, KROK: 1 / 120,                          // m/s; fizyka liczona krokami najwyżej 1/120 s
+  DRABINA: 4, KROK: 1 / 120,                          // m/s; fizyka liczona krokami najwyżej 1/120 s
 };
 const EPS = 1e-4;
+// postać w meczu jest szersza i wyższa niż model z lobby (1,62 m → 1,78 m), żeby było ją widać z daleka; wysokość oczu zostaje.
+// Te same mnożniki biorą: wygląd (postac.js), strefy trafień bota (bot.js) i serwera (mecz.mjs).
+export const CIALO = { szer: 1.22, wys: 1.1 };
 // prędkość z bronią w ręku: bieg i mnożnik przy celowaniu (karabin / pistolet / snajperka / strzelba)
 const KLASY = { karabin: [1, 0.72], pistolet: [1.06, 0.85], snajperka: [0.92, 0.55], strzelba: [0.97, 0.75] };
 const KLASA_BRONI = { ak47: 'karabin', m4a1s: 'karabin', glock: 'pistolet', usps: 'pistolet' };
@@ -112,15 +115,15 @@ function odepchnij(p, S, wrogowie) {
   }
 }
 
-const przyDrabinie = (l, P, R = RUCH.R + 0.02) => P.x > l.x0 - R && P.x < l.x1 + R && P.z > l.z0 - R && P.z < l.z1 + R && P.y >= l.y0 - 0.1 && P.y < l.y1 - 0.05;
+const przyDrabinie = (l, P, R = RUCH.R + 0.08) => P.x > l.x0 - R && P.x < l.x1 + R && P.z > l.z0 - R && P.z < l.z1 + R && P.y >= l.y0 - 0.1 && P.y < l.y1 - 0.05;
 
 // Jeden krok fizyki. p: {pos, vel, yaw, onGround, ruch: nowyRuch()}
-// we: {przod, bok (-1..1), skok, kuc, chod, tempo (mnożnik broni), cel (mnożnik broni i celowania razem), gora, dol (drabina)}
-// S: {blisko: siatkaBryl(...), drabiny: [{x0,y0,z0,x1,y1,z1}], wrogowie: [{x,y,z}]}
+// we: {przod, bok (-1..1), skok, kuc, chod, tempo (mnożnik broni), cel (mnożnik broni i celowania razem)}
+// S: {blisko: siatkaBryl(...), drabiny: [{x0,y0,z0,x1,y1,z1,nx,nz}] (n = w stronę, z której się wchodzi), wrogowie: [{x,y,z}]}
 export function krokRuchu(p, we, dt, S) {
   const r = p.ruch, v = p.vel, P = p.pos;
   const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-  let wx = -sy * we.przod + cy * we.bok, wz = -cy * we.przod - sy * we.bok; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
+  let wx = -sy * we.przod + cy * we.bok, wz = -cy * we.przod - sy * we.bok; let wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
   const hs = Math.hypot(v.x, v.z), tempo = we.tempo || 1;
   r.airT = p.onGround ? 0 : r.airT + dt;
   if (we.kuc && !r.kuca) { r.kuca = true; r.wys = RUCH.WYS_KUC; r.slizgBuf = RUCH.SLIZG_BUF; }
@@ -145,14 +148,29 @@ export function krokRuchu(p, we, dt, S) {
     v.y = RUCH.SKOK; p.onGround = false; skoczyl = true;
   }
   r.skoczyl = skoczyl;
-  // drabina (mapy BEANLADEN): przód albo skok w górę, tył w dół, na boki jak po ziemi
-  r.drabina = false;
-  const D = (S.drabiny || []).find((l) => przyDrabinie(l, P)) || null;
+  // drabina (mapy BEANLADEN): wystarczy na nią wejść. Gracz łapie ją, gdy idzie w jej stronę (z ziemi albo w skoku) lub cofa się na nią z góry;
+  // potem przód albo skok = w górę, tył = w dół, a ciało samo trzyma się środka szczebli. Puszcza: bok, odejście tyłem do drabiny, ziemia.
+  r.drabina = false; let D = (S.drabiny || []).find((l) => przyDrabinie(l, P)) || null, pion = 0;
+  if (D) {
+    const nx = D.nx || 0, nz = D.nz || 0, idzie = -(wx * nx + wz * nz), patrzy = sy * nx + cy * nz;   // 1 = prosto w drabinę, -1 = od niej
+    if (p.onGround) r.trzyma = false;
+    if (idzie > 0.5 || (!p.onGround && we.przod < 0 && patrzy > 0.5)) r.trzyma = true;
+    if (r.trzyma && we.przod > 0 && patrzy < -0.26) r.trzyma = false;
+    if (!r.trzyma) D = null;
+    else {
+      pion = we.przod > 0 || we.skok || idzie > 0.5 ? 1 : we.przod < 0 ? -1 : 0;
+      if (pion) {
+        const s0 = ((D.x0 + D.x1) / 2 - P.x) * nz * nz + ((D.z0 + D.z1) / 2 - P.z) * nx * nx, luz = Math.max(0, (nz ? D.x1 - D.x0 : D.z1 - D.z0) / 2 - RUCH.R), sr = Math.sign(s0) * Math.max(0, Math.abs(s0) - luz), vb = Math.max(-2.5, Math.min(2.5, sr * 8));   // do środka szczebli
+        if (pion > 0) { wx = -nx; wz = -nz; wl = 1; } else { wx = wz = 0; wl = 0; }
+        if (nz) v.x = vb; else v.z = vb; if (pion < 0) { if (nz) v.z = 0; else v.x = 0; }   // w dół: bez rozpędu, z którym zszedł z krawędzi
+      }
+    }
+  } else r.trzyma = false;
   if ((p.onGround && !skoczyl) || D) { tarcie(v, r.slizgT > 0 ? RUCH.TARCIE_SLIZG : RUCH.TARCIE, dt); if (r.slizgT <= 0 && wl > 0) rozpedz(v, wx, wz, cel, RUCH.PRZYSP, dt); }
   else if (wl > 0) wPowietrzu(v, wx, wz, cel, dt);
   const hs2 = Math.hypot(v.x, v.z); if (hs2 > RUCH.V_LIMIT) { v.x *= RUCH.V_LIMIT / hs2; v.z *= RUCH.V_LIMIT / hs2; }
   v.y -= RUCH.G * dt;
-  if (D && !(p.onGround && we.dol && !we.gora)) { r.drabina = true; v.y = we.gora ? RUCH.DRABINA : we.dol ? -RUCH.DRABINA : 0; }
+  if (D && !(p.onGround && pion <= 0)) { r.drabina = true; v.y = pion * RUCH.DRABINA; }
 
   const vy = v.y, px = P.x, pz = P.z; r.bylaZiemia = p.onGround;
   const dr = r.drabina ? D : null; przesun(p, S, 'x', v.x * dt, dr); przesun(p, S, 'z', v.z * dt, dr);

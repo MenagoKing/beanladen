@@ -90,9 +90,24 @@ export function ustawSkin(H, id) {
 }
 
 const ZIAREK = { src: SRC, ciosy: CIOSY, glowaY: 0.170, skora: SKINY[0].skora, kontur: SKINY[0].kontur, obrys: OBRYS, dodatki: () => [], malowanie: MALOWANIE, wzory: WZORY };
+// ---- krępa sylwetka przeciwników w meczu: chudy Ziarek z daleka był kreską. Ta sama siatka wypchnięta wzdłuż normalnych (metry modelu), wspólna dla wszystkich;
+// głowa, dłonie i stopy zostają, więc chwyt broni, twarz i hełm się nie zmieniają. Bryły trafień grubieją tak samo.
+const GRUBOSC = [[/^(pelvis|spine)/, 0.036], [/^clavicle/, 0.026], [/^neck/, 0.014], [/^thigh/, 0.026], [/^calf/, 0.020], [/^upperarm/, 0.022], [/^lowerarm/, 0.015]];
+const ile = (n) => { const g = GRUBOSC.find(([r]) => r.test(n)); return g ? g[1] : 0; };
+const CIOSY_KREPE = CIOSY.map(([a, b, r, head]) => [a, b, r + ile(a), head]), OBRYS_KREPY = { ...OBRYS, px: 0.0027 };
+let krepa = null;
+function pogrub(H) {
+  const { skin, obrys } = H.czesci;
+  if (!krepa) {
+    const g = krepa = skin.geometry.clone(), p = g.attributes.position, n = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, d = skin.skeleton.bones.map((b) => ile(b.name));
+    for (let i = 0; i < p.count; i++) { let w = 0; for (const k of ['X', 'Y', 'Z', 'W']) w += d[si['get' + k](i)] * sw['get' + k](i); p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); }
+  }
+  skin.geometry = obrys.geometry = krepa; H.krepy = ile;
+}
+
 // model i rysunki twarzy są wspólne dla wszystkich postaci, każda ma własny szkielet, materiał i kolory
 let wzor = null;
 export const wczytajZiarka = async () => { wzor = wzor || dodajSkret(await wczytajModel(SRC)); };
-// dopiero po wczytajZiarka(); zmiany.skin = identyfikator skina
-export const nowyZiarek = (zmiany = {}) => { const H = zbudujBohatera({ ...ZIAREK, swiatlo: [...SKINY[0].swiatlo], kolory: noweKolory(), twarz: () => twarzSkina(zmiany.skin), ...zmiany }, clone(wzor)); ustawSkin(H, zmiany.skin); return H; };
+// dopiero po wczytajZiarka(); zmiany.skin = identyfikator skina, zmiany.krepy = sylwetka przeciwnika w meczu
+export const nowyZiarek = (zmiany = {}) => { const H = zbudujBohatera({ ...ZIAREK, swiatlo: [...SKINY[0].swiatlo], kolory: noweKolory(), twarz: () => twarzSkina(zmiany.skin), ...(zmiany.krepy ? { ciosy: CIOSY_KREPE, obrys: OBRYS_KREPY } : {}), ...zmiany }, clone(wzor)); if (zmiany.krepy) pogrub(H); ustawSkin(H, zmiany.skin); return H; };
 export const createZiarek = async (zmiany) => { await wczytajZiarka(); return nowyZiarek(zmiany); };

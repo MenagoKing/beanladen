@@ -18,18 +18,18 @@ MUZZLE_LIGHT.layers.enable(0); MUZZLE_LIGHT.layers.enable(1);   // oświetla św
 // obrażenia (ciało / głowa) wspólne dla wszystkich trybów – te same liczby są w serwer/mecz.mjs (1v1) i serwer/dm.mjs (Deathmatch)
 // Statystyki. recoil.pitch/yaw w radianach na strzał, spread w radianach (połowa kąta stożka).
 export const WEAPON_STATS = {
-  ak47:  { name: 'AK-47',    slot: 1, auto: true,  rpm: 600, dmg: 36, head: 3,   mag: 30, reserve: 90,  reload: 2.45, draw: .55,
+  ak47:  { name: 'AK-47',    slot: 1, auto: true,  rpm: 600, dmg: 22, head: 2.3,   mag: 30, reserve: 90,  reload: 2.45, draw: .55,
            recoil: { pitch: .0125, yaw: .0045, kick: .045, rot: .06 }, spread: { hip: .0075, ads: .0016, move: 1.15, bloom: .14 }, snd: 'ak',
-           fov: 52, relief: .085, recoilTravel: .055 },
-  m4a1s: { name: 'M4A1-S',   slot: 2, auto: true,  rpm: 600, dmg: 33, head: 3,   mag: 25, reserve: 75,  reload: 2.3,  draw: .55,
+           fov: 52, relief: .085, nizej: .02, recoilTravel: .055 },
+  m4a1s: { name: 'M4A1-S',   slot: 2, auto: true,  rpm: 600, dmg: 20, head: 2.5,   mag: 25, reserve: 75,  reload: 2.3,  draw: .55,
            recoil: { pitch: .0088, yaw: .003,  kick: .034, rot: .045 }, spread: { hip: .0065, ads: .0012, move: 1.0, bloom: .11 }, snd: 'rifleSup',
-           fov: 52, relief: .085, recoilTravel: .02 },
-  glock: { name: 'Glock-18', slot: 3, auto: false, rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, draw: .4,
+           fov: 52, relief: .085, nizej: 0, recoilTravel: .02 },
+  glock: { name: 'Glock-18', slot: 3, auto: false, rpm: 400, dmg: 16, head: 2.2, mag: 20, reserve: 120, reload: 1.75, draw: .4,
            recoil: { pitch: .0065, yaw: .0028, kick: .028, rot: .09 }, spread: { hip: .006, ads: .002, move: .7, bloom: .12 }, snd: 'pistol',
-           fov: 62, relief: .3, recoilTravel: .022 },
-  usps:  { name: 'USP-S',    slot: 4, auto: false, rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24,  reload: 1.95, draw: .4,
+           fov: 62, relief: .3, nizej: .02, recoilTravel: .022 },
+  usps:  { name: 'USP-S',    slot: 4, auto: false, rpm: 350, dmg: 25, head: 2.2, mag: 12, reserve: 24,  reload: 1.95, draw: .4,
            recoil: { pitch: .0085, yaw: .003,  kick: .03,  rot: .1 },  spread: { hip: .005, ads: .0012, move: .7, bloom: .13 }, snd: 'pistolSup',
-           fov: 62, relief: .3, recoilTravel: .024 },
+           fov: 62, relief: .3, nizej: .02, recoilTravel: .024 },
 };
 
 // ---------------- dostęp do broni z ograniczeniami ----------------

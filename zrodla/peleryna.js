@@ -52,6 +52,8 @@ const INDEKS = [], KOLORY = new Float32Array(N * 2 * 3);
 
 // zakłada pelerynę postaci H (z zbudujBohatera); obrys = ustawienia konturu ciała. Zwraca { siatka, kontur } do pokazywania, chowania i wygaszania
 export function nowaPeleryna(H, obrys) {
+  // krępa sylwetka z meczu (ziarek.js): materiał leży na grubszych plecach, więc cały zwis i ciało, od którego się odbija, są o tyle dalej
+  const grub = H.krepy || (() => 0), PKT = Float32Array.from(SPO, (x, i) => (i % 3 === 2 ? x + grub('spine') : x));
   const { skin, mat } = H.czesci, sk = skin.skeleton, nr = (n) => sk.bones.findIndex((b) => b.name === n), KL = nr('spine_03'), kosc = sk.bones[KL];
   const g = new THREE.BufferGeometry(), poz = new Float32Array(N * 2 * 3), si = new Uint16Array(N * 2 * 4), sw = new Float32Array(N * 2 * 4);
   for (let i = 0; i < N * 2; i++) { si[i * 4] = KL; sw[i * 4] = 1; }                                  // cała siatka trzyma się klatki piersiowej, a kształt przelicza się co klatkę
@@ -71,7 +73,7 @@ export function nowaPeleryna(H, obrys) {
 
   // stan materiału: punkty w świecie (teraz i krok wcześniej)
   const p = new Float32Array(N * 3), pp = new Float32Array(N * 3), cel = new Float32Array(N * 3), cel0 = new Float32Array(KOL * 3 * 3), lok = new Float32Array(N * 3), nor = new Float32Array(N * 3);
-  const walce = CIALO.map(([ka, pa, kb, pb, r, zapas]) => ({ ka: nr(ka), kb: nr(kb), pa: new THREE.Vector3(...pa), pb: new THREE.Vector3(...pb), r, zapas, a: new THREE.Vector3(), b: new THREE.Vector3(), a0: new THREE.Vector3(), b0: new THREE.Vector3() }));
+  const walce = CIALO.map(([ka, pa, kb, pb, r, zapas]) => ({ ka: nr(ka), kb: nr(kb), pa: new THREE.Vector3(...pa), pb: new THREE.Vector3(...pb), r: r + grub(ka), zapas, a: new THREE.Vector3(), b: new THREE.Vector3(), a0: new THREE.Vector3(), b0: new THREE.Vector3() }));
   const M = new THREE.Matrix4(), Mk = new THREE.Matrix4(), Mo = new THREE.Matrix4(), Mb = new THREE.Matrix4(), Mbo = new THREE.Matrix4(), BIO = nr('pelvis'), v = new THREE.Vector3(), tyl = new THREE.Vector3(0, 0, 1), bok = new THREE.Vector3(1, 0, 0), srodek = new THREE.Vector3(), srodek0 = new THREE.Vector3(), ruch = new THREE.Vector3();
   const doSwiata = (nrKosci, lokalny, wynik) => wynik.copy(lokalny).applyMatrix4(M.multiplyMatrices(sk.bones[nrKosci].matrixWorld, sk.boneInverses[nrKosci]));
   let kiedy = 0, gotowe = false, czas = 0;
@@ -89,8 +91,8 @@ export function nowaPeleryna(H, obrys) {
     srodek0.copy(srodek); const poziomo = Math.hypot(ruch.x, ruch.z);
     // cele: dwa górne wiersze przypięte do klatki, trzeci prawie; niższe wiszą pionowo spod trzeciego
     const e = Mk.elements; cel0.set(cel.subarray(0, KOL * 9));
-    for (let i = 0; i < KOL * 3; i++) { const x = SPO[i * 3], y = SPO[i * 3 + 1], z = SPO[i * 3 + 2]; cel[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; cel[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; cel[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
-    for (let r = 3; r < RZ; r++) for (let c = 0; c < KOL; c++) { const i = (r * KOL + c) * 3, j = (2 * KOL + c) * 3, dx = (SPO[i] - SPO[j]) * skala, dy = (SPO[i + 1] - SPO[j + 1]) * skala, dz = (SPO[i + 2] - SPO[j + 2]) * skala;
+    for (let i = 0; i < KOL * 3; i++) { const x = PKT[i * 3], y = PKT[i * 3 + 1], z = PKT[i * 3 + 2]; cel[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; cel[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; cel[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+    for (let r = 3; r < RZ; r++) for (let c = 0; c < KOL; c++) { const i = (r * KOL + c) * 3, j = (2 * KOL + c) * 3, dx = (PKT[i] - PKT[j]) * skala, dy = (PKT[i + 1] - PKT[j + 1]) * skala, dz = (PKT[i + 2] - PKT[j + 2]) * skala;
       const t = (r - 2) / (RZ - 3), w = Math.pow(t, 1.25) * skala;
       cel[i] = cel[j] + bok.x * dx + tyl.x * dz - ruch.x * PED * w; cel[i + 1] = cel[j + 1] + dy - ruch.y * PED * w + poziomo * UNOS * t * w; cel[i + 2] = cel[j + 2] + bok.z * dx + tyl.z * dz - ruch.z * PED * w; }
     // ciało: końce walców. Rysunek peleryny jest o klatkę za ciałem i jedzie z klatką piersiową, więc do odpychania bierze się miejsce, w którym ciało będzie za klatkę
@@ -144,7 +146,7 @@ export function nowaPeleryna(H, obrys) {
     atr.needsUpdate = atrS.needsUpdate = atrK.needsUpdate = true;
   }
   // pierwszy kształt od razu (zanim cokolwiek się narysuje), potem krok przed każdym rysowaniem
-  for (let i = 0; i < N * 3; i++) { poz[i] = SPO[i]; poz[N * 3 + i] = SPO[i]; norS[i] = norK[i] = i % 3 === 2 ? 1 : 0; norS[N * 3 + i] = norK[N * 3 + i] = i % 3 === 2 ? -1 : 0; }
+  for (let i = 0; i < N * 3; i++) { poz[i] = PKT[i]; poz[N * 3 + i] = PKT[i]; norS[i] = norK[i] = i % 3 === 2 ? 1 : 0; norS[N * 3 + i] = norK[N * 3 + i] = i % 3 === 2 ? -1 : 0; }
   wy.siatka.onBeforeRender = krok;
   wy.siatka.userData.peleryna = { p, cel, walce, tyl, ruch, KOL, RZ };   // podgląd stanu dla narzędzi do sprawdzania (ziarek-qa)
   return wy;

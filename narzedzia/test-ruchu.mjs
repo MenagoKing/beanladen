@@ -42,7 +42,7 @@ for (const nazwa of MAPY) {
       }
       const c = trasa[0]; if (c) { if (c.stoj > 0) c.stoj -= DT; if (Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < 0.45 && !(c.stoj > 0)) trasa.shift(); else p.yaw = Math.atan2(-(c.x - p.pos.x), -(c.z - p.pos.z)); }
       if (zmiana <= 0) { zmiana = r(0.15, 0.9); we.bok = los() < 0.35 ? (los() < 0.5 ? -1 : 1) : 0; we.skok = los() < 0.35; we.kuc = los() < 0.25; we.chod = los() < 0.1; if (los() < 0.08) trasa = []; }
-      we.gora = we.przod > 0; const x0 = p.pos.x, z0 = p.pos.z; krokRuchu(p, we, DT, S); droga_ += Math.hypot(p.pos.x - x0, p.pos.z - z0); wysoko = Math.max(wysoko, p.pos.y);
+      const x0 = p.pos.x, z0 = p.pos.z; krokRuchu(p, we, DT, S); droga_ += Math.hypot(p.pos.x - x0, p.pos.z - z0); wysoko = Math.max(wysoko, p.pos.y);
       cr += ((p.ruch.kuca ? 1 : 0) - cr) * Math.min(1, DT * 14); najdalej = Math.max(najdalej, Math.abs(p.pos.x) - M.bx, Math.abs(p.pos.z) - M.bz);
       if (now < nast) continue; nast = now + r(0.03, 0.07); paczki++;                                  // paczka co 30–70 ms, jak w prawdziwej sieci
       const n0 = room.log.length; MECZ.handleMessage(room, seat, { t: 'st', s: [p.pos.x, p.pos.y, p.pos.z, p.yaw, 0, cr, 1, p.onGround ? 0 : 1, 0, 0, 0, 0].map((v) => +v.toFixed(3)), f: me.fixN }, now, out);

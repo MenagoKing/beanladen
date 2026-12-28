@@ -22,7 +22,7 @@ export const CONT = [
 // ---------------- środek: bary w kontenerach i most ----------------
 // bar strony A (x > 0): wejście od końca +Z, drzwi na środek mapy przy końcu −Z i okienko z ladą; na dachu taras mostu
 export const BAR = { x0: 4, x1: 6.6, z0: -3, z1: 3, h: CH, door: [-2.45, -1.15], doorTop: 2.15, win: [-0.5, 2.1], winY: [1.0, 2.1] };
-export const BRIDGE = { x0: -4, x1: 4, z0: -1.3, z1: 1.3, y: CH, h: CH, floor: 0.12, win: [[-2.9, -1.0], [1.0, 2.9]], winY: [0.95, 1.95] };
+export const BRIDGE = { x0: -4.85, x1: 4.85, z0: -1.3, z1: 1.3, y: CH, h: CH, floor: 0.12, win: [[-2.9, -1.0], [1.0, 2.9]], winY: [0.95, 1.95] };
 // schody strony A na taras (stopnie po 0,43 m, bez skakania)
 export const STAIRS = { x0: 4.9, x1: 6.6, z1: -3, n: 5, run: 0.56, rise: CH / 6 };
 // ciężarówka strony A: na środku wschodniego boku, przód w stronę B

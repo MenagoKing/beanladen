@@ -4,18 +4,22 @@
 import * as THREE from 'three';
 import { nowyZiarek, ustawSkin } from './ziarek.js';
 import { zbudujGracza } from './gracz-ziarek.js';
+import { CIALO } from './ruch.js';
 
 // Wszystkie postacie w grze mają 1,62 m (tyle samo co gracz na mapie Test i stojące postacie z bohater.js).
 // Strefy trafień i wysokość oczu liczone są do tego wzrostu: w index.html przez WZR, na serwerze przez K w mecz.mjs.
 // DIM to wymiary niewidocznego szkieletu z index.html (upadek, emotki): daje tylko kierunki kończyn, więc zostaje w dawnych wymiarach.
 export const DIM = { hip: 0.66, legX: 0.096, neck: 1.155, shoulder: [0.272, 1.082, 0.008] };
-const SKALA = 1, MODEL = 0.9, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+const MODEL = 0.9, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const { damp, clamp } = THREE.MathUtils;
 
 // ubiera szkielet w Ziarka; dopisuje do root.userData: mats (błysk, wygaszanie, poświata), hits (bryły trafień), holder (uchwyt broni), skin(id) i ruch(o, dt)
-export function ubierz(root, gasnie, skin) {
-  const ud = root.userData, H = zbudujGracza(nowyZiarek({ bezKosci: true, skin })), B = H.bones, tilt = H.root.children[0], { mat, obrys, twarz, swiatlo } = H.czesci, pel0 = B.pelvis.position.clone();
-  const skala = new THREE.Group(); skala.scale.setScalar(SKALA); skala.add(H.root); root.add(skala); H.rest();
+// duzy: postać w meczu (przeciwnik, ciało po śmierci) jest większa (CIALO w ruch.js), krępa i mocniej obrysowana, żeby było ją dobrze widać z daleka; w lobby zostaje smukła
+export function ubierz(root, gasnie, skin, duzy) {
+  const SX = duzy ? CIALO.szer : 1, SY = duzy ? CIALO.wys : 1;
+  const ud = root.userData, H = zbudujGracza(nowyZiarek({ bezKosci: true, skin, krepy: duzy })), B = H.bones, tilt = H.root.children[0], { mat, obrys, twarz, swiatlo } = H.czesci, pel0 = B.pelvis.position.clone();
+  const skala = new THREE.Group(); skala.scale.set(SX, SY, SX); skala.add(H.root); root.add(skala); H.rest();
+  const jasniej = duzy ? 0.035 : 0;                                  // przeciwnik nie ginie w cieniu
   // materiał od razu „przezroczysty” (przy kryciu 1 wygląda tak samo), więc ciało gaśnie bez kompilacji nowego shadera w trakcie walki
   if (gasnie) { mat.transparent = obrys.material.transparent = true; mat.forceSinglePass = true; }
   for (const o of [H.czesci.skin, obrys, twarz]) o.userData.beanPart = true;
@@ -31,7 +35,7 @@ export function ubierz(root, gasnie, skin) {
   function lalka() {
     if (byl !== 'lalka') { byl = 'lalka'; t0 = performance.now(); kosci.forEach((b, i) => zdj[i].copy(b.quaternion)); zdjP.copy(B.pelvis.position); zdjT.copy(tilt.position); zdjQ.copy(tilt.quaternion); }
     H.rest(); H.root.position.set(0, 0, 0); H.root.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); tilt.quaternion.identity();
-    const pq = ud.pelvis.quaternion, tq = ud.torso.quaternion; B.pelvis.position.copy(pel0); B.pelvis.position.y += ud.upper.position.y / SKALA / MODEL;
+    const pq = ud.pelvis.quaternion, tq = ud.torso.quaternion; B.pelvis.position.copy(pel0); B.pelvis.position.y += ud.upper.position.y / MODEL;
     B.pelvis.quaternion.copy(pq); B.spine_01.quaternion.copy(qi.copy(pq).invert()).multiply(tq);
     ud.legs.forEach((l, i) => { const s = l.position.x > 0 ? '_r' : '_l', { hip, knee } = l.userData; q1.copy(pq).multiply(hip.quaternion); celuj(B['thigh' + s], pq, d.set(0, -1, 0).applyQuaternion(q1));
       q2.copy(pq).multiply(B['thigh' + s].quaternion); q1.multiply(knee.quaternion); celuj(B['calf' + s], q2, d.set(0, -1, 0).applyQuaternion(q1)); });
@@ -93,7 +97,7 @@ export function ubierz(root, gasnie, skin) {
   // o: {gun, pitch, crouch, air, slide, celuje, y, z, rx, rz, dod}
   ud.ruch = (o, dt) => {
     if (!(dt > 0) || !o.gun) return; const g = o.gun.group, t = performance.now(); if (g.parent !== H.holder) H.holder.add(g);
-    p.pos.copy(root.position).divideScalar(SKALA); v.copy(p.pos).sub(byla).divideScalar(dt); if (!jest || t - czas > 400 || p.pos.distanceTo(byla) > 1.2) { v.set(0, 0, 0); p.vel.set(0, 0, 0); jest = true; } byla.copy(p.pos); czas = t;
+    p.pos.set(root.position.x / SX, root.position.y / SY, root.position.z / SX); v.copy(p.pos).sub(byla).divideScalar(dt); if (!jest || t - czas > 400 || p.pos.distanceTo(byla) > 1.2) { v.set(0, 0, 0); p.vel.set(0, 0, 0); jest = true; } byla.copy(p.pos); czas = t;
     p.air = clamp(o.air || 0, 0, 1); p.onGround = p.air < 0.3; if (p.onGround) v.y = 0;
     const hv = Math.hypot(v.x, v.z), staje = hv < 0.5 * Math.hypot(p.vel.x, p.vel.z); for (const k of ['x', 'y', 'z']) p.vel[k] = damp(p.vel[k], v[k], p.tvr, dt); if (Math.hypot(p.vel.x, p.vel.z) < 0.03) p.vel.x = p.vel.z = 0;
     p.tvx = staje ? 0 : p.vel.x; p.tvz = staje ? 0 : p.vel.z; p.yaw = root.rotation.y; p.pitch = clamp(o.pitch || 0, -1.2, 1.2); p.crouch = o.crouch || 0; p.slideK = o.slide || 0; p.slide = p.slideK > 0.5 ? 1 : 0; p.ads = damp(p.ads, o.celuje ? 0.6 : 0, 8, dt);
@@ -110,7 +114,7 @@ export function ubierz(root, gasnie, skin) {
   H.root.updateMatrixWorld = function (f) {
     // podczas upadku kości ustawia fizyka całego ciała (upadek.js)
     if (ud.luz) stoi(ud.czas || 0); else if (ud.rd && ud.rd.up) { /* nic */ } else if (ud.rd && ud.rd.on || ud.tryb !== 'ruch') lalka();
-    const e = S.emissive, r = S.userData.U.uRim.value * 0.22; mat.emissive.setRGB(swiatlo[0] + e.r + r, swiatlo[1] + e.g + r * 0.8, swiatlo[2] + e.b + r * 0.35);
+    const e = S.emissive, r = S.userData.U.uRim.value * 0.22; mat.emissive.setRGB(swiatlo[0] + jasniej + e.r + r, swiatlo[1] + jasniej + e.g + r * 0.8, swiatlo[2] + jasniej + e.b + r * 0.35);
     if (gasnie) { mat.opacity = twarz.material.opacity = S.opacity; const k = Math.max(0, 1 - (1 - S.opacity) * 4); obrys.material.opacity = k; obrys.visible = k > 0;
       if (H.dodatki) for (const n in H.dodatki) { const d = H.dodatki[n]; d.siatka.material.opacity = S.opacity; d.kontur.material.opacity = k; d.kontur.visible = d.jest && k > 0; } }   // kontur znika pierwszy, żeby nie prześwitywał przez ciało
     return licz.call(this, f);

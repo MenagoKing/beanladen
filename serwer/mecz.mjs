@@ -8,20 +8,21 @@
 // Moduł nie zna WebSocketu: serwer.mjs woła handleMessage/tick i wysyła to, co zwróci funkcja send.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { RUCH, NAJSZYBSZA } from '../zrodla/ruch.js';
+import { RUCH, CIALO, NAJSZYBSZA } from '../zrodla/ruch.js';
 import { BARIERY } from '../zrodla/bariery.js';
 
 // ---------------- stałe zgodne z grą (zrodla/index.html, weaponry.js) ----------------
 export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];          // 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18; indeksy jak w paczkach ruchu
 const okW = (i) => i >= 0 && i < WEAPON_IDS.length;
 export const WEAPONS = {
-  ak47: { rpm: 600, dmg: 36, head: 3, mag: 30, reserve: 90, reload: 2.45, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-  m4a1s: { rpm: 600, dmg: 33, head: 3, mag: 25, reserve: 75, reload: 2.3, spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
-  glock: { rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-  usps: { rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24, reload: 1.95, spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
+  ak47: { rpm: 600, dmg: 22, head: 2.3, mag: 30, reserve: 90, reload: 2.45, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
+  m4a1s: { rpm: 600, dmg: 20, head: 2.5, mag: 25, reserve: 75, reload: 2.3, spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
+  glock: { rpm: 400, dmg: 16, head: 2.2, mag: 20, reserve: 120, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
+  usps: { rpm: 350, dmg: 25, head: 2.2, mag: 12, reserve: 24, reload: 1.95, spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
 };
 const K = 1.62 / 1.5;                  // wzrost postaci (1,62 m) względem dawnego 1,5 m: mnożnik wysokości oczu i stref trafień (w grze: WZR w index.html)
-const CROUCH_DROP = 0.25 * K;          // o tyle opada tułów w przysiadzie
+const CROUCH_DROP = 0.25 * K;          // o tyle opadają oczy w przysiadzie
+const KC = K * CIALO.wys, CIALO_DROP = CROUCH_DROP * CIALO.wys, BOK = 0.38 * K;   // sylwetka celu: wysokość, opadanie tułowia i pół szerokości (postać w meczu jest większa: CIALO w ruch.js)
 const EYE = (s) => s.y + K * (1.3 - 0.1 * (s.sl || 0)) - s.cr * (CROUCH_DROP + 0.12 * K);
 // ruch: limity z fizyki gry (ruch.js: bieg 7,2 m/s × broń, ślizg do ~10,2 m/s, skok 1,6 m) z zapasem na sieć
 const V_SLIZG = RUCH.BIEG * NAJSZYBSZA + RUCH.SLIZG_V;
@@ -80,7 +81,7 @@ export async function loadMaps(gameDir, names = ['OazaBL', 'MagazynBL', 'BazaBL'
     const mod = await import(pathToFileURL(file).href);
     const D = mod.MAP || mod.OAZA;
     const boxes = D.colliders.map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
-    const ladders = (D.ladders || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
+    const ladders = (D.ladders || []).map(([x0, y0, z0, x1, y1, z1, nx, nz]) => ({ x0, y0, z0, x1, y1, z1, nx, nz }));
     const bx = Math.max(...D.colliders.map((c) => Math.max(-c[0], c[3]))), bz = Math.max(...D.colliders.map((c) => Math.max(-c[2], c[5])));
     // clips: niewidzialne blokady ruchu (np. relingi nad wodą na mapie Jachty) – zatrzymują gracza, nie kule
     const clips = (D.clips || []).concat(BARIERY[name] || []).map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }));
@@ -156,8 +157,8 @@ function visibleLine(map, a, b) {
 
 // trafienie promienia w fasolkę przeciwnika stojącą w s (pionowe walce: nogi, tułów) -> {t, head} albo null
 function rayBean(o, d, s, margin = 0.05) {
-  const drop = CROUCH_DROP * (s.cr || 0);
-  const parts = [{ r: 0.33 * K + margin, y0: s.y + 0.4 * K - drop, y1: s.y + 1.5 * K - drop }, { r: 0.24 * K + margin, y0: s.y, y1: s.y + 0.45 * K }];
+  const drop = CIALO_DROP * (s.cr || 0);
+  const parts = [{ r: BOK + margin, y0: s.y + 0.4 * KC - drop, y1: s.y + 1.5 * KC - drop }, { r: 0.29 * K + margin, y0: s.y, y1: s.y + 0.45 * KC }];
   let best = null;
   for (const p of parts) {
     const ox = o[0] - s.x, oz = o[2] - s.z, a = d[0] * d[0] + d[2] * d[2], bb = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - p.r * p.r;
@@ -175,7 +176,7 @@ function rayBean(o, d, s, margin = 0.05) {
     }
   }
   if (!best) return null;
-  return { t: best.t, head: best.y - s.y > 1.12 * K - drop };
+  return { t: best.t, head: best.y - s.y > 1.12 * KC - drop };
 }
 
 // ---------------- pokój meczu ----------------
@@ -368,7 +369,7 @@ function shoot(room, seat, m, now, out) {
   const landed = !!(hit && hit.t < tWall);
   // trafienie w głowę zza osłony (murek zasłania tułów) nie liczy się do odsetka trafień w głowę – tam inaczej się nie da
   let open = true;
-  if (landed && hit.head) { const ts = stateAt(op, now - back), dr = CROUCH_DROP * (ts.cr || 0); open = visibleLine(room.map, o, [ts.x, ts.y + 0.95 * K - dr, ts.z]) || visibleLine(room.map, o, [ts.x, ts.y + 0.6 * K - dr, ts.z]); }
+  if (landed && hit.head) { const ts = stateAt(op, now - back), dr = CIALO_DROP * (ts.cr || 0); open = visibleLine(room.map, o, [ts.x, ts.y + 0.95 * KC - dr, ts.z]) || visibleLine(room.map, o, [ts.x, ts.y + 0.6 * KC - dr, ts.z]); }
   analyzeShot(room, seat, o, aimDir, landed, landed && hit.head, open, W, now, q, back);
   room.rec.sh.push([Math.round((now - room.t0) * 100) / 100, seat, o.map((x) => +x.toFixed(2)), end(landed ? hit.t : Math.min(tWall, 120)), landed ? (hit.head ? 2 : 1) : 0]);
   if (hit && hit.t < tWall) {
@@ -390,10 +391,10 @@ const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * M
 const angYP = (y1, p1, y2, p2) => Math.hypot(wrapPi(y2 - y1) * Math.cos((p1 + p2) / 2), p2 - p1);
 // błąd celowania (rad) do głowy i do środka tułowia przeciwnika w stanie s, z oka gracza e; radius = kątowa połowa szerokości fasolki
 function aimErr(e, dir, s) {
-  const drop = CROUCH_DROP * (s.cr || 0), head = [s.x, s.y + 1.35 * K - drop, s.z], body = [s.x, s.y + 0.95 * K - drop, s.z];
+  const drop = CIALO_DROP * (s.cr || 0), head = [s.x, s.y + 1.35 * KC - drop, s.z], body = [s.x, s.y + 0.95 * KC - drop, s.z];
   const toH = norm([head[0] - e[0], head[1] - e[1], head[2] - e[2]]), toB = norm([body[0] - e[0], body[1] - e[1], body[2] - e[2]]);
   const dist = Math.hypot(body[0] - e[0], body[1] - e[1], body[2] - e[2]);
-  return { head: ang(dir, toH), body: ang(dir, toB), radius: Math.atan2(0.34 * K, Math.max(0.5, dist)), dist };
+  return { head: ang(dir, toH), body: ang(dir, toB), radius: Math.atan2(BOK, Math.max(0.5, dist)), dist };
 }
 function analyzeShot(room, seat, o, aimDir, landed, head, open, W, now, qn, back) {
   const me = room.p[seat], op = room.p[1 - seat], an = me.an;
@@ -511,10 +512,10 @@ function roundWon(room, w, now, out) {
 // ---------------- widoczność przeciwnika (anty-wallhack) ----------------
 function canSee(room, viewer, target, now) {
   const map = room.map, e = [viewer.x, EYE(viewer), viewer.z];
-  const drop = CROUCH_DROP * target.cr;
-  const dx = target.x - viewer.x, dz = target.z - viewer.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * 0.32 * K, sz = dx / L * 0.32 * K;
-  const pts = [[target.x, target.y + 1.45 * K - drop, target.z], [target.x, target.y + 1.0 * K - drop, target.z], [target.x, target.y + 0.2, target.z],
-    [target.x + sx, target.y + 1.0 * K - drop, target.z + sz], [target.x - sx, target.y + 1.0 * K - drop, target.z - sz]];
+  const drop = CIALO_DROP * target.cr;
+  const dx = target.x - viewer.x, dz = target.z - viewer.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * BOK, sz = dx / L * BOK;
+  const pts = [[target.x, target.y + 1.45 * KC - drop, target.z], [target.x, target.y + 1.0 * KC - drop, target.z], [target.x, target.y + 0.2, target.z],
+    [target.x + sx, target.y + 1.0 * KC - drop, target.z + sz], [target.x - sx, target.y + 1.0 * KC - drop, target.z - sz]];
   // wyprzedzenie: gdzie obaj będą za ~0,15 s (żeby przeciwnik nie „wyskakiwał” zza rogu z opóźnieniem)
   const lead = (p) => { const h = p.hist; if (h.length < 2) return [0, 0]; const a = h[h.length - 2], b = h[h.length - 1], dt = Math.max(0.02, b.t - a.t); return [(b.x - a.x) / dt * 0.15, (b.z - a.z) / dt * 0.15]; };
   const [lvx, lvz] = lead(viewer), [ltx, ltz] = lead(target);
@@ -609,4 +610,4 @@ export function tick(room, now, out) {
 }
 export { START_DELAY, ROUND_DELAY, acceptMove as __accept, canSee as __canSee };
 // wspólne z trybem Deathmatch (dm.mjs): trafienia w fasolkę, historia ruchu do kompensacji opóźnienia, podpory i drabiny
-export { rayBean, stateAt, pushHist, supportTop, inLadder, insideSolid, near, nearClips, inClip, bodyHits, EYE, CROUCH_DROP, K, JUMP_H, SEVERE };
+export { rayBean, stateAt, pushHist, supportTop, inLadder, insideSolid, near, nearClips, inClip, bodyHits, EYE, CIALO_DROP, KC, BOK, JUMP_H, SEVERE };

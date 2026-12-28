@@ -44,13 +44,13 @@ export const DEFAULTS = {
   },
   // falloff: [od ilu m spada, przy ilu m minimum, mnożnik minimum]; recoil/spread jak w grze (radiany)
   weapons: {
-    glock:   { name: 'Glock-18',     price: 0,    dmg: 22, head: 2.5, rpm: 400, auto: false, mag: 20, reserve: 120, reload: 1.75, pellets: 1, pelletSpread: 0,
+    glock:   { name: 'Glock-18',     price: 0,    dmg: 16, head: 2.2, rpm: 400, auto: false, mag: 20, reserve: 120, reload: 1.75, pellets: 1, pelletSpread: 0,
                falloff: [22, 55, 0.6],  recoil: { pitch: 0.0065, yaw: 0.0028 }, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-    usps:    { name: 'USP-S',        price: 500,  dmg: 35, head: 2.5, rpm: 350, auto: false, mag: 12, reserve: 24,  reload: 1.95, pellets: 1, pelletSpread: 0,
+    usps:    { name: 'USP-S',        price: 500,  dmg: 25, head: 2.2, rpm: 350, auto: false, mag: 12, reserve: 24,  reload: 1.95, pellets: 1, pelletSpread: 0,
                falloff: [25, 60, 0.7],  recoil: { pitch: 0.0085, yaw: 0.003 },  spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
-    ak47:    { name: 'AK-47',        price: 1700, dmg: 36, head: 3,   rpm: 600, auto: true,  mag: 30, reserve: 90,  reload: 2.45, pellets: 1, pelletSpread: 0,
+    ak47:    { name: 'AK-47',        price: 1700, dmg: 22, head: 2.3,   rpm: 600, auto: true,  mag: 30, reserve: 90,  reload: 2.45, pellets: 1, pelletSpread: 0,
                falloff: [30, 80, 0.7],  recoil: { pitch: 0.0125, yaw: 0.0045 }, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-    m4a1s:   { name: 'M4A1-S',       price: 1900, dmg: 33, head: 3,   rpm: 600, auto: true,  mag: 25, reserve: 75,  reload: 2.3,  pellets: 1, pelletSpread: 0,
+    m4a1s:   { name: 'M4A1-S',       price: 1900, dmg: 20, head: 2.5,   rpm: 600, auto: true,  mag: 25, reserve: 75,  reload: 2.3,  pellets: 1, pelletSpread: 0,
                falloff: [35, 90, 0.72], recoil: { pitch: 0.0088, yaw: 0.003 },  spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
   },
 };
@@ -516,9 +516,9 @@ function canSee(room, v, t) {
   const dx = t.x - v.x, dz = t.z - v.z, D = Math.hypot(dx, dz);
   if (D < 5) return true;
   if (D > 130) return false;
-  const e = [v.x, MECZ.EYE(v), v.z], drop = MECZ.CROUCH_DROP * t.cr, L = D || 1, sx = -dz / L * 0.32 * MECZ.K, sz = dx / L * 0.32 * MECZ.K;
+  const e = [v.x, MECZ.EYE(v), v.z], drop = MECZ.CIALO_DROP * t.cr, L = D || 1, sx = -dz / L * MECZ.BOK, sz = dx / L * MECZ.BOK;
   const lead = (p) => { const h = p.hist; if (h.length < 2) return [0, 0]; const a = h[h.length - 2], b = h[h.length - 1], dt = Math.max(0.02, b.t - a.t); return [(b.x - a.x) / dt * 0.15, (b.z - a.z) / dt * 0.15]; };
-  const pts = [[t.x, t.y + 1.45 * MECZ.K - drop, t.z], [t.x, t.y + 1.0 * MECZ.K - drop, t.z], [t.x + sx, t.y + 1.0 * MECZ.K - drop, t.z + sz], [t.x - sx, t.y + 1.0 * MECZ.K - drop, t.z - sz], [t.x, t.y + 0.25, t.z]];
+  const pts = [[t.x, t.y + 1.45 * MECZ.KC - drop, t.z], [t.x, t.y + 1.0 * MECZ.KC - drop, t.z], [t.x + sx, t.y + 1.0 * MECZ.KC - drop, t.z + sz], [t.x - sx, t.y + 1.0 * MECZ.KC - drop, t.z - sz], [t.x, t.y + 0.25, t.z]];
   for (const p of pts) if (lineClear(room.map, e, p)) return true;
   const [lvx, lvz] = lead(v), [ltx, ltz] = lead(t);
   if (lvx || lvz || ltx || ltz) { const e2 = [e[0] + lvx, e[1], e[2] + lvz]; for (const p of pts.slice(0, 2)) if (lineClear(room.map, e2, [p[0] + ltx, p[1], p[2] + ltz])) return true; }

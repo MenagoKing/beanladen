@@ -16,7 +16,7 @@ export const GORA = { x0: -6, x1: 6, z0: -7, z1: 7 };
 export const KOMORA = { x0: -4.2, x1: 4.2, z0: -3, z1: 3, suf: 2.75 };
 export const KORYTARZ = { x0: 1.2, x1: 3.8, z0: -7, z1: -3 };                 // wejście strony A (B = obrót): na skos, więc nie widać na wylot
 export const BOK = { x0: 4.2, x1: 6, z0: -3, z1: -1.5, h: 2.25 };             // boczne wyjście do miasteczka strony A
-export const SZYB = { x0: -1.7, x1: 1.7, z0: -1.7, z1: 1.7 };                 // dziura w suficie: światło, drabiny, zeskok
+export const SZYB = { x0: -2.2, x1: 2.2, z0: -2.2, z1: 2.2 };                 // dziura w suficie: światło, drabiny, zeskok
 export const UROBEK = { w: 2.6, d: 1.3, h: 1.6 };                             // wózek z urobkiem pod szybem (zasłania przelot przez kopalnię)
 export const SCHODY = { x0: -5.4, x1: -3.4, z1: -7, n: 8, run: 0.52, rise: TOP / 8 };   // drewniane rusztowanie na płaskowyż (strona A)
 // głazy, po których wskakuje się z pustyni na płaskowyż: x0, z0, x1, z1, wysokość (skoki po 0,75–0,85 m)
@@ -61,12 +61,12 @@ export const PROPS = [
   { t: 'skrzynia', x: 9.6, z: -4.6, w: 1.25, d: 1.25, h: 1.25 },
   { t: 'donice', x: 11.4, z: -10.9, w: 1.3, d: 0.9, h: 0.95 },
   { t: 'donice', x: 15.2, z: -5, w: 1.5, d: 0.9, h: 1.0, y: TOP },
-  { t: 'skrzynia', x: -2.9, z: -2.7, w: 1.15, d: 1.15, h: 1.0, y: TOP },
+  { t: 'skrzynia', x: -3.9, z: -3.7, w: 1.15, d: 1.15, h: 1.0, y: TOP },
   { t: 'beczki', x: -7.2, z: -22.9, w: 1.7, d: 0.85, h: 1.05 },
   { t: 'kaktus', x: -15.1, z: -7.8, w: 0.5, d: 0.5, h: 2.7 },
   { t: 'kaktus', x: -11.3, z: -15.3, w: 0.45, d: 0.45, h: 2.2 },
 ];
-export const SLUPKI = [[-1.55, -1.55], [1.55, -1.55]];                        // słupy kołowrotu nad szybem (strona A)
+export const SLUPKI = [[-2.42, -2.42], [2.42, -2.42]];                        // słupy kołowrotu na brzegu szybu (strona A)
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const C = [], CLIPS = [];
@@ -114,9 +114,12 @@ for (const p of PROPS) {
 // drabiny z komory przez szyb na płaskowyż
 // [x0, y0, z0, x1, y1, z1, nx, nz] – w tej bryle gracz się wspina; y1 trochę nad krawędzią, żeby dało się na nią zejść
 export const LADDERS = [
-  [0.45, 0, SZYB.z1 - 0.5, 1.15, TOP + 0.35, SZYB.z1 - 0.05, 0, -1],
-  [-1.15, 0, SZYB.z0 + 0.05, -0.45, TOP + 0.35, SZYB.z0 + 0.5, 0, 1],
+  // na wprost korytarza swojej strony i obok wózka: z wejścia biegnie się prosto na drabinę
+  [1.3, 0, SZYB.z1 - 0.5, 2.0, TOP + 0.35, SZYB.z1 - 0.05, 0, -1],
+  [-2.0, 0, SZYB.z0 + 0.05, -1.3, TOP + 0.35, SZYB.z0 + 0.5, 0, 1],
 ];
+// drabina stoi w wolnej przestrzeni: ta blokada zatrzymuje gracza na szczeblach (kul nie zatrzymuje)
+for (const [x0, , , x1, , , , nz] of LADDERS) push(CLIPS, x0 - 0.05, 0, nz < 0 ? SZYB.z1 - 0.05 : SZYB.z0, x1 + 0.05, TOP - 0.02, nz < 0 ? SZYB.z1 : SZYB.z0 + 0.05);
 
 // ---------------- granice: ściany kanionu ----------------
 box(HX, 0, -HZ - 0.5, HX + 0.5, 9, HZ + 0.5); box(-HX - 0.5, 0, -HZ - 0.5, -HX, 9, HZ + 0.5);

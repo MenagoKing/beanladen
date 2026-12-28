@@ -96,7 +96,7 @@ export function createDM(ctx) {
 
   // ---------------- przeciwnicy: fasolki z buforem stanów ----------------
   function makeRemote(info) {
-    const root = ctx.makeBean({ skin: info.skin }); scene.add(root); root.visible = false;
+    const root = ctx.makeBean({ skin: info.skin, duzy: true }); scene.add(root); root.visible = false;
     const holder = root.userData.holder;
     const skull = new THREE.Sprite(skullMat); skull.scale.setScalar(0.42); skull.position.y = 2.05; skull.visible = false; root.add(skull);
     const p = { id: info.id, npc: info.npc || '', nick: info.nick, wsk: info.wsk || null, wsk0: info.wsk || null, root, holder, skull, guns: {}, gun: null, gunId: '', buf: [], life: -1, lastSeen: -9, alive: true, dying: 0, fall: 0, phase: 0, left: false, flags: 0, flash: 0, meshes: [] };

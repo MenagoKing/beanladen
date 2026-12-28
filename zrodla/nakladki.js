@@ -206,7 +206,8 @@ export async function naprawNakladki(THREE, root, { gap = 0.02, minA = 0.0004, m
   const offsetMat = (mat, lv) => {
     const key = mat.uuid + ':' + lv; let m = matCache.get(key); if (m) return m;
     m = mat.clone(); m.onBeforeCompile = mat.onBeforeCompile; if (mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) m.customProgramCacheKey = mat.customProgramCacheKey;
-    m.polygonOffset = true; m.polygonOffsetFactor = (mat.polygonOffset ? mat.polygonOffsetFactor : 0) - lv; m.polygonOffsetUnits = (mat.polygonOffset ? mat.polygonOffsetUnits : 0) - 3 * lv;
+    // mały mnożnik pochylenia: przy pełnym (1 na poziom) nakładka z daleka i pod kątem wyprzedzała naklejki leżące kilka mm przed nią (plakaty, zacieki, taśmy) i te znikały albo migotały
+    m.polygonOffset = true; m.polygonOffsetFactor = (mat.polygonOffset ? mat.polygonOffsetFactor : 0) - 0.1 * lv; m.polygonOffsetUnits = (mat.polygonOffset ? mat.polygonOffsetUnits : 0) - 3 * lv;
     matCache.set(key, m); return m;
   };
   // merge: wierzchnie trójkąty siatek o wspólnym rodzicu i materiale idą do jednej siatki (mniej wywołań rysowania).
