@@ -539,7 +539,7 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
   }
   function statRows(id) {
     const w = WEAPON_STATS[id], pel = w.pellets || 1;
-    const dmg = Math.min(10, (w.dmg * pel) / 13), rof = Math.min(10, w.rpm / 90), acc = Math.max(.5, Math.min(10, 10 - (w.spread.hip * 600 + (w.pelletSpread || 0) * 80))), mag = Math.min(10, w.mag / 3);
+    const dmg = Math.min(10, (w.dmg * pel) / 13), rof = Math.min(10, w.rpm / 90), acc = Math.max(.5, Math.min(10, 10 - (w.spread.hip * 325 + (w.pelletSpread || 0) * 80))), mag = Math.min(10, w.mag / 3);
     return [[T('st_dmg'), dmg, pel > 1 ? w.dmg + '×' + pel : String(w.dmg)], [T('st_rof'), rof, w.rpm + ' rpm'], [T('st_acc'), acc, acc.toFixed(1)], [T('st_mag'), mag, w.mag + ' / ' + w.reserve]];
   }
   // skiny z kreatora: próg (własny albo domyślny) – null = skin dostępny; lobby.js rysuje kłódki na kafelkach skinów

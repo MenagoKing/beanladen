@@ -10,15 +10,16 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RUCH, NAJSZYBSZA } from '../zrodla/ruch.js';
 import { BARIERY } from '../zrodla/bariery.js';
+import { STRZAL, rozrzut, bloomPo, bloomGasnie } from '../zrodla/strzelanie.js';   // te same wzory strzelania co w grze
 
 // ---------------- stałe zgodne z grą (zrodla/index.html, weaponry.js) ----------------
 export const WEAPON_IDS = ['ak47', 'm4a1s', 'glock', 'usps'];          // 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18; indeksy jak w paczkach ruchu
 const okW = (i) => i >= 0 && i < WEAPON_IDS.length;
 export const WEAPONS = {
-  ak47: { rpm: 600, dmg: 36, head: 3, mag: 30, reserve: 90, reload: 2.45, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-  m4a1s: { rpm: 600, dmg: 33, head: 3, mag: 25, reserve: 75, reload: 2.3, spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
-  glock: { rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-  usps: { rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24, reload: 1.95, spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
+  ak47: { ...STRZAL.ak47, dmg: 36, head: 3 },
+  m4a1s: { ...STRZAL.m4a1s, dmg: 33, head: 3 },
+  glock: { ...STRZAL.glock, dmg: 22, head: 2.5 },
+  usps: { ...STRZAL.usps, dmg: 35, head: 2.5 },
 };
 const K = 1.62 / 1.5;                  // wzrost postaci (1,62 m) względem dawnego 1,5 m: mnożnik wysokości oczu i stref trafień (w grze: WZR w index.html)
 const CROUCH_DROP = 0.25 * K;          // o tyle opada tułów w przysiadzie
@@ -344,10 +345,9 @@ function shoot(room, seat, m, now, out) {
   if (me.reloadW >= 0) return;                                     // w trakcie przeładowania nie strzela
   const a = me.ammo[wid]; if (a.mag <= 0) return; a.mag--;
   // rozrzut liczy serwer (tak jak gra: broń, celowanie, ruch, skok, kucanie, seria)
-  me.bloom = Math.max(0, me.bloom - (now - me.bloomT) * 0.9); me.bloomT = now;
-  const sp = (me.ads ? W.spread.ads : W.spread.hip) + me.bloom * 0.018;
-  const spread = sp * (1 + (me.speed01 || 0) * W.spread.move * 1.2) * (me.ground === false ? 2.2 : 1) * (1 - me.cr * 0.35);
-  me.bloom = Math.min(1, me.bloom + W.spread.bloom);
+  me.bloom = bloomGasnie(W.spread, me.bloom, now - me.bloomT); me.bloomT = now;
+  const spread = rozrzut(W.spread, { ads: me.ads ? 1 : 0, bloom: me.bloom, v: (me.speed01 || 0) * RUCH.BIEG, air: me.ground === false, kuca: me.cr });
+  me.bloom = bloomPo(W.spread, me.bloom);
   // punkt startu: z ostatniej znanej pozycji serwera (gracz może być do ~0,6 m dalej przez opóźnienie paczek)
   const eye = [me.x, EYE(me), me.z]; let o = eye;
   if (Array.isArray(m.o) && m.o.length === 3 && m.o.every(Number.isFinite) && Math.hypot(m.o[0] - eye[0], m.o[1] - eye[1], m.o[2] - eye[2]) <= 0.7) o = m.o;

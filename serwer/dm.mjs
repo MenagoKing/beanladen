@@ -13,6 +13,7 @@
 // Moduł nie zna WebSocketu ani bazy: serwer.mjs woła createRoom / handleMessage / tick / leave i wysyła to, co dostanie w out(pid, msg).
 import * as MECZ from './mecz.mjs';
 import * as BRON from './bron.mjs';
+import { STRZAL, rozrzut, bloomPo, bloomGasnie } from '../zrodla/strzelanie.js';   // te same wzory strzelania co w grze
 
 // kolejność jak WEAPON_IDS w grze (zrodla/weaponry.js) – w paczkach ruchu broń to indeks w tej liście
 export const WIDS = ['ak47', 'm4a1s', 'glock', 'usps'];
@@ -42,16 +43,12 @@ export const DEFAULTS = {
     vest: { name: 'Body Armor', price: 650, hp: 100 },
     helmet: { name: 'Body Armor + Helmet', price: 1000, hp: 100, headMult: 0.55 },   // hełm: obrażenia głowy ×0,55 i najpierw z pancerza
   },
-  // falloff: [od ilu m spada, przy ilu m minimum, mnożnik minimum]; recoil/spread jak w grze (radiany)
+  // falloff: [od ilu m spada, przy ilu m minimum, mnożnik minimum]; szybkostrzelność, amunicja, rozrzut i odrzut: zrodla/strzelanie.js
   weapons: {
-    glock:   { name: 'Glock-18',     price: 0,    dmg: 22, head: 2.5, rpm: 400, auto: false, mag: 20, reserve: 120, reload: 1.75, pellets: 1, pelletSpread: 0,
-               falloff: [22, 55, 0.6],  recoil: { pitch: 0.0065, yaw: 0.0028 }, spread: { hip: 0.006, ads: 0.002, move: 0.7, bloom: 0.12 } },
-    usps:    { name: 'USP-S',        price: 500,  dmg: 35, head: 2.5, rpm: 350, auto: false, mag: 12, reserve: 24,  reload: 1.95, pellets: 1, pelletSpread: 0,
-               falloff: [25, 60, 0.7],  recoil: { pitch: 0.0085, yaw: 0.003 },  spread: { hip: 0.005, ads: 0.0012, move: 0.7, bloom: 0.13 } },
-    ak47:    { name: 'AK-47',        price: 1700, dmg: 36, head: 3,   rpm: 600, auto: true,  mag: 30, reserve: 90,  reload: 2.45, pellets: 1, pelletSpread: 0,
-               falloff: [30, 80, 0.7],  recoil: { pitch: 0.0125, yaw: 0.0045 }, spread: { hip: 0.0075, ads: 0.0016, move: 1.15, bloom: 0.14 } },
-    m4a1s:   { name: 'M4A1-S',       price: 1900, dmg: 33, head: 3,   rpm: 600, auto: true,  mag: 25, reserve: 75,  reload: 2.3,  pellets: 1, pelletSpread: 0,
-               falloff: [35, 90, 0.72], recoil: { pitch: 0.0088, yaw: 0.003 },  spread: { hip: 0.0065, ads: 0.0012, move: 1.0, bloom: 0.11 } },
+    glock:   { name: 'Glock-18',     price: 0,    dmg: 22, head: 2.5, auto: false, pellets: 1, pelletSpread: 0, falloff: [22, 55, 0.6],  ...STRZAL.glock },
+    usps:    { name: 'USP-S',        price: 500,  dmg: 35, head: 2.5, auto: false, pellets: 1, pelletSpread: 0, falloff: [25, 60, 0.7],  ...STRZAL.usps },
+    ak47:    { name: 'AK-47',        price: 1700, dmg: 36, head: 3,   auto: true,  pellets: 1, pelletSpread: 0, falloff: [30, 80, 0.7],  ...STRZAL.ak47 },
+    m4a1s:   { name: 'M4A1-S',       price: 1900, dmg: 33, head: 3,   auto: true,  pellets: 1, pelletSpread: 0, falloff: [35, 90, 0.72], ...STRZAL.m4a1s },
   },
 };
 
@@ -85,15 +82,21 @@ export function sanitizeConfig(src = {}) {
     if (k === 'helmet') o.armor[k].headMult = num(a.headMult, 0, 1, d.headMult); }
   o.weapons = {};
   for (const id of DM_GUNS) {
-    const w = (s.weapons || {})[id] || {}, d = D.weapons[id], f = Array.isArray(w.falloff) ? w.falloff : d.falloff;
+    const d = D.weapons[id]; let w = (s.weapons || {})[id] || {};
+    // ustawienia zapisane przed mechaniką z SIROCCO mają rozrzut i odrzut w innych jednostkach: strzelanie i amunicja z domyślnych, reszta zostaje
+    if (w.spread && w.spread.air === undefined) { const { spread, recoil, rpm, mag, reserve, reload, ...reszta } = w; w = reszta; }
+    const f = Array.isArray(w.falloff) ? w.falloff : d.falloff, sp = w.spread || {}, rc = w.recoil || {};
     o.weapons[id] = {
       name: String(w.name || d.name).slice(0, 24), price: id === PISTOL ? 0 : Math.round(num(w.price, 0, 100000, d.price)),
       dmg: num(w.dmg, 1, 500, d.dmg), head: num(w.head, 1, 10, d.head), rpm: num(w.rpm, 10, 1500, d.rpm), auto: w.auto === undefined ? d.auto : !!w.auto,
       mag: Math.round(num(w.mag, 1, 200, d.mag)), reserve: Math.round(num(w.reserve, 0, 1000, d.reserve)), reload: num(w.reload, 0.3, 8, d.reload),
       pellets: Math.round(num(w.pellets, 1, 20, d.pellets)), pelletSpread: num(w.pelletSpread, 0, 0.3, d.pelletSpread),
       falloff: [num(f[0], 1, 500, d.falloff[0]), num(f[1], 1, 600, d.falloff[1]), num(f[2], 0, 1, d.falloff[2])],
-      recoil: { pitch: num((w.recoil || {}).pitch, 0, 0.2, d.recoil.pitch), yaw: num((w.recoil || {}).yaw, 0, 0.1, d.recoil.yaw) },
-      spread: { hip: num((w.spread || {}).hip, 0, 0.2, d.spread.hip), ads: num((w.spread || {}).ads, 0, 0.2, d.spread.ads), move: num((w.spread || {}).move, 0, 5, d.spread.move), bloom: num((w.spread || {}).bloom, 0, 1, d.spread.bloom) },
+      pusty: num(w.pusty, 1, 3, d.pusty),
+      recoil: { up: num(rc.up, 0, 0.2, d.recoil.up), side: num(rc.side, 0, 0.1, d.recoil.side), punch: num(rc.punch, 0, 0.1, d.recoil.punch),
+        kickZ: num(rc.kickZ, 0, 0.2, d.recoil.kickZ), kickRot: num(rc.kickRot, 0, 0.5, d.recoil.kickRot), recover: num(rc.recover, 0, 30, d.recoil.recover) },
+      spread: { hip: num(sp.hip, 0, 0.2, d.spread.hip), ads: num(sp.ads, 0, 0.2, d.spread.ads), move: num(sp.move, 0, 0.2, d.spread.move), air: num(sp.air, 0, 0.3, d.spread.air),
+        bloom: num(sp.bloom, 0, 0.1, d.spread.bloom), bloomMax: num(sp.bloomMax, 0, 0.2, d.spread.bloomMax), recover: num(sp.recover, 0, 2, d.spread.recover) },
     };
     if (o.weapons[id].falloff[1] < o.weapons[id].falloff[0]) o.weapons[id].falloff[1] = o.weapons[id].falloff[0];
   }
@@ -389,10 +392,9 @@ function shoot(room, p, m, now, out) {
   if (p.all) a.res = W.reserve;
   p.shots++;
   if (now < p.protUntil) p.protUntil = now;                       // strzał kończy ochronę po odrodzeniu
-  p.bloom = Math.max(0, p.bloom - (now - p.bloomT) * 0.9); p.bloomT = now;
-  const sp = (p.ads ? W.spread.ads : W.spread.hip) + p.bloom * 0.018;
-  const spread = sp * (1 + (p.speed01 || 0) * W.spread.move * 1.2) * (p.ground === false ? 2.2 : 1) * (1 - p.cr * 0.35);
-  p.bloom = Math.min(1, p.bloom + W.spread.bloom);
+  p.bloom = bloomGasnie(W.spread, p.bloom, now - p.bloomT); p.bloomT = now;
+  const spread = rozrzut(W.spread, { ads: p.ads ? 1 : 0, bloom: p.bloom, v: (p.speed01 || 0) * 7.2, air: p.ground === false, kuca: p.cr });
+  p.bloom = bloomPo(W.spread, p.bloom);
   const eye = [p.x, MECZ.EYE(p), p.z]; let o = eye;
   if (Array.isArray(m.o) && m.o.length === 3 && m.o.every(Number.isFinite) && Math.hypot(m.o[0] - eye[0], m.o[1] - eye[1], m.o[2] - eye[2]) <= 0.7) o = m.o;
   let d = Array.isArray(m.d) && m.d.length === 3 && m.d.every(Number.isFinite) ? m.d : null; if (!d) return;

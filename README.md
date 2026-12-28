@@ -33,7 +33,7 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
   Kanion to górnicze miasteczko w piaskowcowym wąwozie o zachodzie słońca (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (cztery wejścia i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
-- **Bronie:** AK-47, M4A1-S (z tłumikiem), Glock-18, USP-S (z tłumikiem) – modele liczone w kodzie (`zrodla/weapons/<id>.js`), syntezowane dźwięki;
+- **Bronie:** AK-47, M4A1-S (z tłumikiem), Glock-18, USP-S (z tłumikiem) – modele liczone w kodzie (`zrodla/weapons/<id>.js`), strzelanie, amunicja i dźwięki z SIROCCO (niżej);
   oglądanie broni pod klawiszem F. 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18.
 
 ## Deathmatch
@@ -74,7 +74,17 @@ broń odblokowuje samo saldo (domyślnie 0,1 / 1 / 1,5 SOL). Stawka zamrożona n
 ## Bronie: modele i dźwięki
 
 Modele są liczone w kodzie: `zrodla/weapons/<id>.js` (wspólne narzędzia w `_kit.js`), tam też są punkty chwytu, celowania i dłoni.
-Strzały syntezuje `weaponSynth` w `zrodla/weaponry.js`. Skrypty w `narzedzia/assety/` przygotowywały poprzedni zestaw broni (modele GLB) i nie są już używane.
+Skrypty w `narzedzia/assety/` (poza `dzwieki-broni.mjs`) przygotowywały poprzedni zestaw broni (modele GLB) i nie są już używane.
+
+**Strzelanie** (`zrodla/strzelanie.js`) pochodzi z gry SIROCCO; z tego samego pliku liczą gra i serwer (1v1 i Deathmatch), więc liczby zmienia się w jednym miejscu:
+rozrzut (z biodra, celując, w biegu, w powietrzu, rosnący w serii), odrzut według wzoru serii (30% zostaje, 70% wraca samo po 0,12 s bez strzału), kopnięcie kamery i broni
+na sprężynach, magazynki i zapas. M4A1-S i Glock-18 mają liczby 1:1 z SIROCCO; AK-47 i USP-S tam nie ma, więc mają te same zasady i własne wartości.
+Pusty magazynek nie przeładowuje się sam: suchy trzask i przeładowanie po kolejnym naciśnięciu spustu (albo R). Obrażenia są osobno (`weaponry.js`, `serwer/mecz.mjs`, `serwer/dm.mjs`).
+Test: `node narzedzia/test-strzelania.mjs`.
+
+**Dźwięki** (`zrodla/weapons/*-snd.js`, odtwarza `_audio.js`) to nagrania z SIROCCO spakowane przez `narzedzia/assety/dzwieki-broni.mjs`. M4A1-S i Glock-18 mają własne strzały i magazynki,
+strzały AK-47 i USP-S syntezuje `weaponSynth` w `zrodla/weaponry.js`, a przeładowanie i suchy strzał mają z nagrań wspólnych. Uwaga na licencję: strzały i większość przeładowań pochodzą z paczki
+`weapons.zip` bez pliku licencji (autor nieznany, opis w `public/sfx/ZRODLA.txt` w repo sirocco-gra) – przed publicznym wydaniem trzeba ustalić prawa albo podmienić pliki. Reszta jest na CC0.
 
 Animacje postaci: „Universal Animation Library” (Quaternius, CC0), przeniesione na szkielet Ziarka w `narzedzia/animacje-ziarka.mjs`.
 

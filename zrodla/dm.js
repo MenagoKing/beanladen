@@ -47,8 +47,8 @@ export function createDM(ctx) {
     for (const id of cfg.guns) {
       const s = W[id], c = cfg.weapons[id]; if (!s || !c) continue;
       S.statsBackup[id] = JSON.parse(JSON.stringify(s));
-      Object.assign(s, { name: c.name, rpm: c.rpm, auto: c.auto, mag: c.mag, reserve: c.reserve, reload: c.reload, dmg: c.dmg, head: c.head, pellets: c.pellets, pelletSpread: c.pelletSpread });
-      s.recoil = { ...s.recoil, pitch: c.recoil.pitch, yaw: c.recoil.yaw }; s.spread = { ...c.spread };
+      Object.assign(s, { name: c.name, rpm: c.rpm, auto: c.auto, mag: c.mag, reserve: c.reserve, reload: c.reload, pusty: c.pusty, dmg: c.dmg, head: c.head, pellets: c.pellets, pelletSpread: c.pelletSpread });
+      s.recoil = { ...c.recoil }; s.spread = { ...c.spread };
     }
   }
   function restoreStats() { if (!S.statsBackup) return; for (const id in S.statsBackup) { const s = ctx.WEAPON_STATS[id]; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, S.statsBackup[id]); } S.statsBackup = null; }

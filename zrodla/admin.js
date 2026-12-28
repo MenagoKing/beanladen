@@ -306,7 +306,7 @@ const DM_FIELDS = [
   ['Pancerz', [['armor.vest.price', 'Kamizelka – cena ($)', 50], ['armor.vest.hp', 'Kamizelka – punkty', 5], ['armor.helmet.price', 'Kamizelka + hełm – cena ($)', 50], ['armor.helmet.hp', 'Kamizelka + hełm – punkty', 5], ['armor.helmet.headMult', 'Hełm – obrażenia głowy (×)', 0.05]]],
 ];
 const DM_WCOLS = [['name', 'Nazwa'], ['price', 'Cena $'], ['dmg', 'Obr.'], ['head', 'Głowa ×'], ['rpm', 'RPM'], ['mag', 'Mag.'], ['reserve', 'Zapas'], ['reload', 'Przeł. s'], ['pellets', 'Śruciny'], ['pelletSpread', 'Rozrzut śr.'],
-  ['falloff.0', 'Spadek od m'], ['falloff.1', 'Min. przy m'], ['falloff.2', 'Min. ×'], ['recoil.pitch', 'Odrzut ↑'], ['recoil.yaw', 'Odrzut ↔'], ['spread.hip', 'Rozrzut z biodra'], ['spread.ads', 'Rozrzut celując'], ['auto', 'Auto']];
+  ['falloff.0', 'Spadek od m'], ['falloff.1', 'Min. przy m'], ['falloff.2', 'Min. ×'], ['recoil.up', 'Odrzut ↑'], ['recoil.side', 'Odrzut ↔'], ['spread.hip', 'Rozrzut z biodra'], ['spread.ads', 'Rozrzut celując'], ['auto', 'Auto']];
 const getP = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
 const setP = (o, p, v) => { const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length - 1; i++) a = a[ks[i]]; a[ks[ks.length - 1]] = v; };
 // Arsenał: mint tokenu, nazwa, sieć, co ile sprawdzać saldo, progi broni i skinów z kreatora (serwer: serwer/arsenal.mjs)

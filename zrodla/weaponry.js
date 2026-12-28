@@ -1,8 +1,9 @@
 // Bean FPS – system broni: statystyki, instancje modeli, animacje (strzał, przeładowanie, zmiana), łuski, dźwięki.
 // Modele broni są w ./weapons/<id>.js (kształty liczone w kodzie, wspólne narzędzia: ./weapons/_kit.js).
-// Strzały są syntezowane (weaponSynth), próbki wspólne (np. suchy strzał) – ./weapons/_wspolne-snd.js przez ./weapons/_audio.js.
+// Dźwięki: nagrania z SIROCCO (./weapons/_audio.js); strzały AK-47 i USP-S są syntezowane (weaponSynth).
 import * as THREE from 'three';
 import { weaponAudio } from './weapons/_audio.js';
+import { STRZAL } from './strzelanie.js';
 export { weaponAudio };
 
 // kolejność = indeksy w paczkach sieciowych (serwer: serwer/dm.mjs WIDS i serwer/mecz.mjs WEAPON_IDS)
@@ -16,19 +17,15 @@ export const MUZZLE_LIGHT = new THREE.PointLight(0xffb45a, 0, 5, 2);
 MUZZLE_LIGHT.layers.enable(0); MUZZLE_LIGHT.layers.enable(1);   // oświetla świat (przebieg 1) i broń z 1. osoby (przebieg 2)                  // pistolet startowy (Deathmatch)
 
 // obrażenia (ciało / głowa) wspólne dla wszystkich trybów – te same liczby są w serwer/mecz.mjs (1v1) i serwer/dm.mjs (Deathmatch)
-// Statystyki. recoil.pitch/yaw w radianach na strzał, spread w radianach (połowa kąta stożka).
+// Statystyki. Szybkostrzelność, amunicja, przeładowanie, rozrzut i odrzut są w strzelanie.js (wspólne z serwerem), tu reszta.
 export const WEAPON_STATS = {
-  ak47:  { name: 'AK-47',    slot: 1, auto: true,  rpm: 600, dmg: 36, head: 3,   mag: 30, reserve: 90,  reload: 2.45, draw: .55,
-           recoil: { pitch: .0125, yaw: .0045, kick: .045, rot: .06 }, spread: { hip: .0075, ads: .0016, move: 1.15, bloom: .14 }, snd: 'ak',
+  ak47:  { name: 'AK-47',    slot: 1, auto: true,  dmg: 36, head: 3,   draw: .55, ...STRZAL.ak47,  snd: 'ak',
            fov: 52, relief: .085, recoilTravel: .055 },
-  m4a1s: { name: 'M4A1-S',   slot: 2, auto: true,  rpm: 600, dmg: 33, head: 3,   mag: 25, reserve: 75,  reload: 2.3,  draw: .55,
-           recoil: { pitch: .0088, yaw: .003,  kick: .034, rot: .045 }, spread: { hip: .0065, ads: .0012, move: 1.0, bloom: .11 }, snd: 'rifleSup',
+  m4a1s: { name: 'M4A1-S',   slot: 2, auto: true,  dmg: 33, head: 3,   draw: .55, ...STRZAL.m4a1s, snd: 'rifleSup',
            fov: 52, relief: .085, recoilTravel: .02 },
-  glock: { name: 'Glock-18', slot: 3, auto: false, rpm: 400, dmg: 22, head: 2.5, mag: 20, reserve: 120, reload: 1.75, draw: .4,
-           recoil: { pitch: .0065, yaw: .0028, kick: .028, rot: .09 }, spread: { hip: .006, ads: .002, move: .7, bloom: .12 }, snd: 'pistol',
+  glock: { name: 'Glock-18', slot: 3, auto: false, dmg: 22, head: 2.5, draw: .4,  ...STRZAL.glock, snd: 'pistol',
            fov: 62, relief: .3, recoilTravel: .022 },
-  usps:  { name: 'USP-S',    slot: 4, auto: false, rpm: 350, dmg: 35, head: 2.5, mag: 12, reserve: 24,  reload: 1.95, draw: .4,
-           recoil: { pitch: .0085, yaw: .003,  kick: .03,  rot: .1 },  spread: { hip: .005, ads: .0012, move: .7, bloom: .13 }, snd: 'pistolSup',
+  usps:  { name: 'USP-S',    slot: 4, auto: false, dmg: 35, head: 2.5, draw: .4,  ...STRZAL.usps,  snd: 'pistolSup',
            fov: 62, relief: .3, recoilTravel: .024 },
 };
 
@@ -328,23 +325,26 @@ export function createShells(scene) {
 }
 
 // ---------------- dźwięk ----------------
-// Próbki z biblioteki gry (weapons/_audio.js); głośności względem siebie dobrane do nagrań. Dopóki próbki się dekodują
-// (pierwsze ułamki sekundy po włączeniu dźwięku), strzał jest syntezowany jak dawniej.
-const SAMPLE_VOL = { shot: .5, far: .75, draw: .4, magOut: .5, magIn: .55, magHit: .45, bolt: .5, boltFwd: .5, pump: .6, shell: .9, dryPistol: .45, dryRifle: .45 };
-// odtwórz próbkę broni: weaponSfx(AC, master, 'ak47', 'magIn'); zwraca false, gdy próbki brak (jeszcze się dekoduje)
+// Nagrania (weapons/_audio.js) mają głośności jak w SIROCCO; NAGRANIA = wspólna głośność, żeby pasowały do strzałów z syntezy (AK-47, USP-S).
+// Dopóki się dekodują (pierwsze ułamki sekundy po włączeniu dźwięku), strzał jest syntezowany.
+const NAGRANIA = .7;
+const soundBank = (id) => (WEAPON_STATS[id] && WEAPON_STATS[id].snd) || id;
+const RODZAJ = Object.fromEntries(Object.values(WEAPON_STATS).map((s) => [s.snd, s.auto ? 'karabin' : 'pistolet']));
+// bank, w którym jest dany dźwięk: własny broni → wspólny karabinów / pistoletów → wspólny wszystkich
+const bankFor = (B, id, key) => { const s = soundBank(id); return [s, RODZAJ[s], 'common'].find((b) => b && B.has(b, key)); };
+// odtwórz nagranie broni: weaponSfx(AC, master, 'ak47', 'magIn'); zwraca false, gdy go nie ma (albo jeszcze się dekoduje)
 export function weaponSfx(AC, out, id, key, { vol = 1, rate = 1, lp = 0, at = 0 } = {}) {
   if (!AC || !out) return false;
-  const B = weaponAudio(AC), bank = soundBank(id), src = B.has(bank, key) ? bank : 'common';
-  return B.play(src, key, { out, vol: vol * (SAMPLE_VOL[key] || .5), rate, lp, at });
+  const B = weaponAudio(AC), b = bankFor(B, id, key);
+  return !!b && B.play(b, key, { out, vol: vol * NAGRANIA, rate, lp, at });
 }
-weaponSfx.has = (AC, id, key) => !!AC && weaponAudio(AC).has(soundBank(id), key);
-const soundBank = (id) => (WEAPON_STATS[id] && WEAPON_STATS[id].snd) || id;
-// strzał: kind = WEAPON_STATS[id].snd; dist [m] – strzał innego gracza (z daleka: nagranie „distant” i stłumione wysokie tony)
+weaponSfx.has = (AC, id, key) => !!AC && !!bankFor(weaponAudio(AC), id, key);
+// strzał: kind = WEAPON_STATS[id].snd; dist [m] – strzał innego gracza (od 14 m nagranie z dystansu, dalej coraz mniej wysokich tonów)
 export function weaponSound(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
   if (!AC) return;
-  const rate = .97 + Math.random() * .06;
-  if (dist > 22 && weaponSfx(AC, out, kind, 'far', { vol, rate, lp: dist > 45 ? 2600 : 0 })) return;
-  if (weaponSfx(AC, out, kind, 'shot', { vol, rate, lp: dist > 10 ? Math.max(2200, 9000 - dist * 260) : 0 })) return;
+  const rate = .985 + Math.random() * .03, lp = dist > 6 ? Math.max(1200, 16000 / (1 + (dist - 6) * .12)) : 0;
+  if (dist > 14 && weaponSfx(AC, out, kind, 'far', { vol, rate, lp })) return;
+  if (weaponSfx(AC, out, kind, 'shot', { vol, rate, lp })) return;
   weaponSynth(AC, out, noiseBuf, kind, vol, dist);
 }
 function weaponSynth(AC, out, noiseBuf, kind, vol = 1, dist = 0) {
