@@ -22,7 +22,7 @@ export const KOSTKI = [                                                        /
   [2.3, -7.0, 3.9, -5.4, 0.85], [3.7, -5.4, 5.3, -3.62, 1.65], [4.82, -3.6, 6.5, -1.9, 2.45],   // schody na dach ruiny
 ];
 export const SKRZYNIE = [[5.3, -17.3, 7.4, -15.2, 2.7], [7.4, -16.7, 8.5, -15.6, 1.0]];   // drewniane skrzynie obok wielkiej rury
-export const KLADKA = [0.75, -12.35, 2.45, -9.45, 0.14];                       // mostek z desek nad strumieniem (środkowa droga)
+export const KLADKA = { x: 1.6, z: -10.45, kat: -0.593, szer: 1.7, dl: 3.3, h: 0.14 };   // mostek z desek nad strumieniem (środkowa droga): środek, obrót (prostopadle do nurtu), wymiary; oba końce stoją na suchym brzegu
 // ---------------- klif z grotą, schody, rura-most ----------------
 export const KLIF = { x0: -16, x1: -10, z0: -15, z1: -1.2 };
 export const GROTA = { x0: -12.7, z0: -12.2, z1: -7.3, h: 2.55, filar: [-10.75, -10.65, -10, -8.85] };
@@ -62,7 +62,11 @@ export const KAT = 0.17;
   const G = R.gora; both(G.x - G.b / 2, G.y0, G.z - G.b / 2, G.x + G.b / 2, G.y1, G.z + G.b / 2);
   for (const [x0, z0, x1, z1, k] of R.niskie) both(x0, TOP, z0, x1, TOP + k, z1);
 }
-for (const [x0, z0, x1, z1, h] of [...KOSTKI, ...SKRZYNIE, KLADKA]) both(x0, 0, z0, x1, h, z1);
+for (const [x0, z0, x1, z1, h] of [...KOSTKI, ...SKRZYNIE]) both(x0, 0, z0, x1, h, z1);
+{ // obrócona kładka: cienkie pasy wzdłuż X, każdy tak szeroki jak deski w tym miejscu
+  const K = KLADKA, s = Math.sin(K.kat), c = Math.cos(K.kat), a = K.szer / 2, b = K.dl / 2, zz = Math.abs(s) * a + c * b, n = 12;
+  for (let i = 0; i < n; i++) { const z0 = -zz + (2 * zz * i) / n, z1 = z0 + (2 * zz) / n, z = (z0 + z1) / 2, U = [(z * s - a) / c, (z * s + a) / c], V = [(b - z * c) / s, (-b - z * c) / s].sort((p, q) => p - q); both(K.x + Math.max(U[0], V[0]), 0, K.z + z0, K.x + Math.min(U[1], V[1]), K.h, K.z + z1); }
+}
 { const [x0, z0, x1, z1, h] = SKRZYNIE[0]; both(x0, h, z0, x1, 9, z1, CLIPS); }
 // ---------------- klif ----------------
 {
