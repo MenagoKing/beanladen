@@ -15,7 +15,7 @@ const WebSocket = require('ws');
 const MECZ = await import(pathToFileURL(path.join(here, '../serwer/mecz.mjs')).href);
 const DM = await import(pathToFileURL(path.join(here, '../serwer/dm.mjs')).href);
 const IP = await import(pathToFileURL(path.join(here, '../zrodla/interp.js')).href);
-await MECZ.loadMaps(path.join(here, '..'), ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars']);
+await MECZ.loadMaps(path.join(here, '..'), ['OazaBL', 'MagazynBL', 'BazaBL', 'Oaza', 'Magazyn', 'Baza', 'Iglo', 'Kaskady', 'Mars', 'Sakura']);
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:8802').replace(/\/+$/, ''), SECS = +(process.argv[3] || 30);
 const DELAY = +(process.argv[4] || 0) / 1000, JIT = +(process.argv[5] || 0) / 1000;

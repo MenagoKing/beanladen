@@ -18,6 +18,8 @@
 //    mapa (most z bali, chaty z pomostami, śnieżne góry z jaskiniami) jest budowana w kodzie: zrodla/lodospad-scena.js + dane w zrodla/lodospad-data.js
 //  • Swiatynia → „Świątynia”: zatopiona świątynia w błękitnej jaskini (niebieska mgła, blask ze szczeliny w stropie, świecące pyłki);
 //    mapa (ołtarz z okrągłą bramą, wieża, zerwany most, skała z kryształową grotą) jest budowana w kodzie: zrodla/swiatynia-scena.js + dane w zrodla/swiatynia-data.js
+//  • Sakura → „Sakura”: nocna diorama ze świecącymi źródłami i drzewem (fioletowe studio, dalekie dioramy, płatki, świetliki);
+//    mapa (misa ze źródłem, drzewo, skarpy, skały) jest budowana w kodzie: zrodla/sakura-scena.js + dane w zrodla/sakura-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,6 +29,7 @@ import { SLONCE as SLONCE_W } from './wyspa-data.js';                 // słońc
 import { SLONCE as SLONCE_L } from './lodospad-data.js';              // niskie słońce nad jeziorem (Lodospad)
 import { SLONCE as SLONCE_S } from './swiatynia-data.js';             // światło ze szczeliny w stropie jaskini (Swiatynia)
 import { SLONCE } from './kanion-data.js';                           // kierunek słońca (musi wpadać przez szyb kopalni)
+import { createBlask } from './blask.js';                           // poświata i obróbka obrazu (Sakura)
 import { makeWater2 } from './plener.js';                          // woda z pianą i zmarszczkami (Bagno, Kaskady)
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -1129,6 +1132,133 @@ function themeWyspa(M, root) {
 }
 
 // ======================================================================================================
+//            SAKURA → nocna diorama ze świecącymi źródłami (fioletowe „studio”, jak na obrazku wzorcowym)
+// ======================================================================================================
+// Mapa i kolizje: sakura-data.js, grafika: sakura-scena.js (światło wody i liści jest wypieczone w siatkach mapy).
+// Tu otoczenie (low poly): gładkie nocne niebo z gwiazdami, ciosany księżyc, chmury z brył pod dioramą, pasma gór z ośnieżonym szczytem,
+// latające wyspy z drzewami i wodospadami, opadające płatki i świetliki; na koniec poświata (blask.js). Światło główne pada prawie z góry, więc żadna strona nie gra „pod światło”.
+const sat01 = (x) => Math.max(0, Math.min(1, x));
+function themeSakura(M, root) {
+  const rand = rng(327), FOG = '#62488f', sunOff = V3(...root.parent.userData.sun), uTime = { value: 0 };
+  // Niebo liczone w liczbach zmiennoprzecinkowych (bez pasów i kratki, które na gładkim, ciemnym tle robi zwykła tekstura 8-bitowa):
+  // czysty gradient indygo → fiolet z jedną szeroką, ledwo widoczną łuną. Gwiazdy są osobno, jako punkty.
+  const sky = (() => {
+    const W = 512, H = 256, D = new Float32Array(W * H * 3), r = rng(77), C = new THREE.Color(), srgb = (h) => { C.set(h).convertLinearToSRGB(); return [C.r, C.g, C.b]; }, el = (e) => (0.5 - e / 180) * H;
+    const st = [[90, '#14163f'], [55, '#1f225a'], [30, '#2f2c72'], [14, '#473a88'], [5, '#634996'], [0, '#74529c'], [-6, '#5d3c80'], [-20, '#40265f'], [-45, '#2a1746'], [-90, '#1a0e36']].map(([e, h]) => [e, srgb(h)]);
+    for (let y = 0; y < H; y++) { const e = 90 - ((y + 0.5) / H) * 180; let i = 0; while (i < st.length - 2 && st[i + 1][0] > e) i++; const t = sat01((st[i][0] - e) / (st[i][0] - st[i + 1][0])), k = t * t * (3 - 2 * t) * 0.5 + t * 0.5; for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) D[(y * W + x) * 3 + c] = st[i][1][c] + (st[i + 1][1][c] - st[i][1][c]) * k; }
+    const blob = (cx, cy, R, col, al) => { for (let y = Math.max(0, Math.floor(cy - R)); y < Math.min(H, cy + R); y++) for (let x = Math.floor(cx - R); x < cx + R; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / R; if (d >= 1) continue; const k = al * (1 - d * d) * (1 - d * d), i = (y * W + ((x % W) + W) % W) * 3; for (let c = 0; c < 3; c++) D[i + c] += (col[c] - D[i + c]) * k; } };
+    blob(W * 0.52, el(16), 150, [0.50, 0.36, 0.80], 0.22); blob(W * 0.02, el(10), 120, [0.62, 0.36, 0.70], 0.16);
+    const q = new Uint16Array(W * H * 4), li = (v) => THREE.DataUtils.toHalfFloat(v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3, o = ((H - 1 - y) * W + x) * 4; q[o] = li(D[i]); q[o + 1] = li(D[i + 1]); q[o + 2] = li(D[i + 2]); q[o + 3] = 15360; }
+    const t = new THREE.DataTexture(q, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
+    t.userData.at = (az, e) => { const x = ((az / 6.28319 + 0.5) * W - 0.5 + W) % W, y = Math.max(0, Math.min(H - 1.001, el(e) - 0.5)), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, g = (a, b, c) => D[(b * W + (a % W)) * 3 + c]; return [0, 1, 2].map((c) => { const q = (g(i, j, c) * (1 - u) + g(i + 1, j, c) * u) * (1 - v) + (g(i, j + 1, c) * (1 - u) + g(i + 1, j + 1, c) * u) * v; return q <= 0.04045 ? q / 12.92 : Math.pow((q + 0.055) / 1.055, 2.4); }); }; return t;
+  })();
+  // Tekstura nieba zostaje tylko do odbić na broni. Widoczne niebo to kopuła z tym samym gradientem w wierzchołkach, rysowana po mapie:
+  // liczą się tylko piksele, w których naprawdę widać niebo.
+  { const NA = 48, NE = 44, P = [], K = [], I = []; for (let j = 0; j <= NE; j++) { const q = (j / NE) * 2 - 1, e = Math.sign(q) * Math.pow(Math.abs(q), 1.5) * 90; for (let i = 0; i <= NA; i++) { const a = (i / NA) * 6.28319 - 3.14159, c = Math.cos(e * 0.0174533); P.push(Math.cos(a) * c, Math.sin(e * 0.0174533), Math.sin(a) * c); K.push(...sky.userData.at(a, e)); } }
+    for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, vertexShader: 'attribute vec3 color; varying vec3 vC; void main() { vC = color; gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww; }', fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0);\n#include <colorspace_fragment>\n}' }));
+    m.frustumCulled = false; m.renderOrder = 9; m.name = 'niebo'; m.userData.deco = m.userData.nakladka = true; root.add(m); }
+  // ---- całe dalekie tło (chmury, góry, księżyc, wyspy) to jedna siatka z gotowym kolorem ścianek: jedno rysowanie zamiast kilkunastu ----
+  // ruch liczy shader: aM = [-1, 0] krąży z chmurami, [1, faza] unosi się jak wyspa, [0, 0] stoi. Ścianki, których nie widać z pola gry, odpadają.
+  const TLO = { p: [], c: [], m: [] }, uTlo = { value: new THREE.Vector2() }, TLO_MOVE = 'vec3 q = position; if (aM.x < 0.0) { float c = cos(uTlo.y), s = sin(uTlo.y); q.xz = vec2(q.x * c + q.z * s, q.z * c - q.x * s); } else q.y += aM.x * sin(uTlo.x * 0.22 + aM.y) * 0.7;';
+  const tlo = (p, c, mx = 0, my = 0, from = Infinity) => { for (let i = 0; i < p.length; i += 9) {      // from: od tego miejsca to zamknięte bryły zwrócone na zewnątrz, więc można pominąć ich niewidoczne strony
+    if (i >= from) { const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (Math.hypot(nx, nz) * 32 + Math.max(ny * -0.7, ny * 18) - (nx * p[i] + ny * p[i + 1] + nz * p[i + 2]) <= 0) continue; }
+    for (let e = 0; e < 9; e++) { TLO.p.push(p[i + e]); TLO.c.push(c[i + e]); } for (let e = 0; e < 3; e++) TLO.m.push(mx, my); } };
+  const soft = (stops) => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'), g = c.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [t, col] of stops) g.addColorStop(t, col); c.fillStyle = g; c.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  // ---- gwiazdy: ostre punkty w każdej rozdzielczości, każda migocze własnym rytmem ----
+  { const n = 380, pos = new Float32Array(n * 3), dat = new Float32Array(n * 3), col = new Float32Array(n * 3), r = rng(91), C = new THREE.Color(), pal = ['#ffffff', '#e4dcff', '#c9d4ff', '#ffe3d0', '#ffc9e0'];
+    for (let i = 0; i < n; i++) { const t = r() * 6.283, el = (i % 2 ? 9 + Math.pow(r(), 0.8) * 78 : 46 + Math.sin(t + Math.PI + 0.9) * 24 + (r() + r() - 1) * 16) * Math.PI / 180, R = 262; pos.set([Math.cos(t) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(t) * Math.cos(el) * R], i * 3); const b = r(); dat.set([b > 0.97 ? 5.6 : b > 0.85 ? 3.4 : 1.7 + r() * 0.9, r() * 6.283, (0.35 + r() * 0.65) * sat01((el * 57.3 - 6) / 16)], i * 3); C.set(pal[Math.floor(r() * 5)]); col.set([C.r, C.g, C.b], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 3)); g.setAttribute('aC', new THREE.BufferAttribute(col, 3)); const uH = { value: 900 };
+    const m = new THREE.ShaderMaterial({ uniforms: { uT: uTime, uH }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'uniform float uT; uniform float uH; attribute vec3 aD; attribute vec3 aC; varying vec3 vC; varying float vS; void main() { float k = aD.z * (0.72 + 0.28 * sin(uT * (0.7 + aD.y * 0.35) + aD.y * 9.0)); vC = aC * k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(1.5, aD.x * uH / 800.0); vS = aD.x; }',
+      fragmentShader: 'varying vec3 vC; varying float vS; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q), a = 1.0 - smoothstep(0.25, 1.0, r); if (vS > 5.0) a = a * a + 0.8 * max(0.0, 1.0 - abs(q.x) * 7.0) * (1.0 - abs(q.y)) + 0.8 * max(0.0, 1.0 - abs(q.y) * 7.0) * (1.0 - abs(q.x)); gl_FragColor = vec4(vC * a, 1.0); }' });
+    const q = new THREE.Points(g, m); q.frustumCulled = false; q.renderOrder = -4; q.userData.deco = true; q.onBeforeRender = (R) => { uH.value = R.getDrawingBufferSize(new THREE.Vector2()).y; }; root.add(q); }
+  // ---- morze chmur: ciemna tafla z dużych fasetek, a na niej kłęby z brył; wszystko powoli krąży wokół dioramy ----
+  { const r = rng(733), P = [], K3 = [], L = V3(0.62, 0.7, 0.2).normalize(), C = (h) => new THREE.Color(h), e1 = V3(), e2 = V3(), n0 = V3(), top = C('#a08ad8'), mid = C('#765bb0'), low = C('#4a3380'), warm = C('#d08a92'), far = C('#6a4b96');
+    const put = (a, b, c, col) => { for (const q of [a, b, c]) { P.push(q.x, q.y, q.z); K3.push(col.r, col.g, col.b); } };
+    // tafla
+    const R = [0, 20, 32, 46, 64, 88, 120, 165, 250], N = 34, ring = R.map((d, j) => Array.from({ length: N }, (_, i) => { const a = ((i + (j % 2) * 0.5) / N) * 6.283; return V3(Math.cos(a) * d * (0.94 + r() * 0.12), -4.6 + (j > 1 && j < 8 ? (r() - 0.5) * 1.6 : 0), Math.sin(a) * d * (0.94 + r() * 0.12)); }));
+    for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) { const e = (i + 1) % N, [a, b, c, d] = [ring[j][i], ring[j][e], ring[j + 1][i], ring[j + 1][e]], f = () => C('#36235f').lerp(C('#553a86'), r() * 0.8).lerp(far, sat01((R[j] - 40) / 150)); if (j % 2) { put(a, b, d, f()); put(a, d, c, f()); } else { put(a, b, c, f()); put(b, d, c, f()); } }
+    const puffs = P.length;                                    // kłęby: spłaszczone, ciosane kule w skupiskach
+    for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283 + r() * 0.3, d = i % 3 === 0 ? 34 + r() * 12 : 48 + r() * 96, big = 3.2 + d * 0.05 + r() * 2.5, n = 3 + Math.floor(r() * 3), t0 = a + Math.PI / 2;
+      for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * big * 0.95, q = big * (0.62 + r() * 0.42) * (1 - Math.abs(k / Math.max(1, n - 1) - 0.5) * 0.7), g = jitter(new THREE.IcosahedronGeometry(q, 1), q * 0.14, r), G = g.index ? g.toNonIndexed() : g, A = G.attributes.position, cx = Math.cos(a) * d + Math.cos(t0) * o + (r() - 0.5) * big * 0.5, cz = Math.sin(a) * d + Math.sin(t0) * o + (r() - 0.5) * big * 0.5;
+        for (let v = 0; v < A.count; v += 3) { const T3 = [0, 1, 2].map((w) => V3().fromBufferAttribute(A, v + w)).map((w) => V3(cx + w.x * 1.25, -4.9 + w.y * 0.5, cz + w.z * 1.05)); if (Math.max(T3[0].y, T3[1].y, T3[2].y) < -5) continue; n0.crossVectors(e1.subVectors(T3[1], T3[0]), e2.subVectors(T3[2], T3[0])).normalize(); const l = n0.dot(L) * 0.5 + 0.5, c = low.clone().lerp(mid, sat01(l * 1.9)).lerp(top, sat01(l * 2.2 - 1.15)); c.lerp(warm, 0.42 * sat01(1 - (d - 30) / 22) * sat01(-(n0.x * Math.cos(a) + n0.z * Math.sin(a)) + 0.3)).lerp(far, sat01((d - 60) / 130)).multiplyScalar(0.95 + r() * 0.1); put(...T3, c); } } }
+    tlo(P, K3, -1, 0, puffs); }
+  // ---- góry: trzy pasma ciosanych grzbietów, im dalej, tym bliżej koloru nieba; na zachodzie ośnieżony szczyt (przeciwwaga dla księżyca) ----
+  { const P = [], K3 = [], C = (h) => new THREE.Color(h), r = rng(412), lightV = V3(0.86, 0.42, 0.28).normalize(), A = V3(), B = V3(), N3 = V3();
+    const face = (a, b, c, dark, lit, mist, y0, y1) => { A.subVectors(b, a); B.subVectors(c, a); N3.crossVectors(A, B).normalize(); const my = (a.y + b.y + c.y) / 3; if (N3.dot(V3(-(a.x + b.x + c.x), 0, -(a.z + b.z + c.z))) < 0) N3.negate(); const l = Math.max(0, N3.dot(lightV)), base = C(dark).lerp(C(lit), Math.min(1, l * 1.25 + r() * 0.07)); for (const q of [a, b, c]) { const k = base.clone().lerp(C(mist), 1 - sat01((q.y - y0) / (y1 - y0))); P.push(q.x, q.y, q.z); K3.push(k.r, k.g, k.b); } };
+    const range = (R, h0, h1, n, dark, lit, mist, seed) => { const q = rng(seed), H = [], rows = []; for (let i = 0; i < n; i++) { const t = i / n * 6.283; H.push(h0 + (h1 - h0) * Math.pow(sat01(0.5 + 0.32 * Math.sin(t * 5 + seed) + 0.24 * Math.sin(t * 11 + seed * 2) + 0.16 * Math.sin(t * 23 + seed * 3)), 1.35) * (i % 2 ? 0.8 + q() * 0.12 : 0.95 + q() * 0.2)); }
+      for (let j = 0; j < 4; j++) rows.push(H.map((h, i) => { const a = ((i + (j % 2 ? 0.5 : 0) + (j < 3 ? (q() - 0.5) * 0.5 : 0)) / n) * 6.283, k = [0, 0.36, 0.7, 1][j], d = R * (0.8 + 0.2 * k) + (j < 3 ? (q() - 0.5) * R * 0.05 : 0); return V3(Math.cos(a) * d, j ? h * k * (0.9 + q() * 0.2) : -7, Math.sin(a) * d); }));
+      for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const e = (i + 1) % n, a = rows[j][i], b = rows[j][e], c = rows[j + 1][i], d = rows[j + 1][e]; if (j % 2) { face(a, b, d, dark, lit, mist, -1, h1 * 0.5); face(a, d, c, dark, lit, mist, -1, h1 * 0.5); } else { face(a, b, c, dark, lit, mist, -1, h1 * 0.5); face(b, d, c, dark, lit, mist, -1, h1 * 0.5); } } };
+    range(232, 14, 46, 96, '#4a3a84', '#8772bd', '#6c4d97', 3); range(178, 9, 27, 84, '#3f2f74', '#7a5fae', '#68488f', 8); range(128, 4, 13, 72, '#33255f', '#69509a', '#5f4189', 5);
+    { const cx = -214, cz = -26, n = 30, prof = [[84, -7], [60, 9], [39, 26], [22, 43], [11, 57], [5.5, 63]], rows = prof.map(([d, y], j) => Array.from({ length: n }, (_, i) => { const a = (i + (j % 2) * 0.5) / n * 6.283, w = d * (0.95 + r() * 0.1); return V3(cx + Math.cos(a) * w, y + (j ? (r() - 0.5) * 2.4 : 0), cz + Math.sin(a) * w); }));
+      for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const e = (i + 1) % n, a = rows[j][i], b = rows[j][e], c = rows[j + 1][i], d = rows[j + 1][e], sn = (i2) => j > 3 || (j === 3 && (i * 7 + i2) % 5 > 0) || (j === 2 && (i * 5 + i2) % 7 === 0), f = (x, y, z, i2) => face(x, y, z, sn(i2) ? '#7468ae' : '#44357c', sn(i2) ? '#c9bbee' : '#7d68b4', '#6c4d97', 0, 30); if (j % 2) { f(a, b, d, 0); f(a, d, c, 1); } else { f(a, b, c, 0); f(b, d, c, 1); } } }
+    tlo(P, K3); }
+  // ---- księżyc nisko nad wschodnią skarpą (+x): stały punkt orientacyjny, z boku obu graczy, więc nikogo nie oślepia ----
+  { const r = rng(5), at = V3(222, 84, 36), g0 = jitter(new THREE.IcosahedronGeometry(23, 2), 0.9, r), g = g0.index ? g0.toNonIndexed() : g0, A = g.attributes.position, col = new Float32Array(A.count * 3), L = at.clone().normalize().multiplyScalar(-1).add(V3(0.1, 0.55, -0.5)).normalize(), C = new THREE.Color(), d0 = new THREE.Color('#8f74cc'), d1 = new THREE.Color('#efe4ff');
+    for (let v = 0; v < A.count; v += 3) { const q = [0, 1, 2].map((w) => V3().fromBufferAttribute(A, v + w)), n = q[1].clone().sub(q[0]).cross(q[2].clone().sub(q[0])).normalize(); C.copy(d0).lerp(d1, sat01(n.dot(L) * 0.95 + 0.08 + (r() - 0.5) * 0.16)); if (r() < 0.12) C.multiplyScalar(0.86); for (let w = 0; w < 3; w++) col.set([C.r, C.g, C.b], (v + w) * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); { const q = g.index ? g.toNonIndexed() : g; q.translate(at.x, at.y, at.z); tlo(q.attributes.position.array, q.attributes.color.array, 0, 0, 0); }
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft([[0, 'rgba(214,190,255,1)'], [0.22, 'rgba(190,150,250,.5)'], [0.55, 'rgba(150,104,220,.14)'], [1, 'rgba(120,80,200,0)']]), transparent: true, opacity: 0.5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); h.position.copy(at).multiplyScalar(1.12); h.scale.setScalar(190); h.renderOrder = -4; h.userData.deco = true; root.add(h); }
+  // ---- latające wyspy: ciosana skała zwężająca się ku dołowi, drzewo o świecących liściach, oczko i wodospad spadający w chmury ----
+  // Światło jest policzone od razu w kolorach ścianek, bo wyspy są daleko i nic im światła nie zmienia.
+  const isles = [], RK = ['#7c5588', '#6b4779', '#8d6595', '#a57a9f'], UN = ['#54386a', '#472e5e', '#634575', '#3c2752'], LV = ['#ffe6c2', '#ffd09a', '#fff2dd', '#ff9d5a', '#e23440'];
+  const glowTex = soft([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,.42)'], [0.6, 'rgba(255,255,255,.09)'], [1, 'rgba(255,255,255,0)']]);
+  const ADD = { p: [], c: [], u: [], m: [] }, addG = (g, u, m) => { const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position, C = q.attributes.color; for (let i = 0; i < P.count; i++) { ADD.p.push(P.getX(i), P.getY(i), P.getZ(i)); ADD.c.push(C.getX(i), C.getY(i), C.getZ(i)); const w = u ? q.attributes.uv : null; ADD.u.push(w ? w.getX(i) * 2 - 1 : 0, w ? w.getY(i) * 2 - 1 : 0, u || 1); ADD.m.push(...m); } };      // świecące dodatki: wodospady i poświaty wysp, też jedna siatka
+  const quad = (x, y, z, s, col, W, m) => { const g = new THREE.PlaneGeometry(s, s), p = V3(x, y, z).applyMatrix4(W), c = new THREE.Color(col); g.applyMatrix4(new THREE.Matrix4().lookAt(V3(0, 2, 0), p, UP).setPosition(p)); g.setAttribute('color', new THREE.Float32BufferAttribute([c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b], 3)); addG(g, 0.2, m); };     // poświata zwrócona do środka mapy
+  const sunN = sunOff.clone().normalize(), CL = (h, i) => { const c = new THREE.Color(h); return [c.r * i, c.g * i, c.b * i]; }, cS = CL('#e4d2ff', 1.85 / Math.PI), cU = CL('#a898f0', 1.34 / Math.PI), cD = CL('#8c4c66', 1.34 / Math.PI), cE = [[0.0290, -0.0015, -0.0145], [0.0153, 0.0025, -0.0067], [0.0827, 0.0152, -0.0288]];
+  const isleTris = (g, W, lit, mid, m) => { const q = g.applyMatrix4(W), p = q.attributes.position.array, c = q.attributes.color.array, a = V3(), b = V3(), n = V3(), o = mid.clone().applyMatrix4(W);
+    for (let i = 0; i < p.length; i += 9) { a.set(p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]); b.set(p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]); n.crossVectors(a, b).normalize();
+      if (p.length === 9 && n.x * (p[i] - o.x) + n.y * (p[i + 1] - o.y) + n.z * (p[i + 2] - o.z) < 0) { n.negate(); for (let e = 0; e < 3; e++) { const t = p[i + 3 + e]; p[i + 3 + e] = p[i + 6 + e]; p[i + 6 + e] = t; } }      // ściany bryły wyspy zawsze na zewnątrz
+      const l = Math.max(0, n.dot(sunN)), h = n.y * 0.5 + 0.5; for (let e = 0; e < 9; e++) { const w = e % 3, k = lit ? cS[w] * l + cD[w] + (cU[w] - cD[w]) * h + cE[w][0] + cE[w][1] * n.y + cE[w][2] * n.y * n.y : 1; c[i + e] *= k; } }
+    tlo(p, c, m[0], m[1], 0); };
+  for (const [x, y, z, s] of [[-58, 7, -40, 13], [58, 7, 40, 13], [-84, 15, 46, 18], [84, 15, -46, 18], [-20, 10, 88, 16], [20, 10, -88, 16], [66, 19, 104, 20], [-66, 19, -104, 20]]) {
+    const k = new Kit(), mv = [1, (isles.length % 2) * 2.6], W = M4(x, y, z, 0, Math.atan2(z, -x) + 0.35, 0), n = 11, ring = (d, yy, j) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283, w = s * d * (1 - j / 2 + rand() * j); return V3(Math.cos(a) * w, s * yy + (rand() - 0.5) * s * j * 0.16, Math.sin(a) * w); });
+    const R = [ring(0.5, 0.0, 0.16), ring(0.47, -0.09, 0.2), ring(0.33, -0.3, 0.34), ring(0.17, -0.52, 0.5)], tip = V3((rand() - 0.5) * s * 0.1, -s * 0.8, (rand() - 0.5) * s * 0.1), top = V3(0, s * 0.03, 0);
+    for (let i = 0; i < n; i++) { const e = (i + 1) % n; k.tris([top, R[0][e], R[0][i]], i % 2 ? '#a06a5c' : '#94604f'); for (let j = 0; j < 3; j++) { const c = () => (j ? UN : RK)[Math.floor(rand() * 4)]; k.tris([R[j][i], R[j][e], R[j + 1][e]], c()); k.tris([R[j][i], R[j + 1][e], R[j + 1][i]], c()); } k.tris([R[3][i], R[3][e], tip], UN[i % 4]); }
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283 + 0.4, d = s * (0.32 + rand() * 0.1), r = s * (0.04 + rand() * 0.05); if (i < 2) continue; k.add(jitter(new THREE.DodecahedronGeometry(r, 0), r * 0.4, rand), RK[i % 4], M4(Math.cos(a) * d, r * 0.5, Math.sin(a) * d, 0, rand() * 3, 0, 1, 0.9 + rand() * 0.8, 1)); }
+    for (let i = 0; i < 7; i++) { const a = rand() * 6.283, d = s * (0.25 + rand() * 0.18), h = s * (0.1 + rand() * 0.12); k.add(new THREE.ConeGeometry(h * 0.28, h, 6), '#4b3560', M4(Math.cos(a) * d, h * 0.5, Math.sin(a) * d)); }
+    k.add(new THREE.CylinderGeometry(s * 0.17, s * 0.17, s * 0.02, 9), '#cfc6ff', M4(s * 0.16, s * 0.03, s * 0.05), 'glow');
+    const tx = -s * 0.16, tz = -s * 0.1, th = s * 0.42; k.add(new THREE.CylinderGeometry(s * 0.02, s * 0.042, th, 6), '#6a3440', M4(tx, th / 2, tz, 0, 0, 0.1));
+    for (let i = 0; i < 6; i++) { const a = i * 1.047, [m, len] = between(V3(tx - s * 0.02, th * 0.84, tz), V3(tx + Math.cos(a) * s * 0.18, th * (1.12 + rand() * 0.25), tz + Math.sin(a) * s * 0.18)); k.add(new THREE.CylinderGeometry(s * 0.006, s * 0.013, len, 4), '#6a3440', m); }
+    for (let i = 0; i < 150; i++) { const a = rand() * 6.283, e = rand(), d = s * 0.27 * Math.sqrt(rand()), q = s * (0.01 + rand() * 0.011); k.add(new THREE.TetrahedronGeometry(q * 1.3, 0), LV[Math.floor(rand() * (i % 8 ? 4 : 5))], M4(tx + Math.cos(a) * d, th * (1.04 + e * 0.5) - d * 0.28, tz + Math.sin(a) * d, rand() * 3, rand() * 3, 0, 0.6, 1.6, 0.35), 'glow'); }
+    for (const t of ['solid', 'glow']) for (const g of k.L[t]) isleTris(g, W, t === 'solid', V3(0, -s * 0.2, 0), mv);
+    { const q = new THREE.PlaneGeometry(s * 0.13, s * 1.15, 3, 6), c = new Float32Array(q.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const v = q.attributes.position.getY(i) / (s * 1.15) + 0.5, e = 1 - Math.abs(q.attributes.position.getX(i)) / (s * 0.065) * 0.75, w = v * v * e * 0.62; c.set([w * 0.72, w * 0.66, w], i * 3); } q.setAttribute('color', new THREE.BufferAttribute(c, 3)); q.rotateY(Math.PI / 2 - 0.3); q.translate(s * 0.49, -s * 0.56, s * 0.15); addG(q.applyMatrix4(W), 0, mv); }
+    quad(tx, th * 1.22, tz, s * 0.95, '#ff9a5e', W, mv); quad(s * 0.16, s * 0.1, s * 0.05, s * 0.6, '#b9adff', W, mv); rand(); isles.push(1);
+  }
+  { const g = new THREE.BufferGeometry(), F = THREE.Float32BufferAttribute; g.setAttribute('position', new F(TLO.p, 3)); g.setAttribute('color', new F(TLO.c, 3)); g.setAttribute('aM', new F(TLO.m, 2));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTlo, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) }, fog: true, side: THREE.DoubleSide, vertexShader: 'uniform vec2 uTlo; attribute vec3 color; attribute vec2 aM; varying vec3 vC;\n#include <fog_pars_vertex>\nvoid main() { ' + TLO_MOVE + ' vC = color; vec4 mv = modelViewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mv;\n#ifdef USE_FOG\nvFogDepth = aM.x > 0.5 ? -mv.z : 0.0;\n#endif\n}', fragmentShader: 'varying vec3 vC;\n#include <fog_pars_fragment>\nvoid main() { gl_FragColor = vec4(vC, 1.0);\n#include <colorspace_fragment>\n#include <fog_fragment>\n}' }));
+    m.frustumCulled = false; m.renderOrder = 5; m.name = 'tlo'; m.userData.deco = m.userData.nakladka = true; root.add(m);
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new F(ADD.p, 3)); h.setAttribute('color', new F(ADD.c, 3)); h.setAttribute('aU', new F(ADD.u, 3)); h.setAttribute('aM', new F(ADD.m, 2));
+    const w = new THREE.Mesh(h, new THREE.ShaderMaterial({ uniforms: { uTlo }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform vec2 uTlo; attribute vec3 color; attribute vec3 aU; attribute vec2 aM; varying vec3 vC; varying vec3 vU; void main() { ' + TLO_MOVE + ' vC = color; vU = aU; gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }',
+      fragmentShader: 'varying vec3 vC; varying vec3 vU; void main() { float r = length(vU.xy), f = r < 0.25 ? 1.0 - r * 2.32 : r < 0.6 ? 0.42 - (r - 0.25) * 0.943 : max(0.0, 0.09 - (r - 0.6) * 0.225); gl_FragColor = vec4(vC, 1.0);\n#include <colorspace_fragment>\ngl_FragColor.a = vU.z * f; }' }));
+    w.frustumCulled = false; w.name = 'tlo-swiatla'; w.userData.deco = true; root.add(w); }
+  // ---- opadające płatki i świetliki (ruch w shaderze) ----
+  const drift = (N, size, cols, opacity, blending, move, key, tex) => {
+    const pos = new Float32Array(N * 3), seed = new Float32Array(N), col = new Float32Array(N * 3), C = new THREE.Color();
+    for (let i = 0; i < N; i++) { pos[i * 3] = (rand() * 2 - 1) * 24; pos[i * 3 + 1] = rand() * 12; pos[i * 3 + 2] = (rand() * 2 - 1) * 33; seed[i] = rand() * 6.283; C.set(cols[i % cols.length]); col[i * 3] = C.r; col[i * 3 + 1] = C.g; col[i * 3 + 2] = C.b; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.boundingSphere = new THREE.Sphere(V3(0, 6, 0), 60);
+    const u = { value: 0 }, mat = new THREE.PointsMaterial({ size, map: tex, vertexColors: true, transparent: true, opacity, alphaTest: blending ? 0 : 0.4, depthWrite: !blending, sizeAttenuation: true, fog: !blending });
+    if (blending) mat.blending = blending;
+    mat.onBeforeCompile = (sh) => { sh.uniforms.uT = u; sh.vertexShader = 'uniform float uT;\nattribute float aSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + move); };
+    mat.customProgramCacheKey = () => key; const p = new THREE.Points(geo, mat); p.frustumCulled = false; p.renderOrder = 3; p.userData.deco = true; root.add(p); return u;
+  };
+  const pc = document.createElement('canvas'); pc.width = pc.height = 32; const p2 = pc.getContext('2d'); p2.fillStyle = '#fff'; p2.beginPath(); p2.ellipse(16, 16, 13, 7.5, 0.7, 0, Math.PI * 2); p2.fill();
+  const uPet = drift(420, 0.13, ['#ffb79c', '#ff8f7c', '#ffd6b4', '#e8505a'], 1, null, 'transformed.y = mod(position.y - uT * (0.32 + 0.25 * fract(aSeed * 3.7)), 12.0) + 0.3; transformed.x += sin(uT * 0.8 + aSeed) * 0.9; transformed.z += cos(uT * 0.6 + aSeed * 1.7) * 0.9;', 'sakura-platki', new THREE.CanvasTexture(pc));
+  const uFly = drift(170, 0.2, ['#ffc98a', '#ffdcae', '#b9adff'], 0.85, THREE.AdditiveBlending, 'transformed.y = 0.8 + position.y * 0.45 + sin(uT * 0.5 + aSeed * 3.0) * 0.6; transformed.x += sin(uT * 0.31 + aSeed * 5.0) * 1.6; transformed.z += cos(uT * 0.27 + aSeed * 2.0) * 1.6;', 'sakura-swietliki', glowTex);
+  const T = {
+    sky: new THREE.Color('#5d3c80'), fog: FOG, near: 16, far: 200,
+    hemi: ['#a898f0', '#8c4c66', 1.34], sun: ['#e4d2ff', 1.85], sunOff, env: sky, envI: 0.5, blask: createBlask({ power: 0.185, from: 0.45, contrast: 0.16, saturation: 1.04, light: true }),
+    update(t) {
+      uTime.value = uPet.value = uFly.value = t; const tick = (root.parent || root).userData.tick; if (tick) tick(t);
+      uTlo.value.set(t, t * 0.0022);
+    },
+  };
+  T.update(0);
+  return T;
+}
+
+// ======================================================================================================
 //            LODOSPAD (leśna dolina z zamarzniętą rzeką, różowy zmierzch)
 // ======================================================================================================
 // Mapa i kolizje: lodospad-data.js, grafika z lasem, jeziorem i lodospadem: lodospad-scena.js (ruch wody, dymu i ognia: userData.tick).
@@ -1223,7 +1353,7 @@ function themeSwiatynia(M, root) {
   return T;
 }
 
-const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Wyspa: themeWyspa, Lodospad: themeLodospad, Swiatynia: themeSwiatynia };
+const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Wyspa: themeWyspa, Lodospad: themeLodospad, Swiatynia: themeSwiatynia, Sakura: themeSakura };
 
 // klocki low poly wspólne z mapami budowanymi w kodzie (zrodla/bagno-scena.js)
 export { Kit, M4, V3, between, jitter, rng, mats, addPalm, addRushes, addLily, neonSign };
@@ -1273,5 +1403,6 @@ export function createClimates({ scene, hemi, sun }) {
       scene.environment = s.env; scene.environmentIntensity = s.envI; sun.shadow.normalBias = s.cien; sun.shadow.radius = s.miekki; sun.shadow.intensity = s.sila; cur = s.cur; curName = s.curName;
     },
     update(dt) { t += dt; if (cur) cur.update(t, dt); },
+    post(renderer) { if (cur && cur.blask) cur.blask.render(renderer); },   // obróbka gotowego obrazu świata (przed narysowaniem broni)
   };
 }

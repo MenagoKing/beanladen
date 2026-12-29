@@ -1660,7 +1660,7 @@ function frame(){
 }
 function renderGame(){
   // świat, a potem broń z pierwszej osoby z wyczyszczoną głębią – broń nigdy nie wchodzi w ściany
-  camera.layers.set(0);renderer.render(scene,camera);
+  camera.layers.set(0);renderer.render(scene,camera);climates.post(renderer);   // post: poświata i barwa obrazu na mapach, które ją mają (Sakura)
   if(player.view==='fps'&&!(DMX&&DMX.scoped)){
     const vf=lerp(64,54,player.ads);if(Math.abs(vmCam.fov-vf)>.01){vmCam.fov=vf;vmCam.updateProjectionMatrix()}
     // scene.background czyści ekran przy każdym render() – bez wyłączenia drugi przebieg zamalowałby świat samym niebem
@@ -1774,10 +1774,10 @@ function stepRemote(e,dt){
   if(wid>=0&&WEAPON_IDS[wid]&&(!e.rifle||e.rifle.id!==WEAPON_IDS[wid]))setBotGun(e,WEAPON_IDS[wid]);
   ud.ruch({gun:e.rifle,pitch,crouch:cr,air,slide},dt);CFX.pose(r,dt);
 }
-// ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars, Port = Port, Kanion = Kanion, Wyspa = Wyspa, Lodospad = Lodospad, Swiatynia = Świątynia) =================
+// ================= mapy 1v1 w rotacji (Oaza = Bagno, Magazyn = Jachty, Baza = Salon, Iglo = Igloo, Kaskady = Kaskady, Mars = Mars, Port = Port, Kanion = Kanion, Wyspa = Wyspa, Lodospad = Lodospad, Swiatynia = Świątynia, Sakura = Sakura) =================
 const arenaBoxes=boxes.slice(),arenaMeshes=boxMeshes.slice(),arenaGround=window.__ground;
 const MAPS=[{name:'OazaBL',src:'./oazabl-data.js'},{name:'MagazynBL',src:'./magazynbl-data.js'},{name:'BazaBL',src:'./bazabl-data.js'},   // mapy BEANLADEN (GLB)
-  {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'},{name:'Port',src:'./port-data.js'},{name:'Kanion',src:'./kanion-data.js'},{name:'Wyspa',src:'./wyspa-data.js'},{name:'Lodospad',src:'./lodospad-data.js'},{name:'Swiatynia',src:'./swiatynia-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars
+  {name:'Oaza',src:'./oaza-data.js'},{name:'Magazyn',src:'./magazyn-data.js'},{name:'Baza',src:'./baza-data.js'},{name:'Iglo',src:'./iglo-data.js'},{name:'Kaskady',src:'./kaskady-data.js'},{name:'Mars',src:'./mars-data.js'},{name:'Port',src:'./port-data.js'},{name:'Kanion',src:'./kanion-data.js'},{name:'Wyspa',src:'./wyspa-data.js'},{name:'Lodospad',src:'./lodospad-data.js'},{name:'Swiatynia',src:'./swiatynia-data.js'},{name:'Sakura',src:'./sakura-data.js'}];   // Bagno, Jachty, Salon, Igloo, Kaskady, Mars
 // Strzelnica: mapa treningowa trybu solo (nie wchodzi do rotacji 1v1). Cele, tablica ustawień i statystyki: range.js
 const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // strzelnica BEANLADEN: plac o zachodzie słońca (GLB)
 // tryb Test gra na mapie Bagno (przystań z hydroplanami): ta sama wczytana mapa co w rotacji 1v1 (zOazy), własne miejsca startu i strefa chodzika (ląd po stronie A, między płotem a brzegiem, czyli przed graczem).
@@ -1785,6 +1785,8 @@ const RANGE_MAP={name:'Strzelnica',src:'./strzelnica-data.js',range:true};   // 
 const PLAC=/[?&]plac\b/.test(location.search);
 // Test gra na otwartym serwerze (każdy może dołączyć); z dopiskiem ?solo albo ?plac, albo gdy serwer nie odpowiada, tylko w tej karcie
 const SOLO=PLAC||/[?&]solo\b/.test(location.search);
+// ?mapa=Sakura (nazwa z MAPS): gra od razu wchodzi na tę mapę z botem, a rotacja solo i tryb „Z botem” zostają na niej (oglądanie i testy mapy)
+const MAPA=((/[?&]mapa=(\w+)/.exec(location.search)||[])[1]||'').toLowerCase(),MAPA_I=MAPS.findIndex(M=>M.name.toLowerCase()===MAPA);
 const TEST_MAP={name:'Test',src:'./test-data.js',test:true,zOazy:!PLAC,chodzik:PLAC?[-10,-14,10,14]:[-14.2,-18.4,14.2,-7.2]};
 const ALLMAPS=[...MAPS,RANGE_MAP,TEST_MAP];
 const range=createRange({scene,camera,player,enemies,pose:poseTarget,fall:(e,dt)=>CFX.stepDeath(e.root,dt),unfall:e=>CFX.clear(e.root,true),flash:(e,k)=>CFX.flash(e.mats,k),click:()=>sndClick(2400,.03,.12),
@@ -1799,6 +1801,7 @@ window.__trening=trening;
 let mapIdx=-1,mapsSettled=false;const thumbQ=[];
 const oaza={active:false,map:null,boxes:[],meshes:[],spawns:null,ladders:[],bx:17.4,bz:30.4};   // stan aktywnej mapy 1v1
 function nextMap(){                                 // kolejna mapa z rotacji (pomija te, które jeszcze się ładują)
+  if(MAPA_I>=0&&MAPS[MAPA_I].ready){mapIdx=MAPA_I;return MAPS[MAPA_I]}
   for(let k=1;k<=MAPS.length;k++){const i=(mapIdx+k)%MAPS.length;if(MAPS[i].ready){mapIdx=i;return MAPS[i]}}
   return null;
 }
@@ -2249,6 +2252,12 @@ async function warmUp(){
 }
 if(!window.__mobileGate)await warmUp().catch(e=>console.warn('Rozgrzewka:',e));   // błąd rozgrzewki nie zatrzymuje gry (najwyżej przytnie jak dawniej)
 loader.hide();window.__ready=true;if(!window.__mobileGate)frame();   // na telefonie gra nie rusza (ekran „coming soon”)
+if(MAPA_I>=0&&!window.__mobileGate){                       // ?mapa=...: mapa z botem zamiast lobby; start po kliknięciu „Wznów” (przeglądarka blokuje kursor dopiero po kliknięciu)
+  while(!MAPS[MAPA_I].ready&&!mapsSettled)await new Promise(r=>setTimeout(r,150));
+  if(MAPS[MAPA_I].ready&&document.body.classList.contains('in-lobby')&&!match.on&&!match.lobbyPhase){
+    BOT.on=true;setMode('1v1',MAPA_I);lobby.hide();document.body.classList.remove('in-lobby');$('overlay').style.display='flex';
+  }
+}
 </script>
 
 
