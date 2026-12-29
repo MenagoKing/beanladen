@@ -18,7 +18,7 @@ import { TR, zapiszTR } from './trening.js';
 // ---------------- tłumaczenia ----------------
 const DICT = {
   pl: {
-    'menu.howto': 'Jak grać', 'menu.settings': 'Ustawienia', 'menu.wallet': 'Portfel', 'menu.login': 'Zaloguj się', 'menu.account': 'Konto', 'menu.logout': 'Wyloguj', 'menu.admin': 'Panel admina',
+    'menu.howto': 'Jak grać', 'menu.shop': 'Sklep', 'menu.settings': 'Ustawienia', 'menu.wallet': 'Portfel', 'menu.login': 'Zaloguj się', 'menu.account': 'Konto', 'menu.logout': 'Wyloguj', 'menu.admin': 'Panel admina',
     'top.guest': 'Gość', 'top.signin': 'Zaloguj się',
     'plate.ready': 'GOTOWY', 'plate.skin': 'KLIKNIJ, BY ZMIENIĆ SKIN', 'slot.add': 'DODAJ BOTA', 'slot.remove': 'USUŃ BOTA',
     'mode.label': 'Tryb gry', 'mode.change': 'Zmień', 'mode.range.name': 'Strzelnica', 'mode.range.desc': 'Trening solo – zestrzel przeciwników',
@@ -27,7 +27,7 @@ const DICT = {
     'tr.title': 'Ustawienia areny', 'tr.hint': 'B – powrót do gry', 'tr.kills': 'ZABITE', 'tr.hs': 'W GŁOWĘ', 'tr.acc': 'CELNOŚĆ', 'tr.ttk': 'CZAS MIĘDZY', 'tr.count': 'Liczba celów', 'tr.sides': 'Strony', 'tr.sides.front': 'Przód', 'tr.sides.fs': 'Przód i boki', 'tr.sides.all': 'Dookoła', 'tr.dist': 'Odległość', 'tr.dist.near': 'Blisko', 'tr.dist.mid': 'Średnio', 'tr.dist.far': 'Daleko', 'tr.dist.mixed': 'Każda', 'tr.move': 'Ruch', 'tr.move.stand': 'Stoją', 'tr.move.strafe': 'Wolno', 'tr.move.adad': 'A-D', 'tr.hp': 'Życie', 'tr.hp.one': '1 HP', 'tr.hp.normal': '100', 'tr.hp.tank': '200', 'tr.respawn': 'Powrót celu', 'tr.face': 'Patrzą na ciebie', 'tr.relocate': 'Nowe miejsce po śmierci', 'tr.headOnly': 'Tylko w głowę', 'tr.infAmmo': 'Amunicja bez końca', 'tr.on': 'WŁ.', 'tr.off': 'WYŁ.', 'tr.reset': 'Zeruj wyniki', 'tr.defaults': 'Domyślne',
     'mode.test.name': 'Test', 'mode.test.desc': 'Otwarty serwer · do 20 graczy · bez logowania', 'tag.test': 'ONLINE', 'map.Test': 'Test',
     'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Pojedynek · do 6 wygranych rund · 11 map do losowania',
-    'tag.range': 'SOLO', 'skin.locked': 'Skin {s} odblokujesz, trzymając {n} (Ekwipunek)', 'tag.bot': 'BOT', 'mode.bot.name': 'Z botem', 'mode.bot.desc': 'Pojedynek 1 na 1 z botem · bez stawki', 'tag.1v1': '1 NA 1', 'soon': 'WKRÓTCE', 'soon.art': 'WIĘCEJ WKRÓTCE',
+    'tag.range': 'SOLO', 'skin.locked': 'Skin {s} odblokujesz, trzymając {n} (Sklep)', 'tag.bot': 'BOT', 'mode.bot.name': 'Z botem', 'mode.bot.desc': 'Pojedynek 1 na 1 z botem · bez stawki', 'tag.1v1': '1 NA 1', 'soon': 'WKRÓTCE', 'soon.art': 'WIĘCEJ WKRÓTCE',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Za darmo · do 20 graczy · wchodzisz kiedy chcesz', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Wpisowe', 'dm.top1': 'Za 1. miejsce do', 'dm.wait': '{n}/{max} w lobby', 'dm.full': 'PEŁNE', 'dm.fullMsg': 'Lobby Deathmatch jest pełne ({max}/{max}). Spróbuj za chwilę.', 'dm.noServer': 'Deathmatch wymaga serwera gry',
     'cur.tag': 'USD · płatność w SOL', 'cur.in': 'w SOL', 'stake.label': 'Stawka', 'stake.custom': 'Własna', 'stake.win': 'Możliwa wygrana', 'stake.free': 'Trening – bez stawki', 'stake.range': 'Kwota $1–$1000', 'stake.invalid': 'Podaj stawkę od $1 do $1000',
     'play': 'GRAJ', 'play.login': 'ZALOGUJ SIĘ', 'picker.title': 'Wybierz tryb', 'skins.title': 'Skiny', 'skins.helm': 'Hełm wojskowy', 'skins.cape': 'Peleryna', 'done': 'Gotowe', 'close': 'Zamknij',
@@ -54,7 +54,7 @@ const DICT = {
     'stake.fee': 'Prowizja (10%)', 'set.vMaster': 'Głośność ogólna', 'set.vMasterD': 'Wszystkie dźwięki', 'set.vMenu': 'Dźwięki w menu', 'set.vMenuD': 'Kliknięcia, okna, losowanie mapy', 'set.vMusic': 'Muzyka', 'set.vMusicD': 'Muzyka w lobby', 'set.vGame': 'Dźwięki w grze', 'set.vGameD': 'Strzały, trafienia, przeładowanie', 'set.preview': 'Odsłuchaj', 'set.secView': 'Widok', 'set.secKeys': 'Klawisze', 'set.fovD': 'Szerszy kąt = więcej widać, mniejsze obiekty', 'tx.fee': 'prowizja {a}', 'set.reserved': 'Ten klawisz jest zarezerwowany (bronie 1–4 i Esc)', 'kb.move': 'Ruch', 'kb.fight': 'Walka', 'kb.sys': 'Inne', 'kb.lmb': 'LPM', 'kb.rmb': 'PPM', 'kb.mmb': 'Kółko', 'kb.fire': 'Strzał', 'kb.aim': 'Celowanie', 'kb.wheel': 'Zmiana broni', 'kb.weapons': 'Broń 1–4', 'kb.pause': 'Pauza', 'kb.alt': 'zapasowy',
   },
   en: {
-    'menu.howto': 'How to play', 'menu.settings': 'Settings', 'menu.wallet': 'Wallet', 'menu.login': 'Log in', 'menu.account': 'Account', 'menu.logout': 'Log out', 'menu.admin': 'Admin panel',
+    'menu.howto': 'How to play', 'menu.shop': 'Shop', 'menu.settings': 'Settings', 'menu.wallet': 'Wallet', 'menu.login': 'Log in', 'menu.account': 'Account', 'menu.logout': 'Log out', 'menu.admin': 'Admin panel',
     'top.guest': 'Guest', 'top.signin': 'Log in',
     'plate.ready': 'READY', 'plate.skin': 'CLICK TO CHANGE SKIN', 'slot.add': 'ADD BOT', 'slot.remove': 'REMOVE BOT',
     'mode.label': 'Game mode', 'mode.change': 'Change', 'mode.range.name': 'Shooting range', 'mode.range.desc': 'Solo practice – shoot the targets',
@@ -63,7 +63,7 @@ const DICT = {
     'tr.title': 'Arena settings', 'tr.hint': 'B – back to the game', 'tr.kills': 'KILLS', 'tr.hs': 'HEADSHOTS', 'tr.acc': 'ACCURACY', 'tr.ttk': 'TIME BETWEEN', 'tr.count': 'Targets', 'tr.sides': 'Sides', 'tr.sides.front': 'Front', 'tr.sides.fs': 'Front + sides', 'tr.sides.all': 'All around', 'tr.dist': 'Distance', 'tr.dist.near': 'Close', 'tr.dist.mid': 'Medium', 'tr.dist.far': 'Far', 'tr.dist.mixed': 'Any', 'tr.move': 'Movement', 'tr.move.stand': 'Still', 'tr.move.strafe': 'Slow', 'tr.move.adad': 'A-D', 'tr.hp': 'Health', 'tr.hp.one': '1 HP', 'tr.hp.normal': '100', 'tr.hp.tank': '200', 'tr.respawn': 'Target returns', 'tr.face': 'Look at you', 'tr.relocate': 'New spot after death', 'tr.headOnly': 'Headshots only', 'tr.infAmmo': 'Infinite ammo', 'tr.on': 'ON', 'tr.off': 'OFF', 'tr.reset': 'Reset stats', 'tr.defaults': 'Defaults',
     'mode.test.name': 'Test', 'mode.test.desc': 'Open server · up to 20 players · no login needed', 'tag.test': 'ONLINE', 'map.Test': 'Test',
     'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duel · first to 6 rounds · 11 maps in the draw',
-    'tag.range': 'SOLO', 'skin.locked': 'Hold {n} to unlock the {s} skin (Inventory)', 'tag.bot': 'BOT', 'mode.bot.name': 'Vs bot', 'mode.bot.desc': '1 on 1 duel against a bot · no stake', 'tag.1v1': '1 VS 1', 'soon': 'SOON', 'soon.art': 'MORE SOON',
+    'tag.range': 'SOLO', 'skin.locked': 'Hold {n} to unlock the {s} skin (Shop)', 'tag.bot': 'BOT', 'mode.bot.name': 'Vs bot', 'mode.bot.desc': '1 on 1 duel against a bot · no stake', 'tag.1v1': '1 VS 1', 'soon': 'SOON', 'soon.art': 'MORE SOON',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Free · up to 20 players · drop in any time', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Entry', 'dm.top1': '1st place up to', 'dm.wait': '{n}/{max} in lobby', 'dm.full': 'FULL', 'dm.fullMsg': 'The Deathmatch lobby is full ({max}/{max}). Try again soon.', 'dm.noServer': 'Deathmatch needs the game server',
     'cur.tag': 'USD · paid in SOL', 'cur.in': 'in SOL', 'stake.label': 'Stake', 'stake.custom': 'Custom', 'stake.win': 'Potential win', 'stake.free': 'Practice – no stake', 'stake.range': 'Amount $1–$1000', 'stake.invalid': 'Enter a stake between $1 and $1000',
     'play': 'PLAY', 'play.login': 'LOG IN', 'picker.title': 'Choose mode', 'skins.title': 'Skins', 'skins.helm': 'Military helmet', 'skins.cape': 'Cape', 'done': 'Done', 'close': 'Close',
@@ -90,7 +90,7 @@ const DICT = {
     'stake.fee': 'House fee (10%)', 'set.vMaster': 'Master volume', 'set.vMasterD': 'All sounds', 'set.vMenu': 'Menu sounds', 'set.vMenuD': 'Clicks, windows, map draw', 'set.vMusic': 'Music', 'set.vMusicD': 'Lobby music', 'set.vGame': 'Game sounds', 'set.vGameD': 'Shots, hits, reloads', 'set.preview': 'Preview', 'set.secView': 'View', 'set.secKeys': 'Keys', 'set.fovD': 'Wider angle = see more, smaller objects', 'tx.fee': 'fee {a}', 'set.reserved': 'This key is reserved (weapons 1–4 and Esc)', 'kb.move': 'Movement', 'kb.fight': 'Combat', 'kb.sys': 'Other', 'kb.lmb': 'LMB', 'kb.rmb': 'RMB', 'kb.mmb': 'Wheel', 'kb.fire': 'Fire', 'kb.aim': 'Aim', 'kb.wheel': 'Switch weapon', 'kb.weapons': 'Weapon 1–4', 'kb.pause': 'Pause', 'kb.alt': 'alternate',
   },
   ru: {
-    'menu.howto': 'Как играть', 'menu.settings': 'Настройки', 'menu.wallet': 'Кошелёк', 'menu.login': 'Войти', 'menu.account': 'Аккаунт', 'menu.logout': 'Выйти', 'menu.admin': 'Админ-панель',
+    'menu.howto': 'Как играть', 'menu.shop': 'Магазин', 'menu.settings': 'Настройки', 'menu.wallet': 'Кошелёк', 'menu.login': 'Войти', 'menu.account': 'Аккаунт', 'menu.logout': 'Выйти', 'menu.admin': 'Админ-панель',
     'top.guest': 'Гость', 'top.signin': 'Войти',
     'plate.ready': 'ГОТОВ', 'plate.skin': 'НАЖМИ, ЧТОБЫ СМЕНИТЬ СКИН', 'slot.add': 'ДОБАВИТЬ БОТА', 'slot.remove': 'УБРАТЬ БОТА',
     'mode.label': 'Режим игры', 'mode.change': 'Сменить', 'mode.range.name': 'Стрельбище', 'mode.range.desc': 'Соло-тренировка – сбей мишени',
@@ -99,7 +99,7 @@ const DICT = {
     'tr.title': 'Настройки арены', 'tr.hint': 'B – вернуться в игру', 'tr.kills': 'УБИТО', 'tr.hs': 'В ГОЛОВУ', 'tr.acc': 'ТОЧНОСТЬ', 'tr.ttk': 'ВРЕМЯ МЕЖДУ', 'tr.count': 'Число целей', 'tr.sides': 'Стороны', 'tr.sides.front': 'Спереди', 'tr.sides.fs': '+ по бокам', 'tr.sides.all': 'Вокруг', 'tr.dist': 'Дальность', 'tr.dist.near': 'Близко', 'tr.dist.mid': 'Средне', 'tr.dist.far': 'Далеко', 'tr.dist.mixed': 'Любая', 'tr.move': 'Движение', 'tr.move.stand': 'Стоят', 'tr.move.strafe': 'Медленно', 'tr.move.adad': 'A-D', 'tr.hp': 'Здоровье', 'tr.hp.one': '1 HP', 'tr.hp.normal': '100', 'tr.hp.tank': '200', 'tr.respawn': 'Возврат цели', 'tr.face': 'Смотрят на тебя', 'tr.relocate': 'Новое место после смерти', 'tr.headOnly': 'Только в голову', 'tr.infAmmo': 'Бесконечные патроны', 'tr.on': 'ВКЛ', 'tr.off': 'ВЫКЛ', 'tr.reset': 'Сбросить счёт', 'tr.defaults': 'По умолчанию',
     'mode.test.name': 'Тест', 'mode.test.desc': 'Открытый сервер · до 20 игроков · без входа', 'tag.test': 'ONLINE', 'map.Test': 'Тест',
     'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Дуэль · до 6 выигранных раундов · 11 карт в жеребьёвке',
-    'tag.range': 'СОЛО', 'skin.locked': 'Скин {s} откроется, если держать {n} (Инвентарь)', 'tag.bot': 'БОТ', 'mode.bot.name': 'С ботом', 'mode.bot.desc': 'Дуэль 1 на 1 с ботом · без ставки', 'tag.1v1': '1 НА 1', 'soon': 'СКОРО', 'soon.art': 'СКОРО БОЛЬШЕ',
+    'tag.range': 'СОЛО', 'skin.locked': 'Скин {s} откроется, если держать {n} (Магазин)', 'tag.bot': 'БОТ', 'mode.bot.name': 'С ботом', 'mode.bot.desc': 'Дуэль 1 на 1 с ботом · без ставки', 'tag.1v1': '1 НА 1', 'soon': 'СКОРО', 'soon.art': 'СКОРО БОЛЬШЕ',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Бесплатно · до 20 игроков · заходи когда хочешь', 'tag.dm': 'FFA', 'dm.tier': 'Лобби', 'dm.free': 'FREE', 'dm.entry': 'Взнос', 'dm.top1': 'За 1 место до', 'dm.wait': '{n}/{max} в лобби', 'dm.full': 'ЗАПОЛНЕНО', 'dm.fullMsg': 'Лобби Deathmatch заполнено ({max}/{max}). Попробуй чуть позже.', 'dm.noServer': 'Для Deathmatch нужен игровой сервер',
     'cur.tag': 'USD · оплата в SOL', 'cur.in': 'в SOL', 'stake.label': 'Ставка', 'stake.custom': 'Своя', 'stake.win': 'Возможный выигрыш', 'stake.free': 'Тренировка – без ставки', 'stake.range': 'Сумма $1–$1000', 'stake.invalid': 'Введите ставку от $1 до $1000',
     'play': 'ИГРАТЬ', 'play.login': 'ВОЙТИ', 'picker.title': 'Выбери режим', 'skins.title': 'Скины', 'skins.helm': 'Военный шлем', 'skins.cape': 'Плащ', 'done': 'Готово', 'close': 'Закрыть',
@@ -126,7 +126,7 @@ const DICT = {
     'stake.fee': 'Комиссия (10%)', 'set.vMaster': 'Общая громкость', 'set.vMasterD': 'Все звуки', 'set.vMenu': 'Звуки меню', 'set.vMenuD': 'Клики, окна, выбор карты', 'set.vMusic': 'Музыка', 'set.vMusicD': 'Музыка в лобби', 'set.vGame': 'Звуки в игре', 'set.vGameD': 'Выстрелы, попадания, перезарядка', 'set.preview': 'Прослушать', 'set.secView': 'Обзор', 'set.secKeys': 'Клавиши', 'set.fovD': 'Шире угол – больше видно, объекты меньше', 'tx.fee': 'комиссия {a}', 'set.reserved': 'Эта клавиша зарезервирована (оружие 1–4 и Esc)', 'kb.move': 'Движение', 'kb.fight': 'Бой', 'kb.sys': 'Прочее', 'kb.lmb': 'ЛКМ', 'kb.rmb': 'ПКМ', 'kb.mmb': 'Колесо', 'kb.fire': 'Выстрел', 'kb.aim': 'Прицел', 'kb.wheel': 'Смена оружия', 'kb.weapons': 'Оружие 1–4', 'kb.pause': 'Пауза', 'kb.alt': 'запасная',
   },
   es: {
-    'menu.howto': 'Cómo jugar', 'menu.settings': 'Ajustes', 'menu.wallet': 'Cartera', 'menu.login': 'Iniciar sesión', 'menu.account': 'Cuenta', 'menu.logout': 'Cerrar sesión', 'menu.admin': 'Panel de admin',
+    'menu.howto': 'Cómo jugar', 'menu.shop': 'Tienda', 'menu.settings': 'Ajustes', 'menu.wallet': 'Cartera', 'menu.login': 'Iniciar sesión', 'menu.account': 'Cuenta', 'menu.logout': 'Cerrar sesión', 'menu.admin': 'Panel de admin',
     'top.guest': 'Invitado', 'top.signin': 'Iniciar sesión',
     'plate.ready': 'LISTO', 'plate.skin': 'HAZ CLIC PARA CAMBIAR DE SKIN', 'slot.add': 'AÑADIR BOT', 'slot.remove': 'QUITAR BOT',
     'mode.label': 'Modo de juego', 'mode.change': 'Cambiar', 'mode.range.name': 'Campo de tiro', 'mode.range.desc': 'Práctica en solitario – dispara a los objetivos',
@@ -135,7 +135,7 @@ const DICT = {
     'tr.title': 'Ajustes de la arena', 'tr.hint': 'B – volver al juego', 'tr.kills': 'BAJAS', 'tr.hs': 'A LA CABEZA', 'tr.acc': 'PRECISIÓN', 'tr.ttk': 'TIEMPO ENTRE', 'tr.count': 'Objetivos', 'tr.sides': 'Lados', 'tr.sides.front': 'Frente', 'tr.sides.fs': '+ lados', 'tr.sides.all': 'Alrededor', 'tr.dist': 'Distancia', 'tr.dist.near': 'Cerca', 'tr.dist.mid': 'Media', 'tr.dist.far': 'Lejos', 'tr.dist.mixed': 'Todas', 'tr.move': 'Movimiento', 'tr.move.stand': 'Quietos', 'tr.move.strafe': 'Lento', 'tr.move.adad': 'A-D', 'tr.hp': 'Vida', 'tr.hp.one': '1 HP', 'tr.hp.normal': '100', 'tr.hp.tank': '200', 'tr.respawn': 'Reaparición', 'tr.face': 'Te miran', 'tr.relocate': 'Nuevo sitio al morir', 'tr.headOnly': 'Solo a la cabeza', 'tr.infAmmo': 'Munición infinita', 'tr.on': 'SÍ', 'tr.off': 'NO', 'tr.reset': 'Borrar datos', 'tr.defaults': 'Por defecto',
     'mode.test.name': 'Test', 'mode.test.desc': 'Servidor abierto · hasta 20 jugadores · sin iniciar sesión', 'tag.test': 'ONLINE', 'map.Test': 'Test',
     'mode.1v1.name': '1v1', 'mode.1v1.desc': 'Duelo · a 6 rondas ganadas · 11 mapas en el sorteo',
-    'tag.range': 'SOLO', 'skin.locked': 'Mantén {n} para desbloquear el skin {s} (Inventario)', 'tag.bot': 'BOT', 'mode.bot.name': 'Contra bot', 'mode.bot.desc': 'Duelo 1 contra 1 con un bot · sin apuesta', 'tag.1v1': '1 VS 1', 'soon': 'PRONTO', 'soon.art': 'MÁS, MUY PRONTO',
+    'tag.range': 'SOLO', 'skin.locked': 'Mantén {n} para desbloquear el skin {s} (Tienda)', 'tag.bot': 'BOT', 'mode.bot.name': 'Contra bot', 'mode.bot.desc': 'Duelo 1 contra 1 con un bot · sin apuesta', 'tag.1v1': '1 VS 1', 'soon': 'PRONTO', 'soon.art': 'MÁS, MUY PRONTO',
     'mode.dm.name': 'Deathmatch', 'mode.dm.desc': 'Gratis · hasta 20 jugadores · entra cuando quieras', 'tag.dm': 'FFA', 'dm.tier': 'Lobby', 'dm.free': 'FREE', 'dm.entry': 'Entrada', 'dm.top1': '1.er puesto hasta', 'dm.wait': '{n}/{max} en el lobby', 'dm.full': 'LLENO', 'dm.fullMsg': 'El lobby de Deathmatch está lleno ({max}/{max}). Inténtalo en un rato.', 'dm.noServer': 'Deathmatch necesita el servidor del juego',
     'cur.tag': 'USD · pago en SOL', 'cur.in': 'en SOL', 'stake.label': 'Apuesta', 'stake.custom': 'Otra', 'stake.win': 'Ganancia posible', 'stake.free': 'Práctica – sin apuesta', 'stake.range': 'Importe $1–$1000', 'stake.invalid': 'Introduce una apuesta entre $1 y $1000',
     'play': 'JUGAR', 'play.login': 'ACCEDER', 'picker.title': 'Elige modo', 'skins.title': 'Skins', 'skins.helm': 'Casco militar', 'skins.cape': 'Capa', 'done': 'Listo', 'close': 'Cerrar',
@@ -454,7 +454,7 @@ export function initLobbyUI(ctx) {
     err: () => { tone({ f: 200, f2: 150, d: .16, g: .1, type: 'sawtooth' }); },
     play: () => { tone({ f: 180, f2: 720, d: .3, g: .1, type: 'sawtooth' }); [392, 523.25, 659.25].forEach((f, i) => tone({ f, d: .4, g: .07, type: 'triangle', at: .12 + i * .04 })); },
   };
-  const HOVER_SEL = '.lb-stake button,.lb-menu button,.lb-tile:not(.soon),.lb-play,.lb-mode,.lb-chip,.lb-burger,.lb-skin,.lb-tabs button,.lb-seg,.lb-bind,.lb-quick button';
+  const HOVER_SEL = '.lb-stake button,.lb-menu button,.lb-tile:not(.soon),.lb-play,.lb-mode,.lb-chip,.lb-shop,.lb-burger,.lb-skin,.ars-it,.ars-tab,.ars-th button,.lb-tabs button,.lb-seg,.lb-bind,.lb-quick button';
   ui.addEventListener('pointerover', e => { const el = e.target.closest(HOVER_SEL); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) SFX.hover(); });
   ui.addEventListener('pointerdown', e => { gestured = true; const b = e.target.closest('button,.lb-key'); if (b && b.id !== 'lb-play' && !b.closest('.lb-vrow')) SFX.click(); });
 
@@ -493,11 +493,14 @@ export function initLobbyUI(ctx) {
   burger.addEventListener('click', e => { e.stopPropagation(); openMenu(menu.hidden); });
   addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== burger && !burger.contains(e.target)) openMenu(false); });
   menu.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; openMenu(false);
-    ({ settings: () => openModal('lb-set'), wallet: () => openWallet(), tutorial: () => TUT.show(), auth: () => openModal('lb-auth'), logout: () => logout() })[b.dataset.act](); });
+    ({ shop: () => openShop(), settings: () => openModal('lb-set'), wallet: () => openWallet(), tutorial: () => TUT.show(), auth: () => openModal('lb-auth'), logout: () => logout() })[b.dataset.act](); });
 
-  // ---- Arsenał: bronie za trzymanie tokenu (arsenal.js; ekran bez kafelka w lobby – otwiera go tylko ARSX.open()) ----
+  // ---- sklep: bronie, skiny i postacie (arsenal.js); otwiera go przycisk obok logo i pozycja w menu ----
   addEventListener('fasolka:skin-locked', e => { const d = e.detail || {}; toast(t('skin.locked', { s: d.name || '', n: d.need || '' }), 'err'); });   // skin z kreatora poniżej progu Arsenału
-  const ARSX = createArsenal({ root: ui, getLang: () => LANG, toast, sfx: SFX, wallet: () => W, acct: () => acct, art: ctx.weaponArt || null, openAuth: () => openModal('lb-auth'), openWallet: () => openWallet() });
+  const ARSX = createArsenal({ root: ui, getLang: () => LANG, toast, sfx: SFX, wallet: () => W, acct: () => acct, skiny: ctx.skiny || null, openAuth: () => openModal('lb-auth'), openWallet: () => openWallet(),
+    onNews: n => { const b = $('lb-shop').querySelector('b'); b.hidden = !n; b.textContent = n || ''; } });   // liczba nowo odblokowanych przedmiotów
+  const openShop = () => { closeAll(); ARSX.open(); };
+  $('lb-shop').addEventListener('click', openShop);
 
   // ---- okna dialogowe ----
   // Deathmatch: udostępnienie gry na X jako warunek wejścia (xshare.js; serwer sprawdza post). W tworzony niżej – okno woła go dopiero przy otwarciu
@@ -1000,7 +1003,7 @@ export function initLobbyUI(ctx) {
   const askLogin = () => { closeAll(); openModal('lb-auth'); showTab('lb-auth', 'login'); };
   const GATED = 'button,a,input,select,textarea,label,[role=button],[role=menuitem],[data-act],.lb-tile,.lb-skin,.lb-key';
   ui.addEventListener('click', e => {
-    if (acct || e.target.closest('.lb-lang,#lb-auth,.lb-toast,#bl-w,.lb-xchip')) return;   // kafelek X (link do strony na X) działa też bez konta
+    if (acct || e.target.closest('.lb-lang,#lb-auth,.lb-toast,#bl-w,.lb-xchip,#lb-shop,#lb-arsenal')) return;   // kafelek X (link do strony na X) i sklep działają też bez konta (sklep sam prosi o logowanie przy zakładaniu)
     if (!e.target.closest(GATED)) return;
     e.preventDefault(); e.stopImmediatePropagation(); askLogin();
   }, true);

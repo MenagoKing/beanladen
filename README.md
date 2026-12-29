@@ -65,9 +65,13 @@ Sterowanie w Deathmatch: jak wyżej, do tego Tab – tabela wyników, G – emot
 Sterowanie: WASD ruch (bieg jest domyślny), Shift ciche chodzenie, Spacja skok, C / Ctrl kucanie, kucnięcie w biegu – ślizg (zużywa staminę), LPM strzał, PPM celowanie, R przeładowanie,
 F oglądanie broni, 1–4 / kółko zmiana broni, V widok zza pleców (tylko na Test), M dźwięk, Esc pauza.
 
-## Ekwipunek (bronie za trzymanie SOL)
+## Sklep (bronie i skiny za trzymanie SOL)
 
-Kafelek otwierający ekran ekwipunku jest usunięty z lobby (sam ekran zostaje w `zrodla/arsenal.js`), zasady odblokowywania działają dalej. Na start każdy ma pistolet (Glock-18).
+Otwiera go żółty przycisk obok logo w lobby albo pozycja w menu ☰ (bez konta można oglądać, zakładanie wymaga logowania). Zakładki: Polecane, Bronie, Skiny broni, Postacie, Moje;
+klik w kartę = podgląd 3D na cały ekran. Klawisze: strzałki / WSAD wybór, Enter otwórz, Q / E zakładki, Esc wróć. Logika: `zrodla/arsenal.js`, wygląd i teksty: `zrodla/sklep-styl.js`.
+Zdjęcia na kartach robią się w grze z modeli 3D, więc nowa broń albo skin sam dostaje kartę (tło karty: `PAL` w `arsenal.js`).
+
+Na start każdy ma pistolet (Glock-18); postacie i dodatki są darmowe.
 Pozostałe bronie (USP-S, AK-47, M4A1-S) mają progi: ile SOL gracz musi **mieć** na saldzie w grze. Nic się nie pobiera –
 broń odblokowuje samo saldo (domyślnie 0,1 / 1 / 1,5 SOL). Stawka zamrożona na czas meczu też się liczy.
 

@@ -639,8 +639,6 @@ function renderWeaponIcons(){
   finally{if(r){r.dispose();try{r.forceContextLoss()}catch(e){}}}
   return out;
 }
-// Arsenał w lobby: kolorowe zdjęcia broni z boku (lufa w prawo), światło jak w sklepie; robione raz, przy pierwszym otwarciu Arsenału
-let WEAPON_ART=null;
 // zdjęcia skinów do panelu w lobby: postać w swobodnej pozie na przezroczystym tle
 let SKIN_ART=null;
 function renderSkinArt(){
@@ -656,25 +654,11 @@ function renderSkinArt(){
   if(r){r.dispose();r.forceContextLoss()}
   return out;
 }
-function renderWeaponArt(){
-  if(WEAPON_ART)return WEAPON_ART;const out={};let r=null,env=null;
-  try{
-    const W=720,H=300;r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
-    r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0x000000,0);r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
-    const sc=new THREE.Scene(),pm=new THREE.PMREMGenerator(r);env=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();sc.environment=env;sc.environmentIntensity=.85;
-    sc.add(new THREE.HemisphereLight(0xfffaf0,0x2a2418,1.2));
-    const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(4,5,2);sc.add(key);
-    const rim=new THREE.DirectionalLight(0xffc860,1.6);rim.position.set(-3,2,-4);sc.add(rim);
-    for(const id of WEAPON_IDS){
-      const g=createWeapon(id,{fx:false}).group;sc.add(g);g.updateMatrixWorld(true);
-      const box=new THREE.Box3().setFromObject(g),cz=(box.min.z+box.max.z)/2,cy=(box.min.y+box.max.y)/2;
-      const hw=Math.max((box.max.z-box.min.z)/2,(box.max.y-box.min.y)/2*W/H)*1.06,hh=hw*H/W;
-      const cam=new THREE.OrthographicCamera(-hw,hw,hh,-hh,.01,20);cam.position.set(3,cy,cz);cam.up.set(0,1,0);cam.lookAt(0,cy,cz);
-      r.clear();r.render(sc,cam);out[id]=r.domElement.toDataURL('image/png');sc.remove(g);
-    }
-  }catch(e){console.warn('Zdjęcia broni:',e)}
-  finally{if(env)env.dispose();if(r){r.dispose();try{r.forceContextLoss()}catch(e){}}}
-  return WEAPON_ART=out;
+// postać do sklepu (karty, pakiety, podgląd 3D): bez broni stoi swobodnie jak w lobby, z bronią trzyma ją jak w meczu
+function pozujDoSklepu(skin,bron='',wskin=''){
+  const b=makeBean({fade:false,skin});if(!bron){b.userData.luz=true;b.userData.czas=2;return b}
+  const g=createWeapon(bron,{fx:false});placeTP(g);applyWeaponSkin(g,wskin);b.userData.holder.add(g.group);b.updateMatrixWorld(true);
+  for(let i=0;i<40;i++)b.userData.ruch({gun:g,celuje:!!g.pistol,pitch:g.pistol?0:.1},1/30);return b;
 }
 function buildHudSlots(){
   CSHUD.built=true;const icons=renderWeaponIcons(),sl=$('slots');sl.innerHTML='';CSHUD.slotEls=[];
@@ -1926,7 +1910,7 @@ const lobbyBean=makeBean({fade:false});
 lobbyBean.userData.luz=true;                             // swobodne stanie: postac.js, stoi()
 function lobbyAnimate(b,t){b.userData.czas=t}
 loader.set(.45);
-const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,weaponArt:renderWeaponArt,skinArt:renderSkinArt,nowyBot:skin=>{const b=makeBean({fade:false,skin});b.userData.luz=true;return b},
+const lobby=createLobby({renderer,bean:lobbyBean,animate:lobbyAnimate,skinArt:renderSkinArt,pozuj:pozujDoSklepu,nowyBot:skin=>{const b=makeBean({fade:false,skin});b.userData.luz=true;return b},
   onSkin:id=>{mojSkin=id;lobbyBean.userData.skin(id);receZ.skin(id);if(TEST_MAP.me)ustawSkin(TEST_MAP.me,id)},   // ten sam skin w lobby, na mapie Test i na rękach
   onPlay:(m,o)=>{o=o||{};if(m==='dm'){initAudio();if(AC&&AC.state==='suspended')AC.resume();DMX.join(o.tier,o.info);return}   // Deathmatch: wejście do stałego lobby na serwerze
     TEAM.guns=null;                                             // Arsenał: lista broni przychodzi od serwera w 'matched' (tylko 1v1 online)

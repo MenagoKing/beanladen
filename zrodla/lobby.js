@@ -8,6 +8,7 @@ import { buildHangar } from './hangar.js';
 import { initLobbyUI, t as tr } from './lobby-ui.js';
 import CUSTOM_SKINS from './skins-data.js';
 import { SKINY, skinO, HELM, PELERYNA } from './ziarek.js';
+import { SIC } from './sklep-styl.js';
 import { zaplanujSpacer } from './spacer.js';
 
 const CSS = `
@@ -637,6 +638,7 @@ const HTML = `
 <div class="lb-shade"></div>
 <header class="lb-top">
   <div class="lb-logo">CRYPTO<b>STRIKE</b></div>
+  <button class="lb-shop" id="lb-shop" type="button" data-i18n-aria="menu.shop">${SIC.bag}<span data-i18n="menu.shop"></span><b hidden></b></button>
   <div class="lb-sp"></div>
   <a class="lb-chip lb-xchip" id="lb-xlink" href="#" target="_blank" rel="noopener noreferrer" aria-label="BEANLADEN · X" title="X" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3zm-1.2 18h1.7L7.4 3.9H5.6z"/></svg></a>
   <div class="lb-lang"><button class="lb-chip lb-lchip" id="lb-langbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Language"><i class="lb-flag" id="lb-langflag"></i><b id="lb-langcode">EN</b><svg class="lb-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -647,6 +649,7 @@ const HTML = `
 <nav class="lb-menu" id="lb-menu" role="menu" hidden>
   <button class="lb-macct" id="lb-acct" type="button" role="menuitem"><span class="lb-av" id="lb-acct-av">?</span><span class="lb-aname" id="lb-acct-name"></span></button>
   <hr id="lb-acct-hr">
+  <button type="button" role="menuitem" data-act="shop">${SIC.bag}<span data-i18n="menu.shop"></span></button>
   <button type="button" role="menuitem" data-act="settings">${IC.gear}<span data-i18n="menu.settings"></span></button>
   <button type="button" role="menuitem" data-act="wallet">${IC.wallet}<span data-i18n="menu.wallet"></span></button>
   <button type="button" role="menuitem" data-act="tutorial">${IC.info}<span data-i18n="menu.howto"></span></button>
@@ -952,7 +955,7 @@ const DEFAULT_MODES = [
 // deterministyczny generator losowy, żeby las wyglądał zawsze tak samo
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
-export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, onSkin = () => {}, modes = DEFAULT_MODES, weaponArt = null, skinArt = null, nowyBot = null }) {
+export function createLobby({ renderer, bean, animate = () => {}, onPlay = () => {}, onSkin = () => {}, modes = DEFAULT_MODES, skinArt = null, pozuj = null, nowyBot = null }) {
   const rnd = rng(7);
   const R = (a, b) => a + (b - a) * rnd();
 
@@ -1521,7 +1524,11 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
 
   // ---------- interfejs: menu, ustawienia, konto, portfel, stawki, losowanie mapy ----------
   uiApi = initLobbyUI({
-    ui, $, lobbyMap: LOBBY_MAP, lobbyMaps: LOBBY_MAPS.map(m => m.id), isActive: () => active, weaponArt,   // weaponArt: zdjęcia broni do Arsenału (gra)
+    ui, $, lobbyMap: LOBBY_MAP, lobbyMaps: LOBBY_MAPS.map(m => m.id), isActive: () => active,
+    // postacie w sklepie: ten sam wybór co w panelu skinów; model = postać do zdjęć i podglądu 3D (gra)
+    skiny: pozuj && { lista: SKINY, model: pozuj, get: () => ({ id: wybrany, helm, cape: peleryna }), set: o => {
+      if ('helm' in o) { helm = !!o.helm; store.set('bl-helm', helm ? '1' : '0'); } if ('cape' in o) { peleryna = !!o.cape; store.set('bl-cape', peleryna ? '1' : '0'); }
+      const id = wybierzSkin(o.id || wybrany); if (o.id) store.set('bl-skin', id); hopT = 0; } },
     getMode: () => mode.id,
     setName: (n, vip) => { plateName.textContent = n; plateName.classList.toggle('vip-nick', !!vip); },   // vip: złoty nick z poświatą (vip.js)
     play: (id, opts) => { if (active) onPlay(id, opts); },
