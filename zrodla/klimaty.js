@@ -1082,27 +1082,43 @@ function themeKanion(M, root) {
 // Mapa i kolizje: wyspa-data.js, grafika z morzem i wysepkami: wyspa-scena.js (ruch wody: userData.tick). Tu tylko niebo, światło i ptaki –
 // jasne, turkusowo-błękitne niebo z pasmami chmur jak w Kaskadach i ciepłe słońce z boku. Celowo mało ruchu i mało siatek (mapa ma być lekka).
 function themeWyspa(M, root) {
-  const rand = rng(3107), sunOff = V3(...SLONCE_W), FOG = '#b9e4e6';
+  const rand = rng(3107), sunOff = V3(...SLONCE_W), FOG = '#e9b48c', tarcza = V3(-1, 0.4, 0);
   const sky = skyTexture({
-    stops: [[90, '#2f86c4'], [60, '#479fd2'], [35, '#76c0de'], [18, '#a6dbe6'], [8, '#cdebe6'], [3, '#e6f1e0'], [0, FOG], [-8, '#8fd6da'], [-90, '#63c3cb']],
+    stops: [[90, '#1f6f94'], [62, '#2f8fae'], [44, '#5cb3bd'], [31, '#9accbe'], [21, '#e0d3a8'], [12, '#ffcb86'], [5, '#ffb76e'], [0, '#f0b288'], [-6, '#e9b08a'], [-90, '#3f8f98']],
     paint: (x, W, H, px, wrap) => {
-      const r = rng(53), [sx, sy] = px(sunOff.clone().normalize());
-      wrap((o) => { for (const [R, a] of [[420, 0.3], [180, 0.5], [80, 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(255,252,236,${a})`); g.addColorStop(1, 'rgba(255,252,236,0)'); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fffbe8'; x.beginPath(); x.arc(sx + o, sy, 23, 0, Math.PI * 2); x.fill(); });
-      for (let i = 0; i < 40; i++) {                          // pierzaste chmury jak w Kaskadach, tylko bielsze
-        const el = 6 + r() * 36, cy = elevY(H, el), cx = r() * W, len = (80 + r() * 190) * (1 - el / 75), th = 4 + r() * 9;
-        const b = Array.from({ length: 5 }, (_, k) => [`rgba(255,${250 + Math.floor(r() * 6)},${240 + Math.floor(r() * 15)},${0.18 + r() * 0.24})`, (k - 2) * len * 0.3, (r() - 0.5) * th, len * (0.3 + r() * 0.25), th * (0.6 + r() * 0.5)]);
-        wrap((o) => { for (const [c, dx, dy, rx, ry] of b) { x.fillStyle = c; x.beginPath(); x.ellipse(cx + o + dx, cy + dy, rx, ry, 0, 0, Math.PI * 2); x.fill(); } });
+      const r = rng(53), [sx, sy] = px(tarcza.clone().normalize());
+      wrap((o) => { for (const [R, c, a] of [[620, '255,176,96', 0.6], [270, '255,206,120', 0.7], [120, '255,236,176', 0.85], [58, '255,250,222', 0.95]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } x.fillStyle = '#fff7da'; x.beginPath(); x.arc(sx + o, sy, 21, 0, Math.PI * 2); x.fill(); });
+      for (let i = 0; i < 30; i++) {                          // wysokie, miękkie smugi
+        const el = 22 + r() * 38, cy = elevY(H, el), cx = r() * W, len = (130 + r() * 300) * (1 - el / 130), th = 4 + r() * 10, a = 0.14 + r() * 0.2, col = r() < 0.6 ? '255,236,206' : '255,206,170';
+        wrap((o) => { x.save(); x.translate(cx + o, cy); x.scale(len, th); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.55})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, Math.PI * 2); x.fill(); x.restore(); });
       }
+      // miękka, kłębiasta chmura malowana na osobnym płótnie: najpierw kształt, potem światło na całej bryle i jasne brzegi kłębów od słońca
+      const puff = (cx, cy, s) => {
+        const cw = 640, ch = 340, k = document.createElement('canvas'); k.width = cw; k.height = ch; const c = k.getContext('2d'), kula = (X, Y, R, m, col, al) => { const g = c.createRadialGradient(X, Y, R * m, X, Y, R); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, Math.PI * 2); c.fill(); };
+        const b = [], wys = [0.55 + r() * 0.45, 0.5 + r() * 0.5, 0.35 + r() * 0.5], obrys = (u) => Math.max(0.05, Math.exp(-(((u + 0.42) / 0.3) ** 2)) * wys[0] * 0.8 + Math.exp(-(((u - 0.05) / 0.34) ** 2)) * wys[1] + Math.exp(-(((u - 0.52) / 0.26) ** 2)) * wys[2] * 0.75);
+        for (let i = 0; i < 74; i++) { const u = r() * 1.86 - 0.93, h = obrys(u) * 205, v = i < 30 ? r() * 0.62 : 0.7 + r() * 0.3, R = (i < 30 ? 34 + r() * 26 : 13 + r() * 19) * (1 - Math.abs(u) * 0.42); b.push([cw / 2 + u * 268, ch - 52 - Math.max(0, h * v - R * 0.4), R]); }
+        for (const [X, Y, R] of b) kula(X, Y, R, 0.72, '236,190,170', 1); c.globalCompositeOperation = 'source-atop';
+        const g = c.createLinearGradient(0, ch - 250, 0, ch - 30); g.addColorStop(0, '#fff2da'); g.addColorStop(0.42, '#ffdcb4'); g.addColorStop(0.72, '#eeb29c'); g.addColorStop(1, '#b893ad'); c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+        let d = ((sx - cx + W * 1.5) % W) - W / 2; d = Math.max(-1, Math.min(1, d / 260)); b.sort((p, q) => p[1] - q[1]); for (const [X, Y, R] of b) { const q = Math.min(1, Math.max(0, (ch - 60 - Y) / 170)); kula(X - d * R * 0.2, Y + R * 0.3, R * 1.02, 0.55, '205,150,160', 0.1 + 0.12 * (1 - q)); kula(X + d * R * 0.24, Y - R * 0.2, R * 0.86, 0.15, '255,240,214', 0.2 + 0.32 * q); }
+        c.globalCompositeOperation = 'destination-out'; const dn = c.createLinearGradient(0, ch - 62, 0, ch - 24); dn.addColorStop(0, 'rgba(0,0,0,0)'); dn.addColorStop(1, 'rgba(0,0,0,1)'); c.fillStyle = dn; c.fillRect(0, ch - 62, cw, 62); wrap((o) => x.drawImage(k, cx + o - cw * s * 0.5, cy - ch * s, cw * s, ch * s));
+      };
+      for (let i = 0; i < 9; i++) puff((i / 9) * W + r() * 120, elevY(H, 9 + r() * 13), 0.34 + r() * 0.3); for (let i = 0; i < 9; i++) puff(((i + 0.4) / 9) * W + r() * 90, elevY(H, 3 + r() * 4), 0.2 + r() * 0.2);
+      const y0 = elevY(H, 9), y1 = elevY(H, -2), g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(255,196,128,0)'); g.addColorStop(1, 'rgba(240,178,136,.96)'); x.fillStyle = g; x.fillRect(0, y0, W, y1 - y0);
     },
   });
-  const flock = birds(5, rand, '#f7fbfb'); flock.forEach((b) => { b.userData.deco = true; b.raycast = () => {}; root.add(b); });
-  let tick = null; (root.parent || root).traverse((o) => { if (o.userData.tick) tick = o.userData.tick; if (o.name === 'Woda_Wyspa') o.material.envMap = sky; });
+  const flock = birds(7, rand, '#fff6e6'); flock.forEach((b) => { b.userData.deco = true; b.raycast = () => {}; b.frustumCulled = false; root.add(b); });
+  // ---- złote pyłki i świetliki niesione wiatrem ----
+  const n = 170, pos = new Float32Array(n * 3), baza = Array.from({ length: n }, () => [rand() * 34 - 17, 0.3 + rand() * 6, rand() * 56 - 28, rand() * 6.28, 0.2 + rand() * 0.4]), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.boundingSphere = new THREE.Sphere(V3(0, 3, 0), 40);
+  const pc = document.createElement('canvas'); pc.width = pc.height = 32; { const x = pc.getContext('2d'), g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
+  const pyl = new THREE.Points(pg, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(pc), color: '#ffe9b4', size: 0.085, transparent: true, opacity: 0.7, depthWrite: false })); pyl.userData.deco = true; pyl.raycast = () => {}; root.add(pyl);
+  let tick = null; (root.parent || root).traverse((o) => { if (o.userData.tick) tick = o.userData.tick; });
   const T = {
-    sky, fog: FOG, near: 70, far: 330,
-    hemi: ['#dcefff', '#c09468', 1.05], sun: ['#ffe8c4', 2.6], sunOff, env: sky, envI: 0.45, cien: 0.03,
+    sky, fog: FOG, near: 60, far: 330,
+    hemi: ['#94a2ff', '#a8705e', 0.7], sun: ['#ffc285', 2.95], sunOff, env: sky, envI: 0.34, cien: 0.05, miekki: 1.6,
     update(t) {
-      if (tick) tick(t % 3600);
-      flock.forEach((b, i) => { const u = b.userData, a = u.a + t * 0.11 * u.s; b.position.set(32 * Math.cos(a) * u.r + (i % 2 ? 14 : -14), 20 + u.h, 40 * Math.sin(a) * u.r); b.rotation.y = -a; b.scale.set(1, Math.sin(t * 5 + u.ph), 1); });
+      if (tick) tick(t);
+      for (let i = 0; i < n; i++) { const [x, y, z, f, v] = baza[i]; pos[i * 3] = ((x + t * v + 17) % 34) - 17; pos[i * 3 + 1] = y + Math.sin(t * 0.6 + f) * 0.4; pos[i * 3 + 2] = z + Math.sin(t * 0.35 + f * 2) * 0.6; } pg.attributes.position.needsUpdate = true;
+      flock.forEach((b, i) => { const u = b.userData, a = u.a + t * 0.11 * u.s; b.position.set(32 * Math.cos(a) * u.r + (i % 2 ? 14 : -14), 19 + u.h, 40 * Math.sin(a) * u.r); b.rotation.y = -a; b.scale.set(1, Math.sin(t * 5 + u.ph), 1); });
     },
   };
   T.update(0);

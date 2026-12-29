@@ -6,7 +6,7 @@
 // Wygląd buduje zrodla/wyspa-scena.js z tych samych liczb, więc kolizje i grafika zawsze się zgadzają.
 // Kolizja: [minX, dół, minZ, maxX, góra, maxZ]. Podane jest tylko to, co stoi po stronie A (z < 0); strona B to obrót o 180°.
 export const HX = 16, HZ = 27, TOP = 3.2, STROP = 2.85, GR = 0.22;             // połowa pola, poziom dachu i klifów, spód dachu, grubość ściany rury
-export const SLONCE = [-18, 28, 0];                                            // słońce z boku: żadna strona nie gra pod światło
+export const SLONCE = [-26, 21, 0];                                            // późne słońce z boku: żadna strona nie gra pod światło
 export const MORZE = -4.6;                                                     // poziom wody dookoła wyspy
 
 // ---------------- ruina pośrodku ----------------
@@ -20,19 +20,20 @@ export const RUINA = {
 };
 export const KOSTKI = [                                                        // pomarańczowe kostki: [x0, z0, x1, z1, wysokość]
   [2.3, -7.0, 3.9, -5.4, 0.85], [3.7, -5.4, 5.3, -3.62, 1.65], [4.82, -3.6, 6.5, -1.9, 2.45],   // schody na dach ruiny
-  [5.3, -17.3, 7.4, -15.2, 2.7], [7.4, -16.7, 8.5, -15.6, 1.0],                // stos obok wielkiej rury
 ];
+export const SKRZYNIE = [[5.3, -17.3, 7.4, -15.2, 2.7], [7.4, -16.7, 8.5, -15.6, 1.0]];   // drewniane skrzynie obok wielkiej rury
+export const KLADKA = [0.75, -12.35, 2.45, -9.45, 0.14];                       // mostek z desek nad strumieniem (środkowa droga)
 // ---------------- klif z grotą, schody, rura-most ----------------
 export const KLIF = { x0: -16, x1: -10, z0: -15, z1: -1.2 };
 export const GROTA = { x0: -12.7, z0: -12.2, z1: -7.3, h: 2.55, filar: [-10.75, -10.65, -10, -8.85] };
 export const SCHODY = { x0: -15.3, x1: -12.7, z1: -15, n: 8, run: 0.56, rise: TOP / 8 };
 export const MOST = { x0: -10, x1: -4.8, z0: -3.5, z1: -1.2, h: 2.35, pek: [-8.5, -6.3], niski: 1.05 };   // w środku rura jest pęknięta: niskie ściany, bez dachu
 export const RYNNA = { z0: -10.45, z1: -9.05, h: 1.05, x1: -9.55, stopnie: [-15.9, -14.2, 0.7, 0.52] };   // stopnie: [x0, x1, głębokość, wysokość] po obu stronach rury            // rura leżąca na klifie; z jej końca leci wodospad
-export const KLIF_SKALY = [[-11.2, -14.2, -10.1, -12.6, 1.05], [-11.0, -6.9, -10.1, -5.3, 1.05], [-15.9, -7.2, -14.2, -5.5, 1.9]];   // na klifie: wysokość ponad TOP
+export const KLIF_SKALY = [[-11.2, -14.2, -10.1, -12.6, 1.05], [-11.0, -6.9, -10.1, -5.3, 1.05]], KLIF_SKRZYNIA = [-15.9, -7.2, -14.2, -5.5, 1.9];   // na klifie: wysokość ponad TOP
 // ---------------- wielka rura przed spawnem ----------------
 export const RURA = { x0: -4.1, x1: 3.7, z0: -19.5, z1: -16.7, h: 2.75, wejscie: [-1.0, 0.8] };           // otwarte końce i wyrwa od strony spawnu
 // ---------------- osłony na łące ----------------
-export const KOLANO = [[8.3, -7.3, 11.3, -5.9, 1.45], [9.85, -5.9, 11.3, -4.3, 2.35]];                    // urwane kolano rury
+export const KOLANO = [[7.9, -6.65, 9.95, -5.15, 1.5], [9.95, -6.75, 11.65, -5.05, 2.4]];                 // urwane kolano rury: leżący odcinek i komin
 export const SKALY = [[12.5, -17.9, 15.1, -15.6, 1.95], [-6.9, -14.4, -4.7, -12.7, 1.2], [12.7, -11.0, 14.6, -9.4, 1.15]];
 export const PNIE = [[-7.4, -18.6, 'k'], [10.9, -20.8, 'l'], [-7.6, -5.9, 'l'], [7.6, -10.2, 'k']];       // rośliny z grubym pniem: k = krążki, l = kostkowe liście
 export const PIEN = 0.2;
@@ -61,8 +62,8 @@ export const KAT = 0.17;
   const G = R.gora; both(G.x - G.b / 2, G.y0, G.z - G.b / 2, G.x + G.b / 2, G.y1, G.z + G.b / 2);
   for (const [x0, z0, x1, z1, k] of R.niskie) both(x0, TOP, z0, x1, TOP + k, z1);
 }
-for (const [x0, z0, x1, z1, h] of KOSTKI) both(x0, 0, z0, x1, h, z1);
-both(KOSTKI[3][0], KOSTKI[3][4], KOSTKI[3][1], KOSTKI[3][2], 9, KOSTKI[3][3], CLIPS);
+for (const [x0, z0, x1, z1, h] of [...KOSTKI, ...SKRZYNIE, KLADKA]) both(x0, 0, z0, x1, h, z1);
+{ const [x0, z0, x1, z1, h] = SKRZYNIE[0]; both(x0, h, z0, x1, 9, z1, CLIPS); }
 // ---------------- klif ----------------
 {
   const K = KLIF, G = GROTA, [fx0, fz0, fx1, fz1] = G.filar;
@@ -71,6 +72,7 @@ both(KOSTKI[3][0], KOSTKI[3][4], KOSTKI[3][1], KOSTKI[3][2], 9, KOSTKI[3][3], CL
   both(K.x0, TOP, RYNNA.z0, RYNNA.x1, TOP + RYNNA.h, RYNNA.z1);
   { const [a, b, g, h] = RYNNA.stopnie; both(a, TOP, RYNNA.z0 - g, b, TOP + h, RYNNA.z0); both(a, TOP, RYNNA.z1, b, TOP + h, RYNNA.z1 + g); }
   for (const [x0, z0, x1, z1, h] of KLIF_SKALY) obly(x0, TOP, z0, x1, TOP + h, z1, 0.22, 0.18);
+  { const [x0, z0, x1, z1, h] = KLIF_SKRZYNIA; both(x0, TOP, z0, x1, TOP + h, z1); }
 }
 // ---------------- rura-most: podłoga, ściany i dach, w środku pęknięta ----------------
 {

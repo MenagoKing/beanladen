@@ -71,7 +71,7 @@ function layerMade(d, o) {
   }
 }
 let DET = null;
-export function detailTexture() {
+function detailTexture() {
   if (DET) return DET;
   const data = new Uint8Array(N * N * 4 * 2);
   layerNature(data, 0); layerMade(data, N * N * 4);
@@ -84,7 +84,7 @@ export function detailTexture() {
 // ---------------------------------------------------------------- powierzchnie ----------------------------------------------------------------
 // faktury (id w aSurf.z): skala (powtórzeń na metr), wpływ na szorstkość, warstwa, relief; maski kanałów A i B; [mieszanie A→B, plamy]
 const C = { R: [1, 0, 0, 0], G: [0, 1, 0, 0], B: [0, 0, 1, 0], A: [0, 0, 0, 1], O: [0, 0, 0, 0] };
-export const TEX = [
+const TEX = [
   /* 0 brak     */[1, 0, 0, 0, C.O, C.O, 0, 0],
   /* 1 trawa    */[0.55, 0.15, 0, 0.6, C.R, C.R, 0, 0.35],
   /* 2 ziemia   */[0.45, 0.25, 0, 0.9, C.G, C.G, 0, 0.35],
