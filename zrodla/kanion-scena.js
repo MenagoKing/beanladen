@@ -12,7 +12,7 @@ import { sciana, pnacze, zwoj, proporce } from './ozdoby.js';
 import { KitG as Kit, lisciaste, gladkie, ziemia, zTypem, wygladz, DREWNO, BETON, TKANINA, deska, worek, kolo2, trawa, liscie } from './gladkie.js';
 import { kostka, glaz, kamyk, plyta, bruk, luk, beczkaD, profilB, sciankaZ, dachowka, kaktusG, agawa, podziel } from './skaly.js';
 import { M4, V3, between, rng, mats } from './klimaty.js';
-import { HX, HZ, TOP, SLONCE, GORA, KOMORA, KORYTARZ, BOK, SZYB, UROBEK, SCHODY, GLAZY, LUK, DOM, BIEG1, PODEST, BIEG2, TARAS, MUREK, MG, MURKI, ZASLONA, STOS, SKALY, RANT, PROPS, SLUPKI, LADDERS, MAP } from './kanion-data.js';
+import { HX, HZ, TOP, SLONCE, GORA, KOMORA, KORYTARZ, BOK, SZYB, SCHODY, GLAZY, LUK, DOM, BIEG1, PODEST, BIEG2, TARAS, MUREK, MG, MURKI, ZASLONA, STOS, SKALY, RANT, PROPS, SLUPKI, LADDERS, MAP } from './kanion-data.js';
 
 const PI = Math.PI, H2 = PI / 2, YAW = { 'z+': 0, 'z-': PI, 'x+': H2, 'x-': -H2 }, RY = new THREE.Matrix4().makeRotationY(PI);
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -437,7 +437,7 @@ export function buildKanion() {
     const S = new Side(s), r = (n) => rng(20261228 + n * 101); SR = r(9); skala(S, r(1)); lukSkalny(S, r(2)); miasteczko(S, r(3)); pustynia(S, r(4)); rusztowanie(S, r(5)); kanion(S, r(6));
     tory(S, [V3(2.5, 0, -15.6), V3(2.5, 0, -11), V3(2.5, 0, -6), V3(2.42, 0, -3.4), V3(1.95, 0, -1.5), V3(0.9, 0, -0.35), V3(0, 0, 0)], r(7)); kanionDrobne(S, r(8));
   }
-  const C = new Side(1), rand = rng(515); for (const l of LADDERS) drabina(C, l); kolowrot(C); wozek(C, 'H', 0, 0, UROBEK.d, UROBEK.w, UROBEK.h, rand, H2); wiadro(root);
+  const C = new Side(1), rand = rng(515); for (const l of LADDERS) drabina(C, l); kolowrot(C); wiadro(root);
   for (const m of podloze(rand)) root.add(m);
   // wypalone światło: mrok i latarnie kopalni, podcienia, miękkie ściemnienie przy ziemi
   const ciemno = (x, y, z) => kopalnia(x, y, z) > 0.02 || podcien(x, y, z) > 0.02;

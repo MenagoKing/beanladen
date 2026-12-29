@@ -17,7 +17,6 @@ export const KOMORA = { x0: -4.2, x1: 4.2, z0: -3, z1: 3, suf: 2.75 };
 export const KORYTARZ = { x0: -0.6, x1: 3.8, z0: -7, z1: -3 };                // szerokie wejście strony A (B = obrót); środkiem widać kopalnię na wylot, nad wózkiem
 export const BOK = { x0: 4.2, x1: 6, z0: -3, z1: -1.5, h: 2.25 };             // boczne wyjście do miasteczka strony A
 export const SZYB = { x0: -2.2, x1: 2.2, z0: -2.2, z1: 2.2 };                 // dziura w suficie: światło, drabiny, zeskok
-export const UROBEK = { w: 2.6, d: 1.3, h: 1.05 };                            // niski wózek z urobkiem pod szybem: osłona w kucki, strzela się ponad nim
 export const SCHODY = { x0: -5.4, x1: -3.4, z1: -7, n: 8, run: 0.52, rise: TOP / 8 };   // drewniane rusztowanie na płaskowyż (strona A)
 // głazy, po których wskakuje się z pustyni na płaskowyż: x0, z0, x1, z1, wysokość (skoki po 0,75–0,85 m)
 export const GLAZY = [[-10.4, -5.2, -8.9, -3.5, 0.85], [-8.9, -5.4, -7.4, -3.5, 1.65], [-7.4, -5.4, -6, -3.4, 2.45]];
@@ -84,7 +83,6 @@ const bryly = (L) => { for (const [x0, z0, x1, z1, y0, y1] of L) both(x0, y0, z0
   both(T.x0, K.suf, T.z0, T.x1, TOP, T.z1);                                                      // sufit korytarza
   both(K.x0, K.suf, K.z0, K.x1, TOP, S.z0); both(S.x1, K.suf, S.z0, K.x1, TOP, S.z1);            // sufit komory dookoła szybu
 }
-box(-UROBEK.w / 2, 0, -UROBEK.d / 2, UROBEK.w / 2, UROBEK.h, UROBEK.d / 2);
 for (const [x, z] of SLUPKI) both(x - 0.12, TOP, z - 0.12, x + 0.12, TOP + 2.5, z + 0.12);
 for (let k = 0; k < SCHODY.n; k++) both(SCHODY.x0, 0, SCHODY.z1 - (SCHODY.n - k) * SCHODY.run, SCHODY.x1, SCHODY.rise * (k + 1), SCHODY.z1 - (SCHODY.n - k - 1) * SCHODY.run);
 for (const [x0, z0, x1, z1, h] of GLAZY) both(x0, 0, z0, x1, h, z1);
