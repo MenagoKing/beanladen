@@ -1,6 +1,6 @@
 # Bean FPS – BEANLADEN
 
-Strzelanka FPS (three.js), postacią gry jest Ziarek. Gałąź `beanladen`: wygląd oryginalnego **BEANLADEN** (lobby z wioską i czołgami o zachodzie słońca,
+Strzelanka FPS (three.js), postacią gry jest Ziarek. Gałąź `beanladen`: wygląd oryginalnego **BEANLADEN** (lobby nad zatoką o zmierzchu,
 granatowo-złoty interfejs, logo BEANLADEN, skiny BEANLADEN, oryginalna Strzelnica i mapy Oaza / Magazyn / Baza) z całą techniką z GTASSAULT
 (płynność, obrażenia i mechanika broni, Deathmatch, Ekwipunek, serwer). Bez muzyki w lobby. **Zagraj w przeglądarce: https://smolka77.github.io/bean-fps/**
 
@@ -11,7 +11,7 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
 
 ## Co jest w środku
 
-- **Lobby:** pole bitwy BEANLADEN (wioska, okopy, czołgi; w panelu admina do wyboru też las i hangar), konto i portfel, stawki, losowanie mapy, skiny, ustawienia (dźwięk, FOV, język).
+- **Lobby:** Przystań – zatoka o zmierzchu z mokrym, kamiennym podestem i świecącymi dyskami pod postaciami, wioską na palach, latarnią morską i lewitującą wyspą (`zrodla/przystan.js`); w panelu admina do wyboru też pole bitwy, las i hangar, konto i portfel, stawki, losowanie mapy, skiny, ustawienia (dźwięk, FOV, język).
 - **Tryby:**
   - **Strzelnica:** trening solo na placu o zachodzie słońca (oryginalna mapa BEANLADEN, `zrodla/strzelnica-data.js`), cele-Ziarki i tablica ustawień.
   - **Test:** otwarty serwer na mapie Bagno (z wodnosamolotem), bez logowania i stawek: gracze widzą się nawzajem, do tego jedna postać stoi, a druga chodzi w losowe strony. Widok z oczu, pod V zza pleców. Gdy serwer nie odpowiada (albo z `?solo`), mapa działa w pojedynkę.

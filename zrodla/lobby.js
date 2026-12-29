@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildVillage } from './village.js';
 import { buildBattlefield } from './battlefield.js';
 import { buildHangar } from './hangar.js';
+import { buildPrzystan } from './przystan.js';
 import { initLobbyUI, t as tr } from './lobby-ui.js';
 import CUSTOM_SKINS from './skins-data.js';
 import { SKINY, skinO, HELM, PELERYNA } from './ziarek.js';
@@ -932,8 +933,9 @@ const ART = {
       ${finish(u)}</svg>`;
   },
 };
-export const DEFAULT_LOBBY = 'pole-bitwy';   // domyślne lobby (gdy panel admina nic nie ustawił): pole bitwy o zachodzie słońca
+export const DEFAULT_LOBBY = 'przystan';   // domyślne lobby (gdy panel admina nic nie ustawił): przystań o zmierzchu
 export const LOBBY_MAPS = [
+  { id: 'przystan', name: 'Przystań', desc: 'Zmierzch nad zatoką, świecący podest, lewitująca wyspa' },
   { id: 'pole-bitwy', name: 'Pole bitwy', desc: 'Zachód słońca, okopy, czołgi i wioska' },
   { id: 'las', name: 'Las', desc: 'Dzień, gęsty las i wioska, bez czołgów' },
   { id: 'hangar', name: 'Hangar', desc: 'Jasny hangar z autami i arsenałem' },
@@ -1039,7 +1041,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
 
   // ---------- scena ----------
   const scene = new THREE.Scene();
-  // ---------- mapa lobby: las (dzień), pole bitwy (zachód, okopy, czołgi), hangar albo zatoka (zatoka.js) ----------
+  // ---------- mapa lobby: przystań (przystan.js), las (dzień), pole bitwy (zachód, okopy, czołgi) albo hangar ----------
   const zielen = [];   // [instancje, wysokość]: trawa i kwiatki (lista została po wycinaniu trawy przed plusem leżącym w kółku; plus teraz lewituje, więc nic się nie wycina)
   function buildForest(SUNSET) {
   const HORIZON = new THREE.Color(SUNSET ? 0xf4a46e : 0xcfe9ff);   // zachód słońca albo dzień
@@ -1359,10 +1361,11 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // podgląd mapy lobby z adresu (np. ?lobby=las): zapisuje wybór w tej przeglądarce
   { let q = null; try { q = new URLSearchParams(location.search).get('lobby'); } catch {}
     if (q && LOBBY_MAPS.some(m => m.id === q)) { store.set('fasolka-lobby-map', q); try { sessionStorage.setItem('fasolka-lobby-sync', q); } catch {} } }
-  const LOBBY_MAP = LOBBY_MAPS.some(m => m.id === store.get('fasolka-lobby-map')) ? store.get('fasolka-lobby-map') : DEFAULT_LOBBY;   // bez wyboru w panelu admina: pole bitwy
+  const LOBBY_MAP = LOBBY_MAPS.some(m => m.id === store.get('fasolka-lobby-map')) ? store.get('fasolka-lobby-map') : DEFAULT_LOBBY;   // bez wyboru w panelu admina: przystań
   const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 1200);
-  let envUpdate;
+  let envUpdate, przystan = null;   // przystan: tło z podestem i dyskami pod każdym miejscem (przystan.js)
   if (LOBBY_MAP === 'hangar') { const h = buildHangar(scene, renderer); envUpdate = (t, dt) => h.update(t, dt); }
+  else if (LOBBY_MAP === 'przystan') { przystan = buildPrzystan(scene, renderer); envUpdate = (t, dt) => { przystan.dyski(miejsca, 1, dt); przystan.update(t, dt, camera); }; }
   else envUpdate = buildForest(LOBBY_MAP === 'pole-bitwy');
 
   // cień kontaktowy pod fasolką
@@ -1429,6 +1432,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   const hitProxy = new THREE.Mesh(new THREE.CylinderGeometry(.48, .48, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false })); hitProxy.position.y = .87 * ROZMIAR; hitProxy.scale.setScalar(ROZMIAR); holder.add(hitProxy); bean.scale.setScalar(ROZMIAR * 1.5 / 1.62);   // postać ma w grze 1,62 m, a lobby było ustawiane pod 1,5 m: tu zostaje ta sama wielkość co dotąd
   let hopT = -1;
   // panel admina (wybór mapy lobby, statystyki) jest teraz osobny: admin.js, link z #admin – patrz lobby-ui.js
+  if (przystan) przystan.odbijaj(bean);
   bean.rotation.y = Math.PI;                 // model patrzy w -Z, kamera stoi na +Z
 
   // ---------- kamera i sterowanie ----------
@@ -1452,7 +1456,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
   // Wszyscy stoją w równych odstępach w lekkim łuku (LUK: o ile głębiej stoi sąsiad gracza, skrajni 4 razy tyle), gracz nie jest wysunięty przed resztę.
   // Zależy tylko od okna, więc dodanie albo usunięcie bota nie przesuwa pozostałych
   const LUK = .22, MR = .59, KOLO = 1.25, rog = new THREE.Vector3(), dok = ui.querySelector('.lb-dock'), kamery = [0, 1, 2, 3, 4].map(() => new THREE.PerspectiveCamera());
-  const przeszkody = [[-2.8, -2.2, .42], [3.4, -2.8, .6], [2.3, 1, .25], [-3.4, -3, .8], [4.2, -1.6, .8], [-2, -5.5, .8], [2.8, -6, .8]];   // [x, z, promień] z listy kamieni i krzaków wyżej
+  const przeszkody = przystan ? [] : [[-2.8, -2.2, .42], [3.4, -2.8, .6], [2.3, 1, .25], [-3.4, -3, .8], [4.2, -1.6, .8], [-2, -5.5, .8], [2.8, -6, .8]];   // [x, z, promień] z listy kamieni i krzaków wyżej
   function ulozMiejsca() {
     const d = dok.getBoundingClientRect(), W = innerWidth, H = innerHeight, M = 10;
     const px = (kam, x, z) => { rog.set(x, .05, z).project(kam); return [(rog.x * .5 + .5) * W, (-rog.y * .5 + .5) * H]; };
@@ -1488,7 +1492,7 @@ export function createLobby({ renderer, bean, animate = () => {}, onPlay = () =>
       const ile = (id) => (id === wybrany ? 1 : 0) + boty.filter((b) => b.jest && b.skin === id).length, skin = SKINY.map((s) => s.id).reduce((a, b) => ile(b) < ile(a) ? b : a);
       let b = boty.find((b) => !b.jest && !b.rosnie);
       if (b) b.bean.userData.skin(skin);
-      else { b = { g: new THREE.Group(), bean: nowyBot(skin), faza: 5 + boty.length * 7.3 }; b.bean.scale.setScalar(bean.scale.x); b.bean.rotation.y = Math.PI; b.bean.position.copy(bean.position); b.g.add(b.bean, blob.clone()); scene.add(b.g); boty.push(b); }
+      else { b = { g: new THREE.Group(), bean: nowyBot(skin), faza: 5 + boty.length * 7.3 }; b.bean.scale.setScalar(bean.scale.x); b.bean.rotation.y = Math.PI; b.bean.position.copy(bean.position); b.g.add(b.bean, blob.clone()); scene.add(b.g); boty.push(b); if (przystan) przystan.odbijaj(b.bean); }
       const wychodzi = boty.find((n) => n.spacer && n.jest && n.skad === m);                                  // ktoś dopiero schodzi z tego miejsca: nowy pojawia się, gdy jest już wolne
       Object.assign(b, { skin, jest: true, rosnie: wychodzi ? -4 * Math.max(0, 1.5 - wychodzi.ts) : 0, m, spacer: null }); b.bean.userData.krok = null; m.bot = b;
     }

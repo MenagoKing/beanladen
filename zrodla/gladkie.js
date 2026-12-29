@@ -35,7 +35,7 @@ function tekstura() {
   const t = new THREE.DataTexture(out, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
   return t;
 }
-let TEX = null, MAT = null, ZIEMIA = null, FARBA_Z = null;
+let TEX = null, MAT = null, ZIEMIA = null, FARBA_Z = null, TANIE = null, DALEKIE = null;
 // siła rysunku i szorstkość osobno dla farby, drewna, betonu i tkaniny
 function maluj(m, starta = false) {
   m.map = TEX || (TEX = tekstura());
@@ -52,6 +52,9 @@ function maluj(m, starta = false) {
 export const gladkie = () => MAT || (MAT = maluj(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, side: THREE.DoubleSide })));
 export const farbaNaZiemi = () => FARBA_Z || (FARBA_Z = maluj(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0 }), true));
 export const ziemia = () => ZIEMIA || (ZIEMIA = maluj(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0 })));   // jednostronna: dwustronna rzucałaby cień na samą siebie (prążki)
+// te same faktury na tańszych materiałach (tło lobby): bez połysku albo ze światłem już wypalonym w barwie wierzchołków
+export const tanie = () => TANIE || (TANIE = maluj(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+export const dalekie = () => DALEKIE || (DALEKIE = maluj(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
 // liście: kształt z nerwami wycięty z tekstury (alphaTest), dwa trójkąty zgięte wzdłuż nerwu
 let LISC = null;
 export function lisciaste() {
