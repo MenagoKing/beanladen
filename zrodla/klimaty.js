@@ -16,6 +16,8 @@
 //    mapa (złota wyspa z klifami, wielkimi rurami i ruiną z sześcianów) jest budowana w kodzie: zrodla/wyspa-scena.js + dane w zrodla/wyspa-data.js
 //  • Lodospad → „Lodospad”: różowy zmierzch nad zamarzniętą rzeką (słońce nad jeziorem, podświetlone chmury, góry, padający śnieg, kruki);
 //    mapa (most z bali, chaty z pomostami, śnieżne góry z jaskiniami) jest budowana w kodzie: zrodla/lodospad-scena.js + dane w zrodla/lodospad-data.js
+//  • Swiatynia → „Świątynia”: zatopiona świątynia w błękitnej jaskini (niebieska mgła, blask ze szczeliny w stropie, świecące pyłki);
+//    mapa (ołtarz z okrągłą bramą, wieża, zerwany most, skała z kryształową grotą) jest budowana w kodzie: zrodla/swiatynia-scena.js + dane w zrodla/swiatynia-data.js
 // Styl fasolki: low poly, płaskie kolory, cieniowanie płaskie. Dekoracje leżą poza polem gry (albo płasko na ziemi), kule ich nie widzą.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,6 +25,7 @@ import { YACHT, halfAt as yachtHalf } from './magazyn-data.js';   // wymiary jac
 import { HALL } from './baza-data.js';                              // wymiary hali salonu (ulica i zabudowa wokół)
 import { SLONCE as SLONCE_W } from './wyspa-data.js';                 // słońce nad wyspą (z boku dla obu stron)
 import { SLONCE as SLONCE_L } from './lodospad-data.js';              // niskie słońce nad jeziorem (Lodospad)
+import { SLONCE as SLONCE_S } from './swiatynia-data.js';             // światło ze szczeliny w stropie jaskini (Swiatynia)
 import { SLONCE } from './kanion-data.js';                           // kierunek słońca (musi wpadać przez szyb kopalni)
 import { makeWater2 } from './plener.js';                          // woda z pianą i zmarszczkami (Bagno, Kaskady)
 
@@ -1186,7 +1189,41 @@ function themeLodospad(M, root) {
   return T;
 }
 
-const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Wyspa: themeWyspa, Lodospad: themeLodospad };
+// ======================================================================================================
+//   Swiatynia („Świątynia”): zatopiona świątynia w wielkiej, błękitnej jaskini
+// ======================================================================================================
+// Mapa i kolizje: swiatynia-data.js, grafika z jaskinią, wrotami i ogniem: swiatynia-scena.js (ruch wody i płomieni: userData.tick).
+// Tu otoczenie: granatowa głąb jaskini z jaśniejszą mgłą przy ziemi i świecące pyłki. Światło otoczenia jest dość jasne i chłodne,
+// a główne wpada z góry przez szczelinę: fasolki dobrze odcinają się od niebieskiego tła.
+function themeSwiatynia(M, root) {
+  const rand = rng(2027), FOG = '#3d5f96', szczelina = V3(...SLONCE_S).normalize();
+  const sky = skyTexture({ W: 1024, H: 512,
+    stops: [[90, '#1a2a55'], [55, '#223768'], [30, '#2b4a80'], [14, '#355890'], [4, '#40659c'], [-6, '#38598c'], [-90, '#1f3260']],
+    paint: (x, W, H, px, wrap) => {
+      const r = rng(41), [sx, sy] = px(szczelina);
+      wrap((o) => { for (const [R, c, a] of [[210, '120,160,235', 0.5], [90, '170,200,255', 0.55]]) { const g = x.createRadialGradient(sx + o, sy, 0, sx + o, sy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(sx + o - R, sy - R, R * 2, R * 2); } });
+      for (let i = 0; i < 60; i++) { const cx = r() * W, h = 40 + r() * 90, w = 14 + r() * 34, a = 0.10 + r() * 0.16; wrap((o) => { x.fillStyle = `rgba(24,42,84,${a})`; x.beginPath(); x.moveTo(cx + o - w, 60); x.lineTo(cx + o + w, 60); x.lineTo(cx + o + w * 0.15, 90 + h); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + o - w * 1.3, H * 0.56); x.lineTo(cx + o + w * 1.3, H * 0.56); x.lineTo(cx + o, H * 0.56 - h); x.closePath(); x.fill(); }); }   // skały w głębi
+    },
+  });
+  // ---- pyłki: błękitne i różowe, powoli krążą nad wodą (ruch w shaderze) ----
+  const N = 420, pos = new Float32Array(N * 3), seed = new Float32Array(N), col = new Float32Array(N * 3), c = new THREE.Color(), uT = { value: 0 };
+  for (let i = 0; i < N; i++) { pos[i * 3] = (rand() * 2 - 1) * 24; pos[i * 3 + 1] = 0.3 + rand() ** 1.5 * 9; pos[i * 3 + 2] = (rand() * 2 - 1) * 32; seed[i] = rand() * 6.283; c.set(['#8fe9ff', '#bfe4ff', '#ff9fd8', '#ffd890'][Math.floor(rand() * 4)]); c.toArray(col, i * 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; { const x = cv.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
+  const mat = new THREE.PointsMaterial({ size: 0.075, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }); mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT;\nattribute float aSeed;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed += vec3(sin(uT * 0.21 + aSeed), 0.55 * sin(uT * 0.33 + aSeed * 2.3), cos(uT * 0.17 + aSeed * 1.7)) * 0.9;`);
+  }; mat.customProgramCacheKey = () => 'bean-swiatynia-pylki'; const pylki = new THREE.Points(geo, mat); pylki.frustumCulled = false; pylki.renderOrder = 3; pylki.userData.deco = true; pylki.raycast = () => {}; root.add(pylki);
+  const top = root.parent || root; let tick = null; top.traverse((o) => { if (o.userData.tick) tick = o.userData.tick; });
+  const T = {
+    sky, fog: FOG, near: 20, far: 88, hemi: ['#b9c6ff', '#6a6fae', 1.5], sun: ['#ffe6dc', 2.3], sunOff: V3(...SLONCE_S), env: sky, envI: 0.6, cien: 0.05,
+    update(t) { uT.value = t; if (tick) tick(t); },
+  };
+  T.update(0);
+  return T;
+}
+
+const THEMES = { Baza: themeDealer, Oaza: themeBayou, Magazyn: themeYachts, Iglo: themeSnow, Kaskady: themeCascades, Mars: themeMars, Port: themePort, Kanion: themeKanion, Wyspa: themeWyspa, Lodospad: themeLodospad, Swiatynia: themeSwiatynia };
 
 // klocki low poly wspólne z mapami budowanymi w kodzie (zrodla/bagno-scena.js)
 export { Kit, M4, V3, between, jitter, rng, mats, addPalm, addRushes, addLily, neonSign };

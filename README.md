@@ -18,11 +18,11 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   - **Z botem:** mecz 1v1 z botem bez stawki, na wybranej albo losowej mapie, do 3, 6 albo 9 wygranych rund, trzy poziomy trudności (`zrodla/bot.js`, drogi po mapie: `zrodla/siatka.js`).
   - **Arena treningowa:** do 20 celów na wybranej mapie, gracz chodzi swobodnie; liczba, odległość, strony, ruch i życie celów oraz statystyki – ustawienia w lobby i w grze pod B (`zrodla/trening.js`).
   - **5v5:** na razie tylko zapowiedź (nieaktywny kafelek).
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z trzynastu map.
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z czternastu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
-- **Mapy:** w rotacji 1v1 jest trzynaście map (Deathmatch gra na wszystkich poza Portem, Kanionem, Wyspą i Lodospadem): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
+- **Mapy:** w rotacji 1v1 jest czternaście map (Deathmatch gra na wszystkich poza Portem, Kanionem, Wyspą, Lodospadem i Świątynią): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
-  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion, Wyspa i Lodospad. Do tego Strzelnica.
+  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion, Wyspa, Lodospad i Świątynia (id `Swiatynia`). Do tego Strzelnica.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).
@@ -37,6 +37,8 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   po obrocie o 180°. W środku stoi otwarta ruina z sześcianów ze źródłem (przejścia z czterech stron, dach 3,2 m z osłonami); każdy gracz ma po jednej stronie klif z wodospadem, grotą i rurą-mostem na dach ruiny, a po drugiej otwartą łąkę z kostkami, po których wskakuje się na dach.
   Lodospad to leśna dolina o różowym zmierzchu, przecięta zamarzniętą rzeką (`zrodla/lodospad-data.js` – kolizje i spawny, `zrodla/lodospad-scena.js` – wygląd, `zrodla/snieg.js` – świerki, głazy ze śniegiem, bale, sople i kry): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Rzeka leży metr niżej niż brzegi; środkiem idzie most z bali, a każdy gracz ma po jednej stronie chatę z pomostem, po drugiej śnieżną górę z lodową jaskinią (trzy wejścia i dziura w stropie).
+  Świątynia to zatopione ruiny w błękitnej jaskini (`zrodla/swiatynia-data.js` – kolizje i spawny, `zrodla/swiatynia-scena.js` – wygląd): 32 × 54 m, idealnie symetryczna
+  po obrocie o 180°. Środkiem prowadzi grobla ze słupami ognia na ołtarz z okrągłą kamienną bramą; każdy gracz ma po jednej stronie wieżę z arkadami, po drugiej skałę z kryształową grotą, a ich wierzchy (3,3 m) łączy zerwany most z kładką. Na górę wchodzi się schodami, drabiną albo po przewróconej kolumnie.
 - **Bronie:** AK-47, M4A1-S (z tłumikiem), Glock-18, USP-S (z tłumikiem) – modele liczone w kodzie (`zrodla/weapons/<id>.js`), syntezowane dźwięki;
   oglądanie broni pod klawiszem F. 1v1: drużyna niebieska M4A1-S + USP-S, czerwona AK-47 + Glock-18.
 

@@ -65,15 +65,15 @@ export function policzSwiatlo({ bryly, zakres, lampy = [], slonce, grunt, sciana
 }
 
 // Dokłada światło siatki do gotowego materiału (Standard) i zwraca nowy; oryginał zostaje nietknięty.
-//  mrok: jak ciemno jest tam, gdzie nie widać nieba; pas: ciepły pas na granicy cienia; bok: dopełnienie ścian bocznych; rant: jasny brzeg pod kątem
-export function oswietl(baza, swiatlo, { mrok = 0.16, pas = '#ff7a3a', silaPasa = 0.16, bok = '#8f9fe0', silaBoku = 0.13, rant = '#ffd9b0', silaRantu = 0.1, odbicie = 1 } = {}) {
-  const m = baza.clone(), stare = baza.onBeforeCompile, kl = baza.customProgramCacheKey(), kol = (c, s) => ({ value: new THREE.Color(c).multiplyScalar(s) }), u = { ...swiatlo.u, uSwP: kol(pas, silaPasa), uSwB: kol(bok, silaBoku), uSwK: kol(rant, silaRantu), uSwM: { value: new THREE.Vector2(mrok, odbicie) } };
+//  mrok: jak ciemno jest tam, gdzie nie widać nieba; pas: ciepły pas na granicy cienia; bok: dopełnienie ścian bocznych; rant: jasny brzeg pod kątem; poza: światło za granicą siatki [r, g, b, niebo]
+export function oswietl(baza, swiatlo, { mrok = 0.16, pas = '#ff7a3a', silaPasa = 0.16, bok = '#8f9fe0', silaBoku = 0.13, rant = '#ffd9b0', silaRantu = 0.1, odbicie = 1, poza = [0.09, 0.055, 0.03, 0.92] } = {}) {
+  const m = baza.clone(), stare = baza.onBeforeCompile, kl = baza.customProgramCacheKey(), kol = (c, s) => ({ value: new THREE.Color(c).multiplyScalar(s) }), u = { ...swiatlo.u, uSwP: kol(pas, silaPasa), uSwB: kol(bok, silaBoku), uSwK: kol(rant, silaRantu), uSwM: { value: new THREE.Vector2(mrok, odbicie) }, uSwO: { value: new THREE.Vector4(...poza) } };
   m.onBeforeCompile = (sh, r) => {
     stare.call(baza, sh, r); Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSwP; varying vec3 vSwN;').replace('#include <project_vertex>', '#include <project_vertex>\nvSwP = (modelMatrix * vec4(transformed, 1.0)).xyz; vSwN = mat3(modelMatrix) * objectNormal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler3D uSw; uniform vec3 uSw0, uSwR, uSwS, uSwP, uSwB, uSwK; uniform vec4 uSwG; uniform vec2 uSwM; varying vec3 vSwP; varying vec3 vSwN;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler3D uSw; uniform vec3 uSw0, uSwR, uSwS, uSwP, uSwB, uSwK; uniform vec4 uSwG, uSwO; uniform vec2 uSwM; varying vec3 vSwP; varying vec3 vSwN;')
       .replace('#include <aomap_fragment>', `{
-  vec3 n = vSwN * faceDirection; vec4 s = texture(uSw, (vSwP + n * 0.36 - uSw0) / uSwR); s.rgb *= s.rgb * 4.0; vec2 dz = max(abs(vSwP.xz) - uSwG.xy, 0.0); s = mix(s, vec4(0.09, 0.055, 0.03, 0.92), clamp(max(dz.x, dz.y) * 0.8, 0.0, 1.0));
+  vec3 n = vSwN * faceDirection; vec4 s = texture(uSw, (vSwP + n * 0.36 - uSw0) / uSwR); s.rgb *= s.rgb * 4.0; vec2 dz = max(abs(vSwP.xz) - uSwG.xy, 0.0); s = mix(s, uSwO, clamp(max(dz.x, dz.y) * 0.8, 0.0, 1.0));
   float nieb = uSwM.x + (1.0 - uSwM.x) * s.a * s.a * (3.0 - 2.0 * s.a), l = dot(n, uSwS), k = 1.0 - clamp(dot(geometryNormal, geometryViewDir), 0.0, 1.0), p = clamp((l + 0.45) * 1.9, 0.0, 1.0) * clamp((0.55 - l) * 2.1, 0.0, 1.0);
   vec3 d = s.rgb * uSwM.y + uSwB * (abs(n.z) + 0.35 * max(-l, 0.0)) * nieb + uSwP * (p * p * s.a);
   reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * nieb + diffuseColor.rgb * d; reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * nieb + uSwK * diffuseColor.rgb * k * k * k * nieb;
