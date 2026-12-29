@@ -263,7 +263,8 @@ function insideSolid(map, x, y, z, h = 1.6, lista = near(map, x, z, 0.3)) {
 }
 // odcinek (ax,az)->(bx,bz) przecina wnętrze bryły na wysokości ciała -> przejście przez ścianę
 function crossesWall(map, a, b, drab) {
-  const yLo = Math.min(a.y, b.y) + 0.8, yHi = Math.max(a.y, b.y) + 1.4;
+  // w przysiadzie ciało jest niższe (RUCH.WYS_KUC), więc skok z kucnięciem pod sam strop to nie przejście przez strop
+  const yLo = Math.min(a.y, b.y) + 0.8, yHi = Math.max(a.y, b.y) + (a.cr > 0.25 || b.cr > 0.25 ? RUCH.WYS_KUC - 0.01 : 1.4);
   const minx = Math.min(a.x, b.x), maxx = Math.max(a.x, b.x), minz = Math.min(a.z, b.z), maxz = Math.max(a.z, b.z);
   for (const box of near(map, (a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.5)) {
     if (box.y1 <= yLo || box.y0 >= yHi || nadDrabina(drab, box)) continue;

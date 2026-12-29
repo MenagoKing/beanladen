@@ -25,6 +25,17 @@ const WE = { przod: 0, bok: 0, skok: false, kuc: false, chod: false, tempo: 1, c
   idz({}, 60); const sk = idz({ skok: true }, 40); sprawdz(sk.my > 1.45 && sk.my < 1.65, `skok ${sk.my.toFixed(2)} m`);
 }
 
+// ---------- narożnik dwóch stopni: fizyka nie wchodzi szybciej, niż pozwala serwer ----------
+{
+  const b = (minX, minZ, maxX, maxZ, top) => ({ minX, maxX, minZ, maxZ, bottom: 0, top }), S = { blisko: siatkaBryl([b(1, -9, 9, 9, 0.52), b(-9, 1, 9, 9, 1.05)]), drabiny: [], wrogowie: [] };
+  let skok = 0, wszedl = 0, hamuje = 0; for (let k = 0; k < 40; k++) {
+    const p = gracz({ x: 0.62 - k * 0.01, z: 0.655, yaw: Math.PI * 1.25 }), y = [0]; p.vel.x = p.vel.z = 5;
+    for (let i = 0; i < 60; i++) { krokRuchu(p, { ...WE, przod: 1 }, 1 / 120, S); y.push(p.pos.y); if (y.length > 6) skok = Math.max(skok, p.pos.y - y.at(-7)); if (Math.hypot(p.vel.x, p.vel.z) < 5) hamuje++; }
+    if (p.pos.y > 1) wszedl++;
+  }
+  sprawdz(skok <= RUCH.STOPIEN + 0.01 && wszedl === 40 && !hamuje, `narożnik stopni: najwyżej ${skok.toFixed(2)} m w 50 ms, na górze ${wszedl}/40, bez utraty rozpędu`);
+}
+
 // ---------- mapy: paczki ruchu przechodzą przez serwer meczu ----------
 await MECZ.loadMaps(path.join(tu, '..'), MAPY);
 for (const nazwa of MAPY) {

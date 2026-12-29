@@ -12,6 +12,7 @@ export const RUCH = {
   WYS: 1.75, WYS_KUC: 1.35,                             // wysokość kolizji: Ziarek ma 1,62 m, w przysiadzie głowa jest na ok. 1,35 m
   WROG_R: 0.42, WROG_H: 1.78,                           // przeciwnik jest pełną bryłą: nie da się przez niego przejść
   PUSTE: 1.06,                                          // puste ręce (serwer Test po wyrzuceniu broni): jak z pistoletem
+  WSPIN: 8,                                             // m/s: najszybsze wchodzenie po stopniach (jeden stopień od razu, następny po chwili); serwer przyjmuje niewiele więcej (UP_V w mecz.mjs)
   DRABINA: 4, KROK: 1 / 120,                          // m/s; fizyka liczona krokami najwyżej 1/120 s
 };
 const EPS = 1e-4;
@@ -59,16 +60,18 @@ export function podloga(S, x, y, z, max) {
 }
 
 // ---------- stan ----------
-export const nowyRuch = () => ({ kuca: false, wys: RUCH.WYS, slizgT: 0, slizgCD: 0, slizgBuf: 0, airT: 0, stamina: 1, stamPrzerwa: 0, stamBrak: 0, skokTrzym: false, bylaZiemia: false, dip: 0, upadek: 0, drabina: false, skoczyl: false, przeszedl: 0 });
+export const nowyRuch = () => ({ kuca: false, wys: RUCH.WYS, slizgT: 0, slizgCD: 0, slizgBuf: 0, airT: 0, stamina: 1, stamPrzerwa: 0, stamBrak: 0, skokTrzym: false, bylaZiemia: false, dip: 0, upadek: 0, drabina: false, skoczyl: false, przeszedl: 0, wspial: 0 });
 export function zerujRuch(p) { Object.assign(p.ruch, nowyRuch()); p.onGround = true; }
 
 function przesun(p, S, os, d, dr) {
   if (d === 0) return;
   const r = p.ruch, P = p.pos, R = RUCH.R, H = r.wys, od = P[os]; P[os] += d;
   const hits = zajete(S, P.x, P.y, P.z, H, dr);
+  // na raz najwyżej jeden stopień: bez tego w narożniku dwóch stopni albo na stromych schodach gracz wskakiwał o metr i więcej w jednej klatce
+  let czeka = false; const wejdz = (top) => { const w = top - P.y; if (r.wspial + w > RUCH.STOPIEN + 2 * EPS) { czeka = true; return false; } r.wspial += w; P.y = top + EPS; return true; };
   if (os !== 'y' && r.bylaZiemia && hits.length) {      // wejście na stopień: liczy się najwyższa z brył, w które wchodzimy
     const top = Math.max(...hits.map((b) => b.top)), w = top - P.y;
-    if (w > 0 && w <= RUCH.STOPIEN && wolne(S, P.x, top + EPS, P.z, H)) { P.y = top + EPS; return; }
+    if (w > 0 && w <= RUCH.STOPIEN && wolne(S, P.x, top + EPS, P.z, H) && wejdz(top)) return;
   }
   const sciana = os !== 'y' && hits.some((b) => b.top - P.y > RUCH.STOPIEN);
   let lim = null; const bierz = (t) => { lim = lim === null ? t : d > 0 ? Math.min(lim, t) : Math.max(lim, t); };
@@ -76,13 +79,13 @@ function przesun(p, S, os, d, dr) {
     if (os === 'y') bierz(d < 0 ? b.top : spod(b) - H - EPS);
     else {
       const w = b.top - P.y;
-      if (!sciana && r.bylaZiemia && w > 0 && w <= RUCH.STOPIEN && wolne(S, P.x, b.top + EPS, P.z, H)) { P.y = b.top + EPS; continue; }
+      if (!sciana && r.bylaZiemia && w > 0 && w <= RUCH.STOPIEN && wolne(S, P.x, b.top + EPS, P.z, H) && wejdz(b.top)) continue;
       const lo = os === 'x' ? b.minX : b.minZ, hi = os === 'x' ? b.maxX : b.maxZ;
       bierz(d > 0 ? lo - R - 2 * EPS : hi + R + 2 * EPS);
     }
   }
   if (lim !== null) {                                    // odepchnięcie nigdy nie cofa za miejsce sprzed ruchu
-    P[os] = d > 0 ? Math.max(lim, od) : Math.min(lim, od); p.vel[os] = 0;
+    P[os] = d > 0 ? Math.max(lim, od) : Math.min(lim, od); if (!czeka) p.vel[os] = 0;     // czekanie na następny stopień nie zabiera rozpędu
     if (os === 'y' && d < 0) p.onGround = true;
   }
   if (os === 'y' && P.y < 0) { P.y = 0; if (p.vel.y < 0) p.vel.y = 0; p.onGround = true; }
@@ -125,7 +128,7 @@ export function krokRuchu(p, we, dt, S) {
   const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
   let wx = -sy * we.przod + cy * we.bok, wz = -cy * we.przod - sy * we.bok; let wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
   const hs = Math.hypot(v.x, v.z), tempo = we.tempo || 1;
-  r.airT = p.onGround ? 0 : r.airT + dt;
+  r.airT = p.onGround ? 0 : r.airT + dt; r.wspial = Math.max(0, r.wspial - RUCH.WSPIN * dt);
   if (we.kuc && !r.kuca) { r.kuca = true; r.wys = RUCH.WYS_KUC; r.slizgBuf = RUCH.SLIZG_BUF; }
   else if (!we.kuc && r.kuca && wolne(S, P.x, P.y, P.z, RUCH.WYS)) {
     r.kuca = false; r.wys = RUCH.WYS; if (r.slizgT > 0) r.slizgCD = RUCH.SLIZG_CD; r.slizgT = 0; r.slizgBuf = 0;
