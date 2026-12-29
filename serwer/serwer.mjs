@@ -24,7 +24,7 @@ import * as BOTY from './dm-boty.mjs';                            // boty zapeł
 import { wstawPostacie } from './test-postacie.mjs';
 import * as XS from './xshare.mjs';                              // udostępnienie gry na X = wejście do Deathmatch
 import * as ARS from './arsenal.mjs';
-import * as WSK from './wskins.mjs';                              // skiny broni (progi: zwykłe / średnie od 5 mln / legendarne od 10 mln tokenów)                             // Arsenał: bronie za trzymanie tokenu na adresie depozytu (1v1 i Deathmatch)
+import * as WSK from './wskins.mjs';                              // skiny broni (progi: zwykłe / średnie / legendarne)                             // Arsenał: bronie za trzymanie tokenu na adresie depozytu (1v1 i Deathmatch)
 import * as OCH from './ochrona.mjs';
 import * as ANTY from './antycheat.mjs';                          // ocena ryzyka cheatów po meczu (aimbot, triggerbot, silent aim)
 
@@ -1147,7 +1147,7 @@ setInterval(() => { const t = nowS(); for (const room of rooms) { if (room.over)
 // ---------------- ARSENAŁ: bronie za trzymanie tokenu (arsenal.mjs) ----------------
 // Bez tokenu w 1v1 i Deathmatch tylko pistolet i podstawowe skiny; progi i mint ustawia panel admina (klucz 'arsenal' w config).
 // Wejście do kolejki ze starym saldem (> 10 min) najpierw sprawdza saldo, potem dopiero wpuszcza gracza do kolejki.
-let arsCfg = (() => { try { const r = q("SELECT value FROM config WHERE key='arsenal'").get(); return ARS.sanitize(r ? JSON.parse(r.value) : {}); } catch { return ARS.sanitize({}); } })();
+let arsCfg = (() => { try { const r = q("SELECT value FROM config WHERE key='arsenal'").get(); const old = r ? JSON.parse(r.value) : {}, low = r && ARS.cheaper(old); if (low) { cfgPut('arsenal', JSON.stringify(low)); console.log('[arsenał] progi z panelu obniżone 5 razy'); return low; } return ARS.sanitize(old); } catch { return ARS.sanitize({}); } })();
 const arsenal = ARS.createArsenal({ getCfg: () => arsCfg, rpcUrl: (env.TOKEN_RPC_URL || '').trim(),
   solOf: (uid) => { const u = fresh(uid); return u ? u.lamports / LAMPORTS_PER_SOL : 0; },   // tryb SOL: saldo w grze (nic się nie pobiera)
   walletOf: (uid) => { const u = q('SELECT hold_wallet FROM users WHERE id=?').get(uid); return (u && u.hold_wallet) || ''; },   // tryb 'hold': podpięty portfel

@@ -73,7 +73,7 @@ Zdjęcia na kartach robią się w grze z modeli 3D, więc nowa broń albo skin s
 
 Na start każdy ma pistolet (Glock-18); postacie i dodatki są darmowe.
 Pozostałe bronie (USP-S, AK-47, M4A1-S) mają progi: ile SOL gracz musi **mieć** na saldzie w grze. Nic się nie pobiera –
-broń odblokowuje samo saldo (domyślnie 0,1 / 1 / 1,5 SOL). Stawka zamrożona na czas meczu też się liczy.
+broń odblokowuje samo saldo (domyślnie 0,02 / 0,2 / 0,3 SOL; skiny broni: rzadkie 0,4, legendarne 1 SOL). Stawka zamrożona na czas meczu też się liczy.
 
 - Działa w **1v1** (pistolet + odblokowane bronie zamiast broni drużyn) i w **Deathmatch** (drabinka broni za zabójstwa pomija bronie bez odblokowania).
   Z botem i Strzelnica: wszystkie bronie jak dawniej.
