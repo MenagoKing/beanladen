@@ -1,7 +1,7 @@
 // Mapa PORT (1v1, nazwa w kodzie: „Port”): terminal kontenerowy nad turkusową zatoką o zachodzie słońca.
 // Na środku most z kontenera nad dwoma barami w kontenerach (BURGER i COFFEE): na górę prowadzą schody (każdy gracz ma
 // swoje po lewej) i drabiny od boków, a pod mostem stoi stół z palet. Każda strona ma z prawej otwarte boisko do kosza na nabrzeżu,
-// a z lewej ciasny labirynt z kontenerów z przejściem na wylot; na środku boków stoją ciężarówki.
+// a z lewej, przy ulicy, dwa kontenery (jeden z przejściem na wylot); na środku boków stoją ciężarówki. Duże bryły są przy krawędziach, środek jest otwarty.
 // Ten plik ma TYLKO dane rozgrywki (spawny, kolizje AABB, drabiny, układ) – czyta go też serwer meczów (Node, bez three.js).
 // Wygląd buduje zrodla/port-scena.js z tych samych liczb, więc kolizje i grafika zawsze się zgadzają.
 // Mapa jest obrócona, nie odbita: strona B to strona A obrócona o 180° wokół środka ((x, z) → (−x, −z)). Obaj gracze mają więc
@@ -15,9 +15,9 @@ export const WALL = 0.14;                      // grubość ścian kontenerów, 
 // x0, z0, x1, z1: obrys; y: podstawa; n: ile sztuk w stosie; open: przechodni na wylot (wzdłuż Z)
 export const CONT = [
   { id: 'tarcza', x0: -3, z0: -20.4, x1: 3, z1: -17.8, n: 2 },                 // zasłona przed spawnem
-  { id: 'prawy', x0: -12.6, z0: -20.4, x1: -6.6, z1: -17.8, n: 1 },            // ściana placu od strony boiska
-  { id: 'srodek', x0: 5.2, z0: -14.8, x1: 7.8, z1: -8.8, n: 1 },               // między środkiem a labiryntem
-  { id: 'tunel', x0: 9.8, z0: -16.4, x1: 12.4, z1: -10.4, n: 2, open: true },  // tunel na wylot, na nim drugi kontener
+  { id: 'prawy', x0: -15.6, z0: -20.4, x1: -9.6, z1: -17.8, n: 1 },            // ściana placu od strony boiska, dosunięta do nabrzeża: na boisko wbiega się wprost ze startu
+  { id: 'srodek', x0: 8.6, z0: -13.6, x1: 11.2, z1: -7.6, n: 1 },              // między placem a wąskim przejściem przy ulicy
+  { id: 'tunel', x0: 12.9, z0: -17.2, x1: 15.5, z1: -11.2, n: 2, open: true },  // tunel na wylot, na nim drugi kontener
 ];
 // ---------------- środek: bary w kontenerach i most ----------------
 // bar strony A (x > 0): wejście od końca +Z, drzwi na środek mapy przy końcu −Z i okienko z ladą; na dachu taras mostu
@@ -26,7 +26,7 @@ export const BRIDGE = { x0: -4.85, x1: 4.85, z0: -1.3, z1: 1.3, y: CH, h: CH, fl
 // schody strony A na taras (stopnie po 0,43 m, bez skakania)
 export const STAIRS = { x0: 4.9, x1: 6.6, z1: -3, n: 5, run: 0.56, rise: CH / 6 };
 // ciężarówka strony A: na środku wschodniego boku, przód w stronę B
-export const TRUCK = { x0: 10.2, x1: 12.6, z0: -3.1, z1: 3.1, h: 2.7, cab: 1.75, cabH: 2.3 };
+export const TRUCK = { x0: 13.2, x1: 15.6, z0: -3.1, z1: 3.1, h: 2.7, cab: 1.75, cabH: 2.3 };
 // boisko strony A: malowana nawierzchnia (płaska), kosz stoi już za barierką
 export const COURT = { x0: -15.6, x1: -6.2, z0: -16.6, z1: -6.4, hoopZ: -11.5 };
 
@@ -34,20 +34,19 @@ export const COURT = { x0: -15.6, x1: -6.2, z0: -16.6, z1: -6.4, hoopZ: -11.5 };
 // t: typ, x/z: środek, w/d: wymiary X/Z, h: wysokość
 export const PROPS = [
   // plac przy spawnie
-  { t: 'crates', x: 7.6, z: -19.3, w: 2.2, d: 1.6, h: 1.0, top: [-0.45, 0, 1.1, 1.1, 1.0] },
-  { t: 'barrels', x: -14.9, z: -19.4, w: 1.7, d: 0.85, h: 1.05 },
+  { t: 'crates', x: 7.4, z: -18.6, w: 2.2, d: 1.6, h: 1.0 },
+  { t: 'barrels', x: -5.6, z: -19.0, w: 1.7, d: 0.85, h: 1.05 },
   // środek: stos skrzyń ze stopniem i worki na palecie
-  { t: 'crates', x: -1.7, z: -10.6, w: 2.2, d: 1.7, h: 1.0, top: [0, 0, 2.2, 1.7, 1.0] },
+  { t: 'crates', x: -1.7, z: -10.6, w: 2.2, d: 1.7, h: 1.0 },
   { t: 'crate', x: 0.0, z: -10.9, w: 1.1, d: 1.1, h: 1.0 },
   { t: 'sacks', x: 2.5, z: -6.9, w: 1.7, d: 1.3, h: 1.15 },
   // boisko
-  { t: 'metal', x: -5.7, z: -13.4, w: 1.5, d: 1.5, h: 1.5, top: [0, 0, 1.2, 1.2, 0.9] },
+  { t: 'metal', x: -5.7, z: -13.4, w: 1.5, d: 1.5, h: 1.5 },
   { t: 'sacks', x: -9.6, z: -12.2, w: 1.7, d: 1.3, h: 1.15 },
   { t: 'barrels', x: -13.4, z: -8.6, w: 1.7, d: 0.85, h: 1.05 },
   { t: 'barrier', x: -9.0, z: -6.0, w: 2.6, d: 0.55, h: 0.95 },
   // labirynt
-  { t: 'metal', x: 15.1, z: -13.2, w: 1.5, d: 1.5, h: 1.5 },
-  { t: 'crate', x: 8.8, z: -7.4, w: 1.1, d: 1.1, h: 1.0 },
+  { t: 'crate', x: 6.6, z: -9.4, w: 1.1, d: 1.1, h: 1.0 },
   { t: 'barrels', x: 14.9, z: -6.6, w: 1.7, d: 0.85, h: 1.05 },
 ];
 // taras: klimatyzator – osłona od strony B

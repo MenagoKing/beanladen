@@ -14,22 +14,22 @@ export const TOP = 3.2;                        // płaskowyż, łuki i tarasy: j
 // ---------------- skała z kopalnią (środek mapy) ----------------
 export const GORA = { x0: -6, x1: 6, z0: -7, z1: 7 };
 export const KOMORA = { x0: -4.2, x1: 4.2, z0: -3, z1: 3, suf: 2.75 };
-export const KORYTARZ = { x0: 1.2, x1: 3.8, z0: -7, z1: -3 };                 // wejście strony A (B = obrót): na skos, więc nie widać na wylot
+export const KORYTARZ = { x0: -0.6, x1: 3.8, z0: -7, z1: -3 };                // szerokie wejście strony A (B = obrót); środkiem widać kopalnię na wylot, nad wózkiem
 export const BOK = { x0: 4.2, x1: 6, z0: -3, z1: -1.5, h: 2.25 };             // boczne wyjście do miasteczka strony A
 export const SZYB = { x0: -2.2, x1: 2.2, z0: -2.2, z1: 2.2 };                 // dziura w suficie: światło, drabiny, zeskok
-export const UROBEK = { w: 2.6, d: 1.3, h: 1.6 };                             // wózek z urobkiem pod szybem (zasłania przelot przez kopalnię)
+export const UROBEK = { w: 2.6, d: 1.3, h: 1.05 };                            // niski wózek z urobkiem pod szybem: osłona w kucki, strzela się ponad nim
 export const SCHODY = { x0: -5.4, x1: -3.4, z1: -7, n: 8, run: 0.52, rise: TOP / 8 };   // drewniane rusztowanie na płaskowyż (strona A)
 // głazy, po których wskakuje się z pustyni na płaskowyż: x0, z0, x1, z1, wysokość (skoki po 0,75–0,85 m)
-export const GLAZY = [[-11, -6.3, -9.3, -4.3, 0.85], [-9.3, -6.8, -7.6, -4.5, 1.65], [-7.6, -6.4, -6, -4, 2.45]];
+export const GLAZY = [[-10.4, -5.2, -8.9, -3.5, 0.85], [-8.9, -5.4, -7.4, -3.5, 1.65], [-7.4, -5.4, -6, -3.4, 2.45]];
 // łuk skalny strony wschodniej (x > 0; zachodni = obrót): przęsło, przyczółki i ramiona
-export const LUK = { x0: 6, x1: 12.2, z0: -1.3, z1: 1.3, spod: 2.45, noga: 0.9, ramie: 0.7, ramieY: 1.7 };
+export const LUK = { x0: 6, x1: 12.2, z0: -1.3, z1: 1.3, spod: 2.45, noga: 0.6, ramie: 0.6, ramieY: 1.7 };
 
 // ---------------- miasteczko strony A (po lewej ręce) ----------------
 export const DOM = { x0: 12.6, x1: 16, z0: -20.4, z1: -14.2, h: 5.6 };
 export const BIEG1 = { x0: 10.2, x1: 12.6, z0: -16.6, z1: -14.2, n: 4, od: 0, do: 1.6 };
 export const PODEST = { x0: 10.2, x1: 16, z0: -14.2, z1: -12, top: 1.6 };
 export const BIEG2 = { x0: 13.4, x1: 16, z0: -12, z1: -9.6, n: 4, od: 1.6, do: TOP };
-export const TARAS = { x0: 12.2, x1: 16, z0: -9.6, z1: 1.3, suf: 2.8, mur: 0.7, luki: [[-8.9, -6.55], [-5.85, -3.5], [-2.8, -1.3]], lukY: 2.3, drzwi: [13.7, 15.3], drzwiY: 2.2 };
+export const TARAS = { x0: 12.2, x1: 16, z0: -9.6, z1: 1.3, suf: 2.8, mur: 0.7, luki: [[-8.9, -6.55], [-5.85, -3.5], [-2.8, -1.3]], lukY: 2.3, drzwi: [13.3, 15.7], drzwiY: 2.2 };
 export const MUREK = 0.95, MG = 0.35;                                         // wysokość i grubość murków (osłona w kucki)
 // murki strony A: x0, z0, x1, z1, podstawa, wierzch
 export const MURKI = [
@@ -42,22 +42,22 @@ export const MURKI = [
 
 // ---------------- zasłona przed spawnem i mniejsze osłony strony A ----------------
 // bryły skał: x0, z0, x1, z1, y0, y1
-export const ZASLONA = [[-3.4, -20.1, 3.4, -17.8, 0, 1.7], [-2.9, -19.9, 2.7, -18, 1.7, 2.9], [-1.8, -19.7, 1.6, -18.2, 2.9, 3.9]];
-export const STOS = [[-13.8, -11.8, -11.2, -9.5, 0, 1.1], [-13.5, -11.6, -11.5, -9.7, 1.1, 1.95], [-13.1, -11.4, -11.8, -10, 1.95, 2.7]];
+export const ZASLONA = [[-2.7, -20.8, 2.7, -18.8, 0, 1.7], [-2.3, -20.6, 2.2, -19, 1.7, 2.9], [-1.5, -20.4, 1.3, -19.2, 2.9, 3.9]];
+export const STOS = [[-15.9, -11.6, -13.5, -9.4, 0, 1.1], [-15.7, -11.4, -13.8, -9.6, 1.1, 1.95], [-15.4, -11.2, -14.1, -9.9, 1.95, 2.7]];
 export const SKALY = [                         // pojedyncze głazy: x0, z0, x1, z1, y0, y1
-  [-9.5, -13.6, -7.2, -12, 0, 0.95], [-15.9, -16.5, -14.1, -14.8, 0, 1.15], [-9.9, -18.8, -8.2, -17.2, 0, 1.3], [-6.9, -16, -5.3, -14.5, 0, 1.5],
+  [-9.5, -13.6, -7.2, -12, 0, 0.95], [-15.9, -16.5, -14.1, -14.8, 0, 1.15], [-11.4, -19, -9.7, -17.4, 0, 1.3], [-6.2, -16, -4.6, -14.5, 0, 1.15],
 ];
 export const RANT = [                          // kamienie na płaskowyżu: osłony od strony A i przy szybie
-  [-2.3, -7, 0.7, -6.3, TOP, TOP + 0.9], [4.5, -7, 6, -6.2, TOP, TOP + 0.9], [3.2, -4.9, 4.9, -3.5, TOP, TOP + 1.15],
+  [-2.6, -7, -0.9, -6.3, TOP, TOP + 0.9], [4.5, -7, 6, -6.2, TOP, TOP + 0.9], [3.2, -4.9, 4.9, -3.5, TOP, TOP + 1.15],
 ];
 // t: typ, x/z: środek, w/d: wymiary X/Z, h: wysokość, y: podstawa, top: druga warstwa [dx, dz, w, d, h]
 export const PROPS = [
   { t: 'wozek', x: 2.5, z: -12.4, w: 1.2, d: 1.9, h: 1.3 },
-  { t: 'skrzynie', x: -1.5, z: -12.6, w: 2.2, d: 1.6, h: 1.0, top: [-0.4, 0, 1.1, 1.1, 1.0] },
+  { t: 'skrzynie', x: -1.5, z: -12.6, w: 2.2, d: 1.6, h: 1.0 },
   { t: 'worki', x: -1.3, z: -8.5, w: 1.7, d: 1.2, h: 1.15 },
   { t: 'beczki', x: 5.1, z: -8.1, w: 1.7, d: 0.85, h: 1.05 },
   { t: 'studnia', x: 7.9, z: -11.4, w: 1.7, d: 1.7, h: 0.95 },
-  { t: 'stragan', x: 7.7, z: -17.6, w: 2.4, d: 1.0, h: 1.05 },
+  { t: 'stragan', x: 10.2, z: -18.4, w: 2.4, d: 1.0, h: 1.05 },
   { t: 'skrzynia', x: 9.6, z: -4.6, w: 1.25, d: 1.25, h: 1.25 },
   { t: 'donice', x: 11.4, z: -10.9, w: 1.3, d: 0.9, h: 0.95 },
   { t: 'donice', x: 15.2, z: -5, w: 1.5, d: 0.9, h: 1.0, y: TOP },

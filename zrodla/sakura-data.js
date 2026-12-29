@@ -60,8 +60,8 @@ for (const [x, z, s] of STONES) both(x - s, 0, z - s, x + s, LAND, z + s);
 const B = BASIN.top, R = RIDGE.top, L = LAND;
 export const ROCKS = [
   // obrzeże misy: wysokie skały tylko w narożnikach, dalej niski próg – staw i drzewo widać z daleka (strona A i zachód; reszta = obrót)
-  [-5.8, -4.5, -3.4, -3.2, 0, 3.5], [-1.2, -4.4, 1.9, -3.4, 0, 2.55],
-  [-5.9, -3.3, -4.8, -1.5, 0, 2.55], [-5.9, 2.3, -4.7, 4.4, 0, 3.4],
+  [-5.8, -4.5, -4.0, -3.2, 0, 3.5], [-1.2, -4.4, 1.9, -3.4, 0, 2.2],
+  [-5.9, -3.3, -4.8, -1.5, 0, 2.2], [-5.9, 2.6, -4.7, 4.4, 0, 3.4],
   // wokół dolnego źródła: tylko niskie, środek otwarty na wodospad
   [-7.3, -11.2, -5.2, -9.9, L, 1.65], [-0.4, -11.1, 1.6, -9.8, L, 1.62], [1.7, -8.4, 3.7, -7.1, L, 1.66],
   [-4.7, -8.1, -3.1, -6.7, 0, 1.35],                            // wysepka ze świecącym krzewem
@@ -69,11 +69,11 @@ export const ROCKS = [
   [-13.3, -6.4, -12.2, -3.9, R, 3.62], [-15.3, -2.0, -13.3, -0.5, R, 4.7], [-13.3, 0.6, -12.2, 2.6, R, 3.6],
   [-12.2, 2.7, -10.9, 4.5, L, 1.5],                             // głaz-skrót na skarpę (skok + skok)
   // dolny szlak: osłony na zmianę przy skarpie i przy misie, środek wolny
-  [-9.7, -9.0, -7.8, -7.6, L, 1.65], [-12.2, -3.3, -10.3, -1.3, L, 3.75], [-9.4, 4.4, -5.9, 5.8, L, 3.0], [-11.0, 8.7, -9.0, 10.0, L, 1.66],
-  // przedpole: po jednej dużej skale z każdej strony i niska osłona pośrodku
-  [-9.9, -16.2, -7.7, -14.3, L, 2.9], [-3.6, -15.4, -1.4, -14.1, L, 1.66], [8.6, -13.0, 10.8, -11.2, L, 2.9],
+  [-9.7, -9.0, -7.8, -7.6, L, 1.65], [-12.2, -3.3, -10.7, -1.3, L, 2.4], [-8.6, 4.4, -5.9, 5.8, L, 1.66], [-11.0, 8.7, -9.0, 10.0, L, 1.66],
+  // przedpole: duże skały z boków, przy brzegu mapy; środek otwarty, z niską osłoną
+  [-13.0, -14.2, -10.8, -12.3, L, 2.9], [-3.6, -15.4, -1.4, -14.1, L, 1.66], [13.7, -16.6, 15.9, -14.8, L, 2.9],
   // zasłona spawnu
-  [-3.5, -19.9, 0.2, -18.5, L, 2.9], [0.2, -19.7, 3.2, -18.4, L, 3.3],
+  [-2.7, -20.7, 0.1, -19.3, L, 2.9], [0.1, -20.5, 2.6, -19.2, L, 3.3],
 ].map(([x0, z0, x1, z1, y0, y1]) => [x0, y0, z0, x1, y1, z1]);
 // Skały mają ścięte rogi, więc zamiast pełnego prostokąta dostają dwie skrzyżowane bryły (rogi puste): strzał obok ściętego rogu nie
 // zatrzymuje się w powietrzu, a gracz ślizga się po rogu. Skały na krawędzi misy są pełne do wysokości brzegu (uszczelniają ją), wyżej też mają ścięte rogi.
@@ -94,7 +94,7 @@ box(-TREE.r, TREE.rootTop, -TREE.r, TREE.r, TREE.h, TREE.r);
 // t: typ, x/z: środek, y: podstawa (domyślnie grunt); kolizje względem środka liczy localBoxes()
 export const OBJECTS = [
   { t: 'tree', x: -14.4, z: -15.6, s: 1.0 },                   // mniejsze drzewa (pień + głaz z korzeniami)
-  { t: 'tree', x: 11.2, z: -17.4, s: 1.0 },
+  { t: 'tree', x: 13.4, z: -19.6, s: 1.0 },
   { t: 'tree', x: -15.9, z: -4.6, y: R, s: 0.8 },
   { t: 'log', x: 6.0, z: -14.6 },                                // zwalone pnie (niska osłona, strzela się znad niej)
   { t: 'log', x: -11.2, z: -19.4 },
