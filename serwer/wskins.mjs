@@ -1,5 +1,5 @@
 // Skiny broni: lista id i progów (ta sama co WSKINS w zrodla/weapon-skins.js – id muszą się zgadzać).
-// free = każdy, mid = od wskin.mid tokenów (Ekwipunek, domyślnie 5 mln), legend = od wskin.legend (domyślnie 10 mln).
+// free = każdy, mid = od wskin.mid tokenów (Ekwipunek, domyślnie 1 mln, w SOL 0,4), legend = od wskin.legend (domyślnie 2 mln, w SOL 1).
 // Serwer przyjmuje od gracza tylko skiny z dostępnego progu i rozsyła je innym graczom (widać je u przeciwników i botów).
 export const TIERS = {
   desert: 'free', woodland: 'free', urban: 'free',

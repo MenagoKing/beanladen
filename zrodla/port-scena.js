@@ -455,7 +455,7 @@ function paint(rand) {
     ring(bx + 4.6, hz, 1.24, 1.32, 0, PI * 2, y2, L); ring(bx + 0.9, hz, 4.55, 4.63, -H2, H2, y2 + 0.002, L); ring(bx + 0.9, hz, 0.82, 0.88, -H2, H2, y2, L);
     // żółte linie placu: droga dla ciężarówek, miejsce startu, przejście pod mostem
     const Y = '#efb93c', yl = (a, b, c, d) => R(a, b, c, d, 0.01, Y, true);
-    yl(9.0, -9.6, 9.14, 6.1); yl(13.7, -9.6, 13.84, 6.1); yl(-3.9, -9, -3.76, -3.2); yl(3.76, -9, 3.9, -3.2); yl(-2.6, -26.2, 2.6, -26.06); yl(-2.6, -22.0, 2.6, -21.86); yl(-2.6, -26.2, -2.46, -21.86); yl(2.46, -26.2, 2.6, -21.86);
+    yl(8.2, -7.2, 8.34, 6.1); yl(12.7, -7.2, 12.84, 6.1); yl(-3.9, -9, -3.76, -3.2); yl(3.76, -9, 3.9, -3.2); yl(-2.6, -26.2, 2.6, -26.06); yl(-2.6, -22.0, 2.6, -21.86); yl(-2.6, -26.2, -2.46, -21.86); yl(2.46, -26.2, 2.6, -21.86);
     for (let i = 0; i < 6; i++) { const a = -3.4 + i * 1.25, pts = [[a, -4.4], [a + 0.55, -4.4], [a + 0.15, -3.4], [a - 0.4, -3.4]].map(([p, q]) => [p * s, q * s]); if (a < 3.4) P.poly(pts, 0.01, Y, true); }
   }
   // pęknięcia, plamy oleju i zacieki malowane w atlasie, poza boiskami; druga połowa mapy dostaje ten sam układ obrócony o 180°
@@ -514,11 +514,11 @@ function side(s, rand) {
     for (let i = 0; i < 2; i++) weeds(S, p.x + (rand() < 0.5 ? -1 : 1) * (p.w / 2 + 0.05), p.z + (rand() - 0.5) * p.d, rand, 3);
   }
   // drobiazgi: kable na betonie, worek, przewrócony taboret, piłka, puszki, zielsko w szczelinach
-  cable(S, [[3.9, -8.6], [2.2, -9.3], [0.8, -8.2], [-1.4, -8.4], [-3.0, -6.6], [-3.6, -4.2], [-4.3, -3.1]]); cable(S, [[-6.6, -17.7], [-5.4, -16.2], [-4.4, -15.6], [-2.2, -16.4], [0.6, -15.4], [3.4, -16.0], [5.1, -14.9]], 0.028); cable(S, [[7.9, -9.4], [8.7, -10.4], [9.0, -12.2], [9.7, -13.4]], 0.026);
+  cable(S, [[3.9, -8.6], [2.2, -9.3], [0.8, -8.2], [-1.4, -8.4], [-3.0, -6.6], [-3.6, -4.2], [-4.3, -3.1]]); cable(S, [[-9.7, -17.7], [-7.9, -16.9], [-5.2, -15.7], [-2.2, -16.4], [1.2, -15.4], [5.0, -15.6], [8.5, -13.4]], 0.028); cable(S, [[11.3, -9.2], [11.9, -10.2], [12.0, -12.2], [12.8, -13.4]], 0.026);
   zTypem(TKANINA, () => S.add('D', worek(0.9, 0.3, 0.55, rand), '#d3d6d6', M4(-10.9, 0.12, -11.6, 0.06, 0.7))); stool(S, 0, 0, '#5aa6c4', 'D', M4(3.35, 0.2, 2.75, 0, 0.5, H2)); S.add('D', new THREE.SphereGeometry(0.13, 20, 14), '#d9692c', M4(-12.3, 0.13, -13.6)); for (const [a, b] of [[0.3, 0.2], [H2 + 0.3, 0.2], [0.3, H2 + 0.2]]) S.add('R', new THREE.TorusGeometry(0.1295, 0.0032, 4, 28), '#3a2620', M4(-12.3, 0.13, -13.6, a, b));
   for (let i = 0; i < 12; i++) { const x = (rand() * 2 - 1) * 15.6, z = -rand() * 26.6, c = pick(rand, [RED, TEAL, YELLOW]), a = rand() * 6; if (contact(x, z) < 0.98 || naBoisku(x, z)) continue; S.add('R', new THREE.CylinderGeometry(0.033, 0.033, 0.12, 12), c, M4(x, 0.034, z, 0, a, H2)); S.add('R', new THREE.CylinderGeometry(0.029, 0.029, 0.124, 12), '#c9ccd2', M4(x, 0.034, z, 0, a, H2)); }   // puszki
   for (let i = 0; i < 34; i++) { const gx = rand() < 0.5, x = gx ? Math.round(((rand() * 2 - 1) * 15) / 3.4) * 3.4 : (rand() * 2 - 1) * 15.7, z = gx ? -rand() * 26.5 : -Math.round((rand() * 26) / 3) * 3; if (Math.abs(x) < 15.8 && !SOLIDS.some((c) => x * s > c[0] && x * s < c[3] && z * s > c[2] && z * s < c[5])) weeds(S, x, z, rand, 3 + Math.floor(rand() * 4)); }
-  S.decal(s > 0 ? 'stA' : 'stB', 2.0, 2.0, M4(0, 0.022, -24, -H2, PI)); S.decal('st07', 1.5, 1.5, M4(11.1, 0.022, -8.2, -H2, PI));
+  S.decal(s > 0 ? 'stA' : 'stB', 2.0, 2.0, M4(0, 0.022, -24, -H2, PI)); S.decal('st07', 1.5, 1.5, M4(10.5, 0.022, -5.2, -H2, PI));
 }
 
 // ---------------- otoczenie (poza polem gry): nabrzeże, uliczka, stosy kontenerów, magazyny, żurawie ----------------

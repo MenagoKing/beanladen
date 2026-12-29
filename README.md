@@ -18,11 +18,16 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   - **Z botem:** mecz 1v1 z botem bez stawki, na wybranej albo losowej mapie, do 3, 6 albo 9 wygranych rund, trzy poziomy trudności (`zrodla/bot.js`, drogi po mapie: `zrodla/siatka.js`).
   - **Arena treningowa:** do 20 celów na wybranej mapie, gracz chodzi swobodnie; liczba, odległość, strony, ruch i życie celów oraz statystyki – ustawienia w lobby i w grze pod B (`zrodla/trening.js`).
   - **5v5:** na razie tylko zapowiedź (nieaktywny kafelek).
-  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z czternastu map.
+  - **1v1:** mecz z prawdziwym graczem o stawkę do 6 wygranych rund (serwer meczów), na jednej z piętnastu map.
   - **Deathmatch:** za darmo, stałe lobby do 20 graczy (wchodzisz i wychodzisz kiedy chcesz), widok z oczu (wymaga serwera gry – szczegóły niżej).
-- **Mapy:** w rotacji 1v1 jest czternaście map (Deathmatch gra na wszystkich poza Portem, Kanionem, Wyspą, Lodospadem i Świątynią): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
+- **Mapy:** w rotacji 1v1 jest piętnaście map (Deathmatch gra na wszystkich poza Portem, Kanionem, Wyspą, Lodospadem, Świątynią i Sakurą): trzy oryginalne mapy BEANLADEN – Oaza, Magazyn, Baza (modele GLB, id `OazaBL`, `MagazynBL`, `BazaBL`,
   pliki `zrodla/oazabl-data.js`, `magazynbl-data.js`, `bazabl-data.js`; zwykły build zapisuje ich modele jako `gra/*.glb`) oraz mapy z GTASSAULT:
-  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion, Wyspa, Lodospad i Świątynia (id `Swiatynia`). Do tego Strzelnica.
+  Bagno (id `Oaza`), Jachty (id `Magazyn`), Salon (id `Baza`), Igloo (id `Iglo`), Kaskady, Mars oraz nowe Port, Kanion, Wyspa, Lodospad, Świątynia (id `Swiatynia`) i Sakura. Do tego Strzelnica.
+  Z dopiskiem `?mapa=Sakura` w adresie (nazwa mapy z kodu) gra od razu wchodzi na tę mapę z botem, bez lobby.
+  Sakura to nocna diorama low poly zrobiona pod 1v1: misa ze świecącym źródłem i wielkim drzewem pośrodku, dwie skarpy po bokach, szerokie drogi wyłożone płytami i pojedyncze duże skały do krycia (najwyższe przy brzegach, przy środku niskie); strona A świeci na pomarańczowo, a strona B na różowo. Strona B to
+  strona A obrócona o 180°, więc obaj gracze mają identyczną drogę i osłony (`zrodla/sakura-data.js` – kolizje i spawny, `zrodla/sakura-scena.js` – wygląd low poly: płaskie ścianki bez faktur, `zrodla/blask.js` – poświata i barwa obrazu).
+  Ruch gracza liczy się po bryłach z `sakura-data.js`, a strzały i widoczność po dokładnym kształcie skał, także na serwerze: `zrodla/sakura-kule.js` tworzy z wyglądu mapy `narzedzia/kule.mjs`
+  (robi to `npm run build`), a czyta go `serwer/kule.mjs`. Po każdej zmianie wyglądu Sakury trzeba więc zbudować grę i zrestartować serwer.
   Bagno to przystań na bagnie budowana w kodzie (`zrodla/oaza-data.js` – kolizje i spawny, `zrodla/bagno-scena.js` – wygląd): sklepik z przynętą na palach,
   pomosty, dwa hydroplany, przyczepy kempingowe, dęby z korzeniami, beczki i rozlewisko, którym się brodzi; niebo i światło ustawia `zrodla/klimaty.js`.
   Po zmianie kolizji mapy serwer meczów trzeba zrestartować (czyta `zrodla/*-data.js` przy starcie).
@@ -30,11 +35,11 @@ Wersja w jednym pliku do otwarcia dwuklikiem (bez serwera): `npm run build:offli
   serwisy na obu końcach (tu startują gracze) i pokoje (szatnia z szafkami, biuro, poczekalnia, gabinet). Hala i kolizje są budowane w kodzie
   w `zrodla/baza-data.js` (serwer czyta tę samą mapę, w kodzie nadal „Baza”), ulica i miasto wokół są w `zrodla/klimaty.js`.
   Port to terminal kontenerowy nad zatoką o zachodzie słońca (`zrodla/port-data.js` – kolizje i spawny, `zrodla/port-scena.js` – wygląd, `zrodla/gladkie.js` – zaokrąglone kształty i malowana tekstura powierzchni, `zrodla/ozdoby.js` – pnącza, liny i sprzęt na kontenerach, `zrodla/nadruki.js` – brud, plakaty i szablonowa czcionka): 32 × 54 m, idealnie symetryczny
-  po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i labirynt kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną.
+  po obrocie o 180°. Trzy drogi: środek pod mostem między barami, boisko z ciężarówką i przejście wzdłuż kontenerów z tunelem; na most i tarasy wchodzi się schodami albo drabiną. Kontenery i ciężarówki stoją przy krawędziach placu, więc środek jest otwarty.
   Kanion to górnicze miasteczko w piaskowcowym wąwozie o zachodzie słońca (`zrodla/kanion-data.js` – kolizje i spawny, `zrodla/kanion-scena.js` – wygląd, `zrodla/skaly.js` – fazowane głazy, bruk, łuki, dachówki i kaktusy): 32 × 54 m, idealnie symetryczny
-  po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (cztery wejścia i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
+  po obrocie o 180°. Każdy gracz ma po jednej stronie miasteczko z arkadami, a po drugiej pustynię z głazami; w środku stoi skała z kopalnią (szerokie wejścia, środkiem przelotowa, i szyb z dwiema drabinami), a jej wierzch łączą z tarasami dwa skalne łuki.
   Wyspa to złota wyspa rybaków na turkusowym morzu o zachodzie słońca (`zrodla/wyspa-data.js` – kolizje i spawny, `zrodla/wyspa-scena.js` – wygląd, `zrodla/wyspa-rzeczy.js` – rury, rośliny, latarnie, łodzie i chatki, `zrodla/siatka-swiatla.js` – miękkie światło: zacienienie kątów, odbicie od piasku i blask latarni liczone raz do małej tekstury 3D): 32 × 54 m, idealnie symetryczna
-  po obrocie o 180°. W środku stoi otwarta ruina z sześcianów ze źródłem (przejścia z czterech stron, dach 3,2 m z osłonami); każdy gracz ma po jednej stronie klif z wodospadem, grotą i rurą-mostem na dach ruiny, a po drugiej otwartą łąkę z kostkami, po których wskakuje się na dach.
+  po obrocie o 180°. W środku stoi otwarta ruina z sześcianów ze źródłem (przejścia z czterech stron, dach 3,2 m z osłonami); każdy gracz ma po jednej stronie klif z wodospadem, grotą i rurą-mostem na dach ruiny, a po drugiej otwartą łąkę z kostkami, po których wskakuje się na dach; skrzynie i kolano rury stoją z boku.
   Lodospad to leśna dolina o różowym zmierzchu, przecięta zamarzniętą rzeką (`zrodla/lodospad-data.js` – kolizje i spawny, `zrodla/lodospad-scena.js` – wygląd, `zrodla/snieg.js` – świerki, głazy ze śniegiem, bale, sople i kry): 32 × 54 m, idealnie symetryczny
   po obrocie o 180°. Rzeka leży metr niżej niż brzegi; środkiem idzie most z bali, a każdy gracz ma po jednej stronie chatę z pomostem, po drugiej śnieżną górę z lodową jaskinią (trzy wejścia i dziura w stropie).
   Świątynia to zatopione ruiny w błękitnej jaskini (`zrodla/swiatynia-data.js` – kolizje i spawny, `zrodla/swiatynia-scena.js` – wygląd): 32 × 54 m, idealnie symetryczna
@@ -69,7 +74,7 @@ F oglądanie broni, 1–4 / kółko zmiana broni, V widok zza pleców (tylko na 
 
 Kafelek otwierający ekran ekwipunku jest usunięty z lobby (sam ekran zostaje w `zrodla/arsenal.js`), zasady odblokowywania działają dalej. Na start każdy ma pistolet (Glock-18).
 Pozostałe bronie (USP-S, AK-47, M4A1-S) mają progi: ile SOL gracz musi **mieć** na saldzie w grze. Nic się nie pobiera –
-broń odblokowuje samo saldo (domyślnie 0,1 / 1 / 1,5 SOL). Stawka zamrożona na czas meczu też się liczy.
+broń odblokowuje samo saldo (domyślnie 0,02 / 0,2 / 0,3 SOL; skiny broni: rzadkie 0,4, legendarne 1 SOL). Stawka zamrożona na czas meczu też się liczy.
 
 - Działa w **1v1** (pistolet + odblokowane bronie zamiast broni drużyn) i w **Deathmatch** (drabinka broni za zabójstwa pomija bronie bez odblokowania).
   Z botem i Strzelnica: wszystkie bronie jak dawniej.

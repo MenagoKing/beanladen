@@ -18,10 +18,12 @@ export const NETWORKS = ['mainnet-beta', 'devnet', 'testnet'];
 export const UNITS = ['sol', 'token', 'hold'];
 export const DEFAULTS = {
   enabled: true, unit: 'sol', mint: '', symbol: 'TOKEN', network: 'mainnet-beta', refresh: 120,
-  need: { usps: 0.1, ak47: 1, m4a1s: 1.5 },    // progi w jednostce `unit` (SOL albo tokeny; 'hold' – tokeny)
+  need: { usps: 0.02, ak47: 0.2, m4a1s: 0.3 },  // progi w jednostce `unit` (SOL albo tokeny; 'hold' – tokeny)
   skinDefault: 0, skinNeed: {},                                        // skiny z kreatora: próg domyślny (0 = każdy skin za darmo) i progi poszczególnych skinów (id -> ilość)
-  wskin: { mid: 5e6, legend: 1e7 },                                    // skiny broni: średnie od 5 mln, legendarne od 10 mln (jednostka jak progi broni – w trybie 'hold' tokeny)
+  wskin: { mid: 1e6, legend: 2e6 },                                    // skiny broni w tokenach: średnie od 1 mln, legendarne od 2 mln
+  wskinSol: { mid: 0.4, legend: 1 },                                   // skiny broni, gdy progi są w SOL
 };
+const PRICES = 2;                                                       // wersja cen: ustawienia zapisane przed obniżką (bez `v`) serwer raz obniża (cheaper)
 const MIN_GAP = 10e3;                                                   // ręczne „Sprawdź saldo” (token) najwyżej co 10 s
 export const QUEUE_AGE = 10 * 60e3;                                     // kolejka: saldo tokenu starsze niż 10 min jest sprawdzane jeszcze raz
 
@@ -29,7 +31,7 @@ const isMint = (s) => { if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return fal
 export function sanitize(src) {
   const s = src && typeof src === 'object' ? src : {}, D = DEFAULTS;
   const mint = String(s.mint ?? D.mint).trim();
-  const need = {};
+  const need = {}, W = (UNITS.includes(s.unit) ? s.unit : D.unit) === 'sol' ? D.wskinSol : D.wskin;
   const amt = (v, d) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.min(1e15, Math.round(n * 1e6) / 1e6) : d; };
   const skinNeed = {};
   for (const [id, v] of Object.entries(s.skinNeed && typeof s.skinNeed === 'object' ? s.skinNeed : {}).slice(0, 300)) {
@@ -37,6 +39,7 @@ export function sanitize(src) {
   }
   for (const g of GUNS) { const v = Number(s.need && (s.need[g] ?? s.need[OLD[g]])); need[g] = Number.isFinite(v) && v >= 0 ? Math.min(1e15, Math.round(v * 1e6) / 1e6) : D.need[g]; }
   return {
+    v: PRICES,
     enabled: s.enabled === undefined ? D.enabled : (s.enabled === true || s.enabled === 'true' || s.enabled === 1),
     unit: UNITS.includes(s.unit) ? s.unit : D.unit,
     mint: isMint(mint) ? mint : '',
@@ -45,9 +48,18 @@ export function sanitize(src) {
     refresh: Math.max(30, Math.min(3600, Math.round(Number(s.refresh) || D.refresh))),
     need,
     skinDefault: amt(s.skinDefault, D.skinDefault),
-    wskin: { mid: amt(s.wskin && s.wskin.mid, D.wskin.mid), legend: amt(s.wskin && s.wskin.legend, D.wskin.legend) },
+    wskin: { mid: amt(s.wskin && s.wskin.mid, W.mid), legend: amt(s.wskin && s.wskin.legend, W.legend) },
     skinNeed,
   };
+}
+// ustawienia z bazy zapisane przed obniżką cen: każdy próg 5 razy niższy (raz – wynik ma już `v`). null = nie ma czego obniżać
+export function cheaper(src) {
+  if (!src || typeof src !== 'object' || src.v >= PRICES) return null;
+  const c = sanitize(src), cut = (n) => Math.round(n / 5 * 1e6) / 1e6, had = (g) => src.need && (src.need[g] ?? src.need[OLD[g]]) !== undefined;
+  for (const g of GUNS) if (had(g)) c.need[g] = cut(c.need[g]);           // brak w zapisie = już nowa cena domyślna
+  for (const k of ['mid', 'legend']) if (src.wskin && src.wskin[k] !== undefined) c.wskin[k] = c.unit === 'sol' && c.wskin[k] >= 1e6 ? DEFAULTS.wskinSol[k] : cut(c.wskin[k]);   // miliony SOL = stary próg w tokenach
+  c.skinDefault = cut(c.skinDefault); for (const id of Object.keys(c.skinNeed)) c.skinNeed[id] = cut(c.skinNeed[id]);
+  return c;
 }
 const isToken = (c) => c.unit === 'token';
 export const isHold = (c) => !!c && c.unit === 'hold';

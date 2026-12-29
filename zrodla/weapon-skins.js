@@ -1,8 +1,8 @@
 // Skiny broni (GTASSAULT): wzory nakładane w czasie gry na materiały modeli broni (shader – bez dodatkowych tekstur).
 // Trzy progi jak w Ekwipunku za trzymanie tokena (serwer: serwer/wskins.mjs i arsenal.mjs → wskin.mid / wskin.legend):
 //   free   – każdy (0 tokenów): proste kamuflaże,
-//   mid    – od 5 mln tokenów: wzory z detalem (tygrys, karbon, neon Miami, chrom…),
-//   legend – od 10 mln tokenów: metale szlachetne i animowane, świecące wzory (złoto, damast, lawa, galaktyka, hologram).
+//   mid    – od 1 mln tokenów (0,4 SOL): wzory z detalem (tygrys, karbon, neon Miami, chrom…),
+//   legend – od 2 mln tokenów (1 SOL): metale szlachetne i animowane, świecące wzory (złoto, damast, lawa, galaktyka, hologram).
 // Wzór idzie tylko na metal i plastik (części o niskim nasyceniu koloru) – drewno zostaje drewnem; jasność oryginalnej tekstury
 // zostaje jako detal (krawędzie, zarysowania, nity), więc skin wygląda jak lakier na broni, a nie jak płaska naklejka.
 // Wybór gracza (skin dla każdej broni osobno) – localStorage 'fasolka-wskins'; serwer sprawdza próg przy wejściu do meczu.

@@ -12,7 +12,7 @@ export const MORZE = -4.6;                                                     /
 // ---------------- ruina pośrodku ----------------
 export const RUINA = {
   x: 4.8, z: 3.6, otwor: [1.6, 1.4],                                           // połowa obrysu dachu i otworu nad źródłem
-  filary: [[-4.8, -3.6, -2.0, -1.2], [2.0, -3.6, 4.8, -0.6]],                  // [x0, z0, x1, z1] – strona A; między nimi przejścia
+  filary: [[-4.8, -3.6, -2.7, -1.6], [2.7, -3.6, 4.8, -1.4]],                  // [x0, z0, x1, z1] – strona A; między nimi przejścia
   zrodlo: [0.6, 1.15],                                                         // promień i wysokość fontanny; z każdej strony zostaje 1,4 m przejścia
   skos: { x: 2.55, z: -0.05, b: 1.7, d: 1.9, h: 2.35 },                        // przechylony sześcian na dachu (osłona), na nim większy
   gora: { x: 2.75, z: -0.2, b: 3.0, y0: 5.55, y1: 8.6 },
@@ -21,7 +21,7 @@ export const RUINA = {
 export const KOSTKI = [                                                        // pomarańczowe kostki: [x0, z0, x1, z1, wysokość]
   [2.3, -7.0, 3.9, -5.4, 0.85], [3.7, -5.4, 5.3, -3.62, 1.65], [4.82, -3.6, 6.5, -1.9, 2.45],   // schody na dach ruiny
 ];
-export const SKRZYNIE = [[5.3, -17.3, 7.4, -15.2, 2.7], [7.4, -16.7, 8.5, -15.6, 1.0]];   // drewniane skrzynie obok wielkiej rury
+export const SKRZYNIE = [[8.4, -19.6, 10.5, -17.5, 2.7], [10.5, -19.0, 11.6, -17.9, 1.0]];   // drewniane skrzynie z boku, żeby łąka przed ruiną była otwarta
 export const KLADKA = { x: 1.6, z: -10.45, kat: -0.593, szer: 1.7, dl: 3.3, h: 0.14 };   // mostek z desek nad strumieniem (środkowa droga): środek, obrót (prostopadle do nurtu), wymiary; oba końce stoją na suchym brzegu
 // ---------------- klif z grotą, schody, rura-most ----------------
 export const KLIF = { x0: -16, x1: -10, z0: -15, z1: -1.2 };
@@ -31,11 +31,11 @@ export const MOST = { x0: -10, x1: -4.8, z0: -3.5, z1: -1.2, h: 2.35, pek: [-8.5
 export const RYNNA = { z0: -10.45, z1: -9.05, h: 1.05, x1: -9.55, stopnie: [-15.9, -14.2, 0.7, 0.52] };   // stopnie: [x0, x1, głębokość, wysokość] po obu stronach rury            // rura leżąca na klifie; z jej końca leci wodospad
 export const KLIF_SKALY = [[-11.2, -14.2, -10.1, -12.6, 1.05], [-11.0, -6.9, -10.1, -5.3, 1.05]], KLIF_SKRZYNIA = [-15.9, -7.2, -14.2, -5.5, 1.9];   // na klifie: wysokość ponad TOP
 // ---------------- wielka rura przed spawnem ----------------
-export const RURA = { x0: -4.1, x1: 3.7, z0: -19.5, z1: -16.7, h: 2.75, wejscie: [-1.0, 0.8] };           // otwarte końce i wyrwa od strony spawnu
+export const RURA = { x0: -3.1, x1: 2.9, z0: -19.5, z1: -16.7, h: 2.75, wejscie: [-1.0, 0.8] };           // otwarte końce i wyrwa od strony spawnu
 // ---------------- osłony na łące ----------------
-export const KOLANO = [[7.9, -6.65, 9.95, -5.15, 1.5], [9.95, -6.75, 11.65, -5.05, 2.4]];                 // urwane kolano rury: leżący odcinek i komin
-export const SKALY = [[12.5, -17.9, 15.1, -15.6, 1.95], [-6.9, -14.4, -4.7, -12.7, 1.2], [12.7, -11.0, 14.6, -9.4, 1.15]];
-export const PNIE = [[-7.4, -18.6, 'k'], [10.9, -20.8, 'l'], [-7.6, -5.9, 'l'], [7.6, -10.2, 'k']];       // rośliny z grubym pniem: k = krążki, l = kostkowe liście
+export const KOLANO = [[11.9, -6.65, 13.95, -5.15, 1.5], [13.95, -6.75, 15.65, -5.05, 2.4]];                 // urwane kolano rury: leżący odcinek i komin
+export const SKALY = [[13.3, -17.9, 15.7, -15.6, 1.95], [-6.9, -14.4, -4.7, -12.7, 1.2], [12.7, -11.0, 14.6, -9.4, 1.15]];
+export const PNIE = [[-7.4, -18.6, 'k'], [10.9, -20.8, 'l'], [-7.6, -5.9, 'l'], [11.2, -9.6, 'k']];       // rośliny z grubym pniem: k = krążki, l = kostkowe liście
 export const PIEN = 0.2;
 // strumienie (tylko wygląd, brodzi się po kostki): [pół szerokości, punkty…]
 export const STRUMIENIE = [

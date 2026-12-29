@@ -448,7 +448,7 @@ export function createArsenal({ root, getLang, toast = () => {}, sfx = {}, walle
   }
 
   // skiny broni: najwyższy dostępny próg z salda (jak serwer: Arsenał wyłączony = wszystkie)
-  const wsNeed = () => (s && s.wskin) || { mid: 5e6, legend: 1e7 };
+  const wsNeed = () => (s && s.wskin) || { mid: 1e6, legend: 2e6 };
   const wsRank = () => { if (!s || !active()) return s ? 2 : 0; if (!acct()) return 0; const b = bal(), n = wsNeed(); return b + 1e-9 >= n.legend ? 2 : b + 1e-9 >= n.mid ? 1 : 0; };
   let tryOn = null;                                                   // przymierzany (zablokowany) skin: { gun, id }
   let tab = 'guns', skSig = '';
