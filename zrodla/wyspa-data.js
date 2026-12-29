@@ -12,8 +12,8 @@ export const MORZE = -4.6;                                                     /
 // ---------------- ruina pośrodku ----------------
 export const RUINA = {
   x: 4.8, z: 3.6, otwor: [1.6, 1.4],                                           // połowa obrysu dachu i otworu nad źródłem
-  filary: [[-4.8, -3.6, -2.0, -1.2], [1.6, -3.6, 4.8, -0.6]],                  // [x0, z0, x1, z1] – strona A; między nimi przejścia
-  zrodlo: [0.95, 1.3],                                                         // połowa boku i wysokość pionowej rury ze źródłem
+  filary: [[-4.8, -3.6, -2.0, -1.2], [2.0, -3.6, 4.8, -0.6]],                  // [x0, z0, x1, z1] – strona A; między nimi przejścia
+  zrodlo: [0.6, 1.15],                                                         // promień i wysokość fontanny; z każdej strony zostaje 1,4 m przejścia
   skos: { x: 2.55, z: -0.05, b: 1.7, d: 1.9, h: 2.35 },                        // przechylony sześcian na dachu (osłona), na nim większy
   gora: { x: 2.75, z: -0.2, b: 3.0, y0: 5.55, y1: 8.6 },
   niskie: [[-1.0, -3.6, 0.3, -2.75, 1.0]],                                     // niska osłona na brzegu dachu: [x0, z0, x1, z1, wysokość]
@@ -40,7 +40,7 @@ export const PIEN = 0.2;
 // strumienie (tylko wygląd, brodzi się po kostki): [pół szerokości, punkty…]
 export const STRUMIENIE = [
   [0.85, [-9.0, -9.75], [-7.4, -9.3], [-5.2, -8.2], [-2.7, -10.2], [0.6, -10.9], [3.6, -9.4], [6.2, -11.9], [9.4, -13.4], [12.6, -12.8], [16.2, -13.4]],
-  [0.5, [0, -0.7], [-0.2, -3.2], [-1.4, -5.6], [-3.4, -7.4], [-4.8, -8.5]],
+  [0.5, [0, -0.55], [-0.2, -3.2], [-1.4, -5.6], [-3.4, -7.4], [-4.8, -8.5]],
 ];
 export const UJSCIE = [16, -13.4];                                             // tu strumień wpada do rury i spada do morza
 
@@ -57,7 +57,7 @@ export const KAT = 0.17;
 {
   const R = RUINA, [ox, oz] = R.otwor; for (const [x0, z0, x1, z1] of R.filary) both(x0, 0, z0, x1, STROP, z1);
   both(-R.x, STROP, -R.z, R.x, TOP, -oz); both(ox, STROP, -oz, R.x, TOP, oz);  // dach dookoła otworu
-  const [q, h] = R.zrodlo; box(-q, 0, -q, q, h, q);
+  const [q, h] = R.zrodlo; for (const [a, b] of [[q, q * 0.42], [q * 0.74, q * 0.74], [q * 0.42, q]]) box(-a, 0, -b, a, h, b);   // okrągła: trzy bryły na krzyż, nie zahacza się o rogi
   const S = R.skos, n = 4; for (let i = 0; i < n; i++) { const a = (S.h * i) / n, b = (S.h * (i + 1)) / n, d = Math.tan(KAT) * ((a + b) / 2 - S.h / 2); both(S.x - S.b / 2 - d, TOP + a, S.z - S.d / 2, S.x + S.b / 2 - d, TOP + b, S.z + S.d / 2); }
   const G = R.gora; both(G.x - G.b / 2, G.y0, G.z - G.b / 2, G.x + G.b / 2, G.y1, G.z + G.b / 2);
   for (const [x0, z0, x1, z1, k] of R.niskie) both(x0, TOP, z0, x1, TOP + k, z1);
