@@ -272,7 +272,7 @@ function polac(S, k, x, y, z, w, l, kat, yaw, c, rz = 6) { const m = M4(x, y, z,
 function dach(S, k, x0, x1, z0, z1, y, h, c, { rz = 6, ok = 0.35, tynk } = {}) {   // dwuspadowy, kalenica wzdłuż Z
   const cx = (x0 + x1) / 2, w = (x1 - x0) / 2 + ok, a = Math.atan2(h, (x1 - x0) / 2), l = w / Math.cos(a), len = z1 - z0 + 0.5, zc = (z0 + z1) / 2; for (const s of [-1, 1]) { polac(S, k, cx, y + h, zc, len, l, a, s * H2, c, rz); zTypem(DREWNO, () => S.add(k, new THREE.BoxGeometry(l, 0.05, len - 0.06), DREW_C, M4(cx + (s * w) / 2, y + h - (Math.tan(a) * w) / 2 - 0.05, zc, 0, 0, -s * a))); }
   const n = Math.round(len / 0.42); for (let i = 0; i < n; i++) S.add(k, new THREE.CylinderGeometry(0.11, 0.125, len / n + 0.04, FAR ? 5 : 8, 1, true), shade(c, i % 2 ? 1.06 : 0.96), M4(cx, y + h + 0.03, zc - len / 2 + ((i + 0.5) * len) / n, H2));
-  zTypem(BETON, () => { for (const z of [z0 + 0.12, z1 - 0.12]) { const s = new THREE.Shape(); s.moveTo(x0, y - 0.02); s.lineTo(x1, y - 0.02); s.lineTo(cx, y + h - 0.04); s.closePath(); S.add(k, sciankaZ(s, 0.2, 'z', 0.02), tynk, M4(0, 0, z - 0.1)); } });
+  zTypem(BETON, () => { for (const z of [z0 + 0.12, z1 - 0.12]) { const s = new THREE.Shape(); s.moveTo(x0, y - 0.06); s.lineTo(x1, y - 0.06); s.lineTo(cx, y + h - 0.065); s.closePath();   /* szczyt chowa się w grubości deski, nie wychodzi na dachówki */ S.add(k, sciankaZ(s, 0.2, 'z', 0.02), tynk, M4(0, 0, z - 0.1)); } });
 }
 function dom(S, rand) {
   const { x0, x1, z0, z1, h } = DOM, P = S.P, zc = (z0 + z1) / 2; zTypem(BETON, () => { S.span('H', x0, 0, z0, x1, 2.95, z1, P.dom, 0.09); S.span('H', x0 + 0.02, 2.9, z0 + 0.02, x1, h, z1 - 0.02, shade(P.dom, 1.05), 0.09); });

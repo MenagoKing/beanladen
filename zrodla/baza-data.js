@@ -423,7 +423,7 @@ export function build(THREE) {
       for (let x = b[0] + 0.1; x < b[3] - 0.5; x += 0.95) { const fz = o.s < 0 ? b[5] : b[2]; paint('wall', '#d42a3a', [x, 0, fz, x + 0.85, 0.82, fz], o.s < 0 ? 'pz' : 'nz', x, x + 0.85, 0.12, 0.8, 0.008); paint('chrome', '#d8dde6', [x, 0, fz, x + 0.85, 0.82, fz], o.s < 0 ? 'pz' : 'nz', x + 0.3, x + 0.55, 0.62, 0.66, 0.015); }
       const pb = [b[0], 0, wallZ, b[3], 2.6, wallZ]; paint('wall', '#c79a62', pb, f, b[0], b[3], 1.15, 2.45, 0.01);
       const TC = ['#d42a3a', '#2f5aa8', '#f2c33a', '#3a3f4a', '#2fb67a'];
-      for (let i = 0; i < 14; i++) { const x = b[0] + 0.25 + rand() * (b[3] - b[0] - 0.5), y = 1.35 + rand() * 0.9, w = 0.05 + rand() * 0.25, hh = 0.15 + rand() * 0.3; paint('wall', TC[i % TC.length], pb, f, x, x + w, y, Math.min(2.4, y + hh), 0.02); }
+      for (let i = 0; i < 14; i++) { const x = b[0] + 0.25 + rand() * (b[3] - b[0] - 0.5), y = 1.35 + rand() * 0.9, w = 0.05 + rand() * 0.25, hh = 0.15 + rand() * 0.3; paint('wall', TC[i % TC.length], pb, f, x, x + w, y, Math.min(2.4, y + hh), 0.02 + i * 0.0015); }   // każda kartka trochę dalej od tablicy: zachodzą na siebie jak przypięte
       boxAB('wall', '#3a3f4a', b[0] + 0.4, b[4], (b[2] + b[5]) / 2 - 0.15, b[0] + 0.9, b[4] + 0.18, (b[2] + b[5]) / 2 + 0.15);   // imadło
       cyl('wall', 0.12, 0.12, 0.25, '#f2c33a', b[3] - 0.6, b[4] + 0.125, (b[2] + b[5]) / 2, 10);
     },
