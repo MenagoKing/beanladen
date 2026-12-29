@@ -295,7 +295,7 @@ function shack(H, D, G, root, rand) {
   }
   for (const s of [1, -1]) { const op = neonSign('OPEN', '#ff3f8a', { h: 0.42, font: '900 92px "Arial Black", Arial, sans-serif' }); op.position.set(0, DECK + 2.42, s * (z0 - 0.05)); op.rotation.y = s > 0 ? PI : 0; op.userData.deco = true; root.add(op); }
   D.add(new THREE.TorusGeometry(0.3, 0.08, 6, 14), '#f6f1e6', M4(-3.63, DECK + 1.5, -z0 + 0.06));
-  for (let k = 0; k < 4; k++) D.add(new THREE.TorusGeometry(0.3, 0.085, 6, 3, PI / 6), '#e8402a', M4(-3.63, DECK + 1.5, -z0 + 0.06, 0, 0, k * PI / 2));
+  for (let k = 0; k < 4; k++) D.add(new THREE.TorusGeometry(0.3, 0.097, 6, 3, PI / 6), '#e8402a', M4(-3.63, DECK + 1.5, -z0 + 0.06, 0, 0, k * PI / 2));
   D.add(new THREE.CylinderGeometry(0.42, 0.18, 0.12, 10), '#e8e8e8', M4(2.6, ridge - 0.2, 0.9, 0.6, 0.4)); D.box(0.06, 0.5, 0.06, '#888', M4(2.6, ridge - 0.45, 0.9));
   D.add(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 6), '#555', M4(-2.8, ridge - 0.1, -0.6));
 }

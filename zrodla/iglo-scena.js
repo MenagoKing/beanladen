@@ -635,8 +635,8 @@ function snowDetails(A, rand) {
     if (rand() < 0.6) R.add(jitter(new THREE.IcosahedronGeometry(0.22 + rand() * 0.25, 0), 0.08, rand), pick(rand, ['#f6f9fc', '#eef4fa']), M4(x, y + 0.02, z, 0, rand() * 6, 0, 1.3, 0.32, 1));
     else for (let k = 0; k < 4; k++) { const a = rand() * 6, l = 0.18 + rand() * 0.22; R.tris([V3(x - 0.02, y - 0.02, z), V3(x + 0.02, y - 0.02, z), V3(x + Math.cos(a) * 0.08, y + l, z + Math.sin(a) * 0.08)], pick(rand, ['#b8a070', '#a08a5a', '#c8b07a'])); }
   }
-  // ślady sanek od spawnu do sanek ze skrzyniami
-  for (let t = 0; t < 1; t += 0.04) for (const s of [-0.42, 0.42]) { const x = 1.0 + t * 2.4, z = -23.5 + t * 7.4; D.box(0.08, 0.008, 0.36, '#cbd8e5', M4(x + s * 0.95, LAND + 0.006, z - s * 0.3, 0, Math.atan2(2.4, 7.4))); }
+  // ślady sanek od spawnu do sanek ze skrzyniami (wierzch 8 mm nad najwyższym śniegiem na trasie, żeby się z nim nie przenikały)
+  for (let t = 0; t < 1; t += 0.04) for (const s of [-0.42, 0.42]) { const x = 1.0 + t * 2.4, z = -23.5 + t * 7.4; D.box(0.08, 0.03, 0.36, '#cbd8e5', M4(x + s * 0.95, LAND + 0.003, z - s * 0.3, 0, Math.atan2(2.4, 7.4))); }
 }
 // płot przeciwśnieżny (pomarańczowa siatka na drewnianych słupkach) od (ax, az) do (bx, bz) na wysokości y
 function snowFence(K, ax, az, bx, bz, y, rand) {
