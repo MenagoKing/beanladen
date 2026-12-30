@@ -216,7 +216,7 @@ function rdzen(S, x0, y0, z0, x1, y1, z1, c = '#a5714b') { zTypem(BETON, () => S
 function skala(S, rand) {
   const G = GORA, Q = KOMORA, T = KORYTARZ, B = BOK, Y = SZYB, i = 0.2, t = TOP - 0.16;
   // rdzeń: pełne bryły cofnięte za bloki (szczeliny między blokami są ciemne, światło nie przecieka)
-  rdzen(S, G.x0 + i, 0, G.z0 + i, T.x0 - i, t, T.z1 - i); rdzen(S, T.x1 + i, 0, G.z0 + i, G.x1 - i, t, T.z1 - i); rdzen(S, B.x0 + i, 0, B.z1 + i, G.x1 - i, t, Q.z1 - i); rdzen(S, B.x0 - 0.3, B.h + 0.12, B.z0 - 0.4, B.x1 - i, t, B.z1 + 0.4);
+  rdzen(S, G.x0 + i, 0, G.z0 + i, T.x0 - i, t, T.z1 - i); rdzen(S, T.x1 + i, 0, G.z0 + i, G.x1 - i, t, T.z1 - i); rdzen(S, B.x0 + i, 0, B.z1 + i, G.x1 - i, t, Q.z1 - i); rdzen(S, B.x0 + i, B.h + 0.12, B.z0 - 0.4, B.x1 - i, t, B.z1 + 0.4);
   rdzen(S, T.x0 - 0.4, Q.suf + 0.1, T.z0 + i, T.x1 + 0.4, t, T.z1 + 0.3); rdzen(S, Q.x0 - 0.3, Q.suf + 0.1, Q.z0 - 0.3, Q.x1 + 0.3, t, Y.z0 - i); rdzen(S, Y.x1 + i, Q.suf + 0.1, Y.z0 - 0.3, Q.x1 + 0.3, t, Y.z1 + 0.3);
   // ściany zewnętrzne
   const m = (f, at, a, b, y0, y1, pal, o) => mur(S, 'H', f, at, a, b, y0, y1, pal, rand, o), Z = { scina: 0.2, gora: 0.13 };
@@ -245,7 +245,7 @@ function kolowrot(S) {                                                       // 
   for (const [x, z] of SLUPKI) for (const s of [1, -1]) { zTypem(DREWNO, () => S.span('H', s * x - 0.12, TOP, s * z - 0.12, s * x + 0.12, TOP + 2.5, s * z + 0.12, DREW[(s > 0 ? 0 : 2)], 0.035)); S.cham('D', 0.32, 0.12, 0.32, ZELAZO, M4(s * x, TOP + 0.06, s * z), 0.03); }
   const Q = SLUPKI[1][0], y = TOP + 2.45; for (const s of [-1, 1]) { bal(S, 'D', V3(-Q - 0.4, y, s * Q), V3(Q + 0.4, y, s * Q), 0.22, DREW[1]); bal(S, 'D', V3(s * Q, y - 0.2, -Q - 0.25), V3(s * Q, y - 0.2, Q + 0.25), 0.18, DREW[0]); for (const q of [-1, 1]) { bal(S, 'D', V3(q * Q, y - 0.75, s * Q), V3(q * (Q - 0.6), y - 0.08, s * Q), 0.1, DREW[2]); } }
   bal(S, 'D', V3(0, y + 0.2, -Q - 0.2), V3(0, y + 0.2, Q + 0.2), 0.2, DREW[2]); S.rod('D', V3(0, y - 0.12, -0.16), V3(0, y - 0.12, 0.16), 0.24, ZELAZO, 14); for (const s of [-1, 1]) S.rod('D', V3(0, y - 0.12, s * 0.12), V3(0, y - 0.12, s * 0.17), 0.31, '#5d646f', 14); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, 0.2), 0.015); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, -0.2), 0.015);
-  S.rod('D', V3(-Q, TOP + 1.05, -Q - 0.25), V3(-Q, TOP + 1.05, -Q + 0.25), 0.15, DREW[1], 10); S.rod('R', V3(-Q + 0.1, TOP + 1.15, -Q), V3(-0.22, y - 0.05, 0), 0.016, LINA, 4);
+  { const h = TOP + 1.05, r = (a, b, g, c, n) => S.rod('D', V3(-Q, h, -Q + a), V3(-Q, h, -Q + b), g, c, n); r(-0.3, 0.58, 0.035, ZELAZO, 8); r(0.2, 0.52, 0.11, DREW[1], 10); for (const a of [0.16, 0.52]) r(a, a + 0.04, 0.19, ZELAZO, 12); r(0.25, 0.47, 0.128, LINA, 10); S.cham('D', 0.05, 0.34, 0.03, ZELAZO, M4(-Q, h + 0.15, -Q - 0.28), 0.01); S.rod('D', V3(-Q, h + 0.29, -Q - 0.28), V3(-Q, h + 0.29, -Q - 0.44), 0.028, DREW[2], 8); S.rod('R', V3(-Q + 0.05, h + 0.11, -Q + 0.36), V3(-0.22, y - 0.05, 0), 0.016, LINA, 4); }   // bęben z liną obok słupa, oś przechodzi przez słup, korba na zewnątrz
   proporce(S, V3(Q, y + 0.05, -Q), V3(Q, y + 0.05, Q), 0.18, ['#dd6a3e', KREM, '#35a0a0', '#efb340'], 7); proporce(S, V3(-Q, y + 0.05, Q), V3(-Q, y + 0.05, -Q), 0.18, ['#35a0a0', KREM, '#dd6a3e', '#efb340'], 7);
   for (const s of [1, -1]) latarnia(S, s * Q, y - 0.72, -s * 0.55, { i: 0.6, haczyk: 0.16 });
 }
@@ -324,7 +324,6 @@ function miasteczko(S, rand) {
   FAR = true; zTypem(BETON, () => { for (let k = 0; k < 15; k++) { const w = k * 0.52, y = TOP + 0.14 + k * 0.27; S.box('F', 0.56, 0.27, 2.3, k % 2 ? '#f0d5a8' : '#e8cb9c', M4(16.3 + w, y, -4.0 - Math.max(0, k - 7) * 0.12)); S.box('F', 0.56, 8, 2.3, '#cfa673', M4(16.3 + w, y - 4.13, -4.0 - Math.max(0, k - 7) * 0.12)); for (const s of [-1, 1]) S.box('F', 0.6, 1.05, 0.3, A, M4(16.3 + w, y + 0.3, -4.0 - Math.max(0, k - 7) * 0.12 + s * 1.3)); } });
   kam(23.2, 28, -8.8, -4.6, 3, 7.6, 2); kam(22.4, 27, -1.8, 2.8, 3, 6.4, 3, 1.5); kam(21.6, 27, -14.8, -10.2, 2, 8.4, 0, 1.6); kam(20.2, 25, -21, -16.4, 0, 9.0, 1, 1.5); kam(27.5, 33, -13, -8, 6, 8.5, 1, 1.7); kam(28, 33, -3, 2, 7, 7.2, 0, 1.6);
   for (const [x, z, y] of [[23.2, -7.6, 8.4], [23.2, -5.8, 8.4], [22.4, -0.8, 7.4], [22.4, 1.6, 7.4], [21.6, -13.4, 8.3], [21.6, -11.6, 8.3], [20.2, -19.8, 7.2], [20.2, -17.6, 7.2], [27.5, -11.8, 12.4], [27.5, -9.4, 12.4], [28, -1.6, 12.2], [28, 0.8, 12.2]]) okno(S, 'x-', x, z, y, 0.8, 1.3, { okn: true }); FAR = false;
-  { const y = 6.0; S.rod('R', V3(DOM.x1 - 0.4, y + 0.9, DOM.z1), V3(16.1, y + 0.6, -10.5), 0.012, '#4b3a30', 3); }
 }
 // kamienna posadzka z nieregularnych płyt, zlicowana z wysokością y
 function posadzka(S, x0, z0, x1, z1, y, rand, oczko = 0.78) { zTypem(BETON, () => { for (const p of bruk(x0, z0, x1, z1, oczko, 0.035, rand, 0.07)) S.add('R', plyta(p, 0.05, 0.022), pick(rand, ['#efd3a4', '#e6c592', '#f3dcb3', '#e2bd8a', '#ecc99b']), M4(0, y - 0.05, 0)); }); }
