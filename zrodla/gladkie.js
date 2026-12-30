@@ -40,13 +40,14 @@ let TEX = null, MAT = null, ZIEMIA = null, FARBA_Z = null;
 function maluj(m, starta = false) {
   m.map = TEX || (TEX = tekstura());
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float typ;\nvarying vec4 vTyp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTyp = vec4(typ < 0.5, typ > 0.5 && typ < 1.5, typ > 1.5 && typ < 2.5, typ > 2.5);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTyp;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float typ;\nvarying vec4 vTyp;\nvarying float vTrawa;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTyp = vec4(typ < 0.5, typ > 0.5 && typ < 1.5, typ > 1.5 && typ < 2.5, typ > 2.5);\nvTrawa = step(3.5, typ);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTyp;\nvarying float vTrawa;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vTrawa > 0.5) normal = normalize(vNormal);')      // źdźbło świeci tak samo z obu stron
       .replace('#include <map_fragment>', 'vec4 dt = texture2D(map, vMapUv);\n' + (starta ? 'float ub = dt.r * 0.45 + dt.b * 0.55 + (texture2D(map, vMapUv * 3.1).b - 0.5) * 0.5; if (vTyp.w > 0.5 && ub > 0.62) discard;\nfloat rys = dt.b - 0.5;' : 'float rys = dot(dt, vTyp) - 0.5;') + '\ndiffuseColor.rgb *= 1.0 + rys * dot(vTyp, vec4(0.42, 0.95, 0.62, 0.5));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(dot(vTyp, vec4(0.6, 0.8, 0.95, 0.92)) - rys * 0.35, 0.3, 1.0);');
   };
-  m.customProgramCacheKey = () => 'port-gladkie' + starta;
+  m.customProgramCacheKey = () => 'port-gladkie2' + starta;
   return m;
 }
 export const gladkie = () => MAT || (MAT = maluj(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, side: THREE.DoubleSide })));
@@ -87,7 +88,7 @@ export class KitG {
   constructor(lisc = false) { this.L = { solid: [], glow: [] }; this.lisc = lisc; }   // lisc: siatka liści (każde 6 wierzchołków to nasada, prawy bok, czubek, nasada, czubek, lewy bok)
   add(geo, color, m, kind = 'solid') {
     let g = geo.index ? geo.toNonIndexed() : geo.clone(); if (!g.attributes.normal) g = wygladz(g);
-    const p = g.attributes.position.array, n = p.length / 3, faza = g.attributes.faza, uv = new Float32Array(n * 2), col = new Float32Array(n * 3), tt = new Float32Array(n).fill(typ);
+    const p = g.attributes.position.array, n = p.length / 3, faza = g.attributes.faza, uv = new Float32Array(n * 2), col = new Float32Array(n * 3), tt = new Float32Array(n).fill(geo.userData.trawa ? 4 : typ);
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.morphAttributes = {}; g.clearGroups();
     // współrzędne tekstury z położenia w bryle: słoje i pociągnięcia pędzla biegną wzdłuż dłuższego boku (na farbie: w pionie)
@@ -141,12 +142,21 @@ export function kolo2(r, sz, seg = 18) {
   const h = sz / 2, L = (pr) => { const g = new THREE.LatheGeometry(pr.map(([x, y]) => new THREE.Vector2(x, y)), seg).toNonIndexed(); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return wygladz(g, 0.8); };
   return { guma: L([[r * 0.56, -h * 0.9], [r * 0.82, -h], [r * 0.96, -h * 0.72], [r, -h * 0.35], [r, h * 0.35], [r * 0.96, h * 0.72], [r * 0.82, h], [r * 0.56, h * 0.9]]), felga: L([[0.001, -h * 0.8], [r * 0.2, -h * 0.82], [r * 0.24, -h * 0.55], [r * 0.46, -h * 0.5], [r * 0.58, -h * 0.92], [r * 0.58, h * 0.92], [r * 0.46, h * 0.5], [r * 0.24, h * 0.55], [r * 0.2, h * 0.82], [0.001, h * 0.8]]) };
 }
-// kępa trawy: wygięte, zwężające się źdźbła
-export function trawa(rand, n = 10, roz = 0.3) {
-  const P = []; for (let i = 0; i < n; i++) {
-    const a = rand() * 6.28, r = Math.sqrt(rand()) * roz, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.13 + rand() * 0.24, k = a + (rand() - 0.5) * 1.6, dx = Math.cos(k), dz = Math.sin(k), w = 0.013 + rand() * 0.012, g = h * (0.25 + rand() * 0.55), R = [0, 0.45, 0.8].map((t) => { const q = w * (1 - t * 0.55), cx = x + dx * g * t * t, cz = z + dz * g * t * t, y = h * t * (1 - 0.18 * t); return [[cx - dz * q, y, cz + dx * q], [cx + dz * q, y, cz - dx * q]]; });
-    czworo(P, R[0][0], R[0][1], R[1][1], R[1][0]); czworo(P, R[1][0], R[1][1], R[2][1], R[2][0]); P.push(...R[2][0], ...R[2][1], x + dx * g, h * 0.86, z + dz * g);
-  } return zPunktow(P, 1.2);
+// kępa trawy: wygięte, zwężające się źdźbła z jednej nasady. Normalne patrzą w górę jak grunt, więc kępa nie ma czarnych, oderwanych od ziemi ścianek.
+// wolne(x, z): czy w tym miejscu (współrzędne kępy) może rosnąć źdźbło – patrz wolneOd
+export function trawa(rand, n = 10, roz = 0.3, wolne = null) {
+  const P = [], N = []; for (let i = 0; i < n; i++) {
+    const a = rand() * 6.28, r = Math.sqrt(rand()) * roz * 0.62, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.13 + rand() * 0.24, k = a + (rand() - 0.5) * 1.6, dx = Math.cos(k), dz = Math.sin(k), w = 0.013 + rand() * 0.012, g = h * (0.25 + rand() * 0.55); if (wolne && !wolne(x, z)) continue;
+    const R = [0, 0.45, 0.8].map((t) => { const q = w * (1 - t * 0.55), cx = x + dx * g * t * t, cz = z + dz * g * t * t, y = h * t * (1 - 0.18 * t) - (t ? 0 : 0.03); return [[cx - dz * q, y, cz + dx * q], [cx + dz * q, y, cz - dx * q]]; });
+    czworo(P, R[0][0], R[0][1], R[1][1], R[1][0]); czworo(P, R[1][0], R[1][1], R[2][1], R[2][0]); P.push(...R[2][0], ...R[2][1], x + dx * g, h * 0.86, z + dz * g); const l = Math.hypot(0.3, 1); for (let e = 0; e < 15; e++) N.push((dx * 0.3) / l, 1 / l, (dz * 0.3) / l);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.userData.trawa = true; return g;
+}
+// test miejsca na trawę w punkcie (x, y, z) strony mapy: nic nie wyrasta z brył kolizji ani z płyt P = [[x, z, promień], …]; s: skala kępy; podpora: źdźbło musi mieć pod sobą wierzch bryły (nie wisi za krawędzią)
+export function wolneOd(bryly, x, y, z, P = [], s = 1, podpora = false) {
+  const pod = podpora && bryly.filter((b) => Math.abs(b[4] - y) < 0.06);
+  const L = bryly.filter((b) => b[1] < y + 0.1 && b[4] > y + 0.05 && x > b[0] - 0.8 && x < b[3] + 0.8 && z > b[2] - 0.8 && z < b[5] + 0.8), Q = P.filter((p) => Math.hypot(p[0] - x, p[1] - z) < p[2] + 0.8); if (!L.length && !Q.length && !pod) return null;
+  return (u, v) => { const p = x + u * s, q = z + v * s; return (!pod || pod.some((b) => p > b[0] + 0.07 && p < b[3] - 0.07 && q > b[2] + 0.07 && q < b[5] - 0.07)) && !L.some((b) => p > b[0] && p < b[3] && q > b[2] && q < b[5]) && !Q.some((b) => Math.hypot(p - b[0], q - b[1]) < b[2]); };
 }
 // krzak: n liści na półkuli o promieniu r, zgiętych wzdłuż nerwu (2 trójkąty na liść), normalne jak na kuli – światło układa się miękko
 export function liscie(rand, r, n = 14, l = 0.17) {
