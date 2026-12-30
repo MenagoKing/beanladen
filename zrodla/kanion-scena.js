@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { zacieki, brud, plakat, strzep, pekniecie, plama } from './nadruki.js';
 import { sciana, pnacze, zwoj, proporce } from './ozdoby.js';
-import { KitG as Kit, lisciaste, gladkie, ziemia, zTypem, wygladz, DREWNO, BETON, TKANINA, deska, worek, kolo2, trawa, liscie } from './gladkie.js';
+import { KitG as Kit, lisciaste, gladkie, ziemia, zTypem, wygladz, DREWNO, BETON, TKANINA, deska, worek, kolo2, trawa, liscie, wolneOd } from './gladkie.js';
 import { kostka, glaz, kamyk, plyta, bruk, luk, beczkaD, profilB, sciankaZ, dachowka, kaktusG, agawa, podziel } from './skaly.js';
 import { M4, V3, between, rng, mats } from './klimaty.js';
 import { HX, HZ, TOP, SLONCE, GORA, KOMORA, KORYTARZ, BOK, SZYB, SCHODY, GLAZY, LUK, DOM, BIEG1, PODEST, BIEG2, TARAS, MUREK, MG, MURKI, ZASLONA, STOS, SKALY, RANT, PROPS, SLUPKI, LADDERS, MAP } from './kanion-data.js';
@@ -106,7 +106,8 @@ function mur(S, k, face, at, a, b, y0, y1, pal, rand, { gl = 0.55, szer = 1.45, 
 }
 
 // ---------------- rośliny ----------------
-function kepa(S, x, z, rand, n = 9, y = 0, sucha = rand() < 0.5) { zTypem(TKANINA, () => S.add('R', trawa(rand, n, 0.1 + n * 0.012), sucha ? pick(rand, ['#c9b060', '#b9a552', '#d6bd72']) : pick(rand, LISC), M4(x, y, z))); }
+let PLYTY = [];                                                                // płaskie płyty położone na ziemi [x, z, promień, y]: nie przerasta ich trawa
+function kepa(S, x, z, rand, n = 9, y = 0, sucha = rand() < 0.5) { zTypem(TKANINA, () => S.add('R', trawa(rand, n, 0.1 + n * 0.012, wolneOd(y > 1 ? NAD : SOLIDS, x, y, z, PLYTY.filter((p) => Math.abs(p[3] - y) < 0.1))), sucha ? pick(rand, ['#c9b060', '#b9a552', '#d6bd72']) : pick(rand, LISC), M4(x, y, z))); }
 function krzew(S, x, y, z, rand, { n = 4, r = 0.24, roz = 0.25, kwiat = null } = {}) { for (let i = 0; i < n; i++) { const q = r * (0.8 + rand() * 0.6), m = M4(x + (rand() - 0.5) * 2 * roz, y + q * 0.35, z + (rand() - 0.5) * 2 * roz, 0, rand() * 6, 0, 1, 0.85, 1); S.lisc(liscie(rand, q, 16, 0.13 + q * 0.25), pick(rand, LISC), m); if (kwiat) for (let j = 0; j < 4; j++) { const a = rand() * 6.28; S.add('R', new THREE.IcosahedronGeometry(0.035 + rand() * 0.02, 0), kwiat, m.clone().multiply(M4(Math.cos(a) * q * 0.8, q * (0.3 + rand() * 0.6), Math.sin(a) * q * 0.8))); } } }
 function kaktus(S, x, z, h, rand, { y = 0, r = 0.21, ram = 2, k = 'H' } = {}) {
   const c = pick(rand, KAKTUS), a0 = rand() * 6.28; S.add(k, kaktusG([V3(0, -0.03, 0), V3(0.02, h * 0.5, 0), V3(0, h - r * 0.92, 0.01)], r, 8, 7), c, M4(x, y, z, 0, a0));
@@ -117,7 +118,7 @@ function kula(S, x, z, r, rand, y = 0) { const c = pick(rand, KAKTUS); S.add('R'
 function agawy(S, x, z, l, rand, y = 0, kwiat = true) { S.add('D', agawa(rand, 13, l), pick(rand, ['#5f8f55', '#6b9a5c', '#568650']), M4(x, y + 0.02, z, 0, rand() * 6)); if (kwiat) { for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28; S.add('R', new THREE.ConeGeometry(0.045, 0.17, 4), S.P.kwiat, M4(x + Math.cos(a) * 0.06, y + 0.2, z + Math.sin(a) * 0.06, Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7)); } S.add('R', new THREE.IcosahedronGeometry(0.05, 0), '#ffd45a', M4(x, y + 0.24, z)); } }
 // drobne kamyki i płaskie płyty na piasku (niższe niż próg, bez kolizji)
 function kamyki(S, x, z, n, rand, roz = 0.7, pal = SKALA, y = 0) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, d = Math.sqrt(rand()) * roz, w = 0.12 + rand() * 0.24; warstwy(zTypem(BETON, () => S.add('R', kamyk(w, w * (0.4 + rand() * 0.28), w * (0.7 + rand() * 0.5), rand), pick(rand, pal), M4(x + Math.cos(a) * d, y - 0.01, z + Math.sin(a) * d, 0, rand() * 6))), 0.25); } }
-function plytaP(S, x, z, r, rand, kol = pick(rand, SKALA), h = 0.05) { const n = 5 + Math.floor(rand() * 3), a0 = rand() * 6, p = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * 6.283, q = r * (0.75 + rand() * 0.4); return [Math.cos(a) * q, Math.sin(a) * q * 0.8]; }); warstwy(zTypem(BETON, () => S.add('R', plyta(p, h, 0.04), mix(kol, PIASEK, 0.25), M4(x, 0, z)))); }
+function plytaP(S, x, z, r, rand, kol = pick(rand, SKALA), h = 0.05) { PLYTY.push([x, z, r * 1.05, 0]); const n = 5 + Math.floor(rand() * 3), a0 = rand() * 6, p = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * 6.283, q = r * (0.75 + rand() * 0.4); return [Math.cos(a) * q, Math.sin(a) * q * 0.8]; }); warstwy(zTypem(BETON, () => S.add('R', plyta(p, h, 0.04), mix(kol, PIASEK, 0.25), M4(x, 0, z)))); }
 
 // ---------------- drewno, metal, rekwizyty ----------------
 const bal = (S, k, a, b, g, c, w = g) => { const [m, l] = between(a, b); return zTypem(DREWNO, () => S.add(k, kostka(w, l, g, Math.min(0.035, g * 0.2)), c, m)); };   // belka między punktami
@@ -136,10 +137,10 @@ function beczka(S, k, x, y, z, r, h, rand, c = pick(rand, DREW)) {
   const f = profilB(r, h); zTypem(DREWNO, () => S.add(k, beczkaD(r, h), c, M4(x, y, z, 0, rand() * 6)));
   for (const t of [0.09, 0.3, 0.7, 0.91]) { const q = f(h * t) + 0.008; S.add('D', new THREE.CylinderGeometry(q, q, 0.055, 18, 1, true), ZELAZO, M4(x, y + h * t, z)); } S.add('R', new THREE.CylinderGeometry(0.05, 0.05, 0.03, 8), DREW_C, M4(x + r * 0.3, y + h - 0.035, z));
 }
-function latarnia(S, x, y, z, { i = 1, haczyk = 0 } = {}) {                   // y: środek szkła; haczyk: długość łańcucha w górę
+function latarnia(S, x, y, z, { i = 1, haczyk = 0, kotwa = null } = {}) {     // y: środek szkła; haczyk: długość łańcucha w górę; kotwa: punkt na ścianie albo belce, od którego idzie ramię
   S.cham('D', 0.2, 0.035, 0.2, ZELAZO, M4(x, y - 0.15, z), 0.012); S.cham('D', 0.22, 0.035, 0.22, ZELAZO, M4(x, y + 0.14, z), 0.012); S.add('D', new THREE.ConeGeometry(0.13, 0.1, 4), ZELAZO, M4(x, y + 0.2, z, 0, PI / 4)); S.add('D', new THREE.TorusGeometry(0.045, 0.01, 4, 8), ZELAZO, M4(x, y + 0.28, z));
   for (const a of [-1, 1]) for (const b of [-1, 1]) S.box('R', 0.018, 0.27, 0.018, ZELAZO, M4(x + a * 0.08, y, z + b * 0.08)); S.add('R', new THREE.CylinderGeometry(0.055, 0.06, 0.22, 8), '#ffcf7a', M4(x, y - 0.01, z), 'glow'); S.add('R', new THREE.CylinderGeometry(0.03, 0.034, 0.17, 6), '#fff4cf', M4(x, y - 0.02, z), 'glow'); for (const f of [0, 1, 2, 3]) S.add('R', new THREE.PlaneGeometry(0.11, 0.22), '#ffb551', M4(x + [0.062, 0, -0.062, 0][f], y, z + [0, 0.062, 0, -0.062][f], 0, [H2, 0, H2, 0][f]), 'glow');
-  if (haczyk) S.rod('R', V3(x, y + 0.3, z), V3(x, y + 0.3 + haczyk, z), 0.012, ZELAZO, 4); lampa(S, x, y, z, i, { h: 1.35, m: 0.85 });
+  if (haczyk) S.rod('R', V3(x, y + 0.3, z), V3(x, y + 0.3 + haczyk, z), 0.012, ZELAZO, 4); if (kotwa) { const h = y + 0.3 + haczyk; bal(S, 'R', V3(x, h, z), kotwa, 0.03, ZELAZO); S.box('R', 0.05, 0.16, 0.05, ZELAZO, M4(kotwa.x, kotwa.y, kotwa.z)); } lampa(S, x, y, z, i, { h: 1.35, m: 0.85 });
 }
 // punkt światła: i – siła plamy na otoczeniu, zas – jej zasięg, h – średnica poświaty, m – jasność poświaty, mig – migotanie
 function lampa(S, x, y, z, i, { zas = 1, h = 0.9, m = 0.5, mig = 0.08, kol = '#ff9b3d', okno: ok = false } = {}) { const v = V3(x, y, z).applyMatrix4(S.T); if (i > 0) LAMPY.push({ x: v.x, y: v.y, z: v.z, i, z2: zas, ok }); if (m > 0) AURY.push({ v, h, m, mig, kol }); }
@@ -233,7 +234,7 @@ function skala(S, rand) {
   const rama = (z, o = 0) => { const c = pick(rand, DREW), x0 = T.x0 + 0.11, x1 = T.x1 - 0.11; bal(S, 'D', V3(x0, 0, z), V3(x0 + 0.03, Q.suf - 0.2, z), 0.2, c); bal(S, 'D', V3(x1, 0, z), V3(x1 - 0.03, Q.suf - 0.2, z), 0.2, shade(c, 0.93)); bal(S, 'D', V3(T.x0 - 0.12 - o, Q.suf - 0.14, z), V3(T.x1 + 0.12 + o, Q.suf - 0.14, z), 0.22, shade(c, 1.06)); for (const [x, s] of [[x0, 1], [x1, -1]]) bal(S, 'D', V3(x, Q.suf - 0.62, z), V3(x + s * 0.42, Q.suf - 0.24, z), 0.1, c); };
   rama(T.z0 + 0.02, 0.28); rama(-5.0); rama(T.z1 + 0.1); for (const x of [T.x0 + 0.5, T.x0 + 1.3, T.x1 - 0.5]) zTypem(DREWNO, () => S.cham('D', 0.24, 0.05, 3.9, pick(rand, DREW), M4(x, Q.suf - 0.03, -5), 0.014));
   { const c = DREW[1]; for (const z of [B.z0 + 0.1, B.z1 - 0.1]) bal(S, 'D', V3(B.x1 - 0.05, 0, z), V3(B.x1 - 0.05, B.h - 0.1, z), 0.18, c); bal(S, 'D', V3(B.x1 - 0.05, B.h - 0.08, B.z0 - 0.22), V3(B.x1 - 0.05, B.h - 0.08, B.z1 + 0.22), 0.2, DREW[0]); }
-  latarnia(S, T.x1 - 0.36, 1.98, -5.0, { i: 0.95, haczyk: 0.3 }); latarnia(S, Q.x0 + 0.5, 2.05, Q.z0 + 0.5, { i: 1.15, haczyk: 0.35 }); latarnia(S, Q.x1 - 0.3, 1.95, 1.5, { i: 1.05, haczyk: 0.3 }); latarnia(S, B.x1 + 0.13, 1.75, B.z1 + 0.28, { i: 0.7, haczyk: 0.12 }); latarnia(S, T.x0 - 0.2, 2.1, T.z0 - 0.16, { i: 0.6, haczyk: 0.14 });
+  latarnia(S, T.x1 - 0.36, 1.98, -5.0, { i: 0.95, haczyk: 0.3 }); latarnia(S, Q.x0 + 0.5, 2.05, Q.z0 + 0.5, { i: 1.15, haczyk: 0.52 }); latarnia(S, Q.x1 - 0.3, 1.95, 1.5, { i: 1.05, haczyk: 0.62 }); latarnia(S, B.x1 + 0.13, 1.75, B.z1 + 0.28, { i: 0.7, haczyk: 0.78 }); latarnia(S, T.x0 - 0.2, 2.1, T.z0 - 0.16, { i: 0.6, haczyk: 0.2, kotwa: V3(T.x0 - 0.2, 2.63, T.z0 - 0.02) });
   // sprzęt pod ścianami komory (płytko, przy samej skale)
   kilof(S, V3(-3.3, 0.02, -2.6), V3(-3.55, 0.92, -2.84), 0.2); kilof(S, V3(-2.9, 0.02, -2.62), V3(-2.75, 0.94, -2.84), -0.3); zwoj(S, sciana('x-', Q.x1 - 0.1, 0.6), 0, 1.75, 0.17); kamyki(S, 3.8, 2.4, 6, rand, 0.4, GROTA); kamyki(S, -1.9, -2.6, 5, rand, 0.5, GROTA); kamyki(S, 3.4, -6.6, 5, rand, 0.4, SKALA);
 }
@@ -246,7 +247,7 @@ function kolowrot(S) {                                                       // 
   bal(S, 'D', V3(0, y + 0.2, -Q - 0.2), V3(0, y + 0.2, Q + 0.2), 0.2, DREW[2]); S.rod('D', V3(0, y - 0.12, -0.16), V3(0, y - 0.12, 0.16), 0.24, ZELAZO, 14); for (const s of [-1, 1]) S.rod('D', V3(0, y - 0.12, s * 0.12), V3(0, y - 0.12, s * 0.17), 0.31, '#5d646f', 14); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, 0.2), 0.015); S.cham('D', 0.1, 0.5, 0.05, ZELAZO, M4(0, y, -0.2), 0.015);
   S.rod('D', V3(-Q, TOP + 1.05, -Q - 0.25), V3(-Q, TOP + 1.05, -Q + 0.25), 0.15, DREW[1], 10); S.rod('R', V3(-Q + 0.1, TOP + 1.15, -Q), V3(-0.22, y - 0.05, 0), 0.016, LINA, 4);
   proporce(S, V3(Q, y + 0.05, -Q), V3(Q, y + 0.05, Q), 0.18, ['#dd6a3e', KREM, '#35a0a0', '#efb340'], 7); proporce(S, V3(-Q, y + 0.05, Q), V3(-Q, y + 0.05, -Q), 0.18, ['#35a0a0', KREM, '#dd6a3e', '#efb340'], 7);
-  for (const s of [1, -1]) latarnia(S, s * Q, y - 0.72, -s * 0.55, { i: 0.6, haczyk: 0.12 });
+  for (const s of [1, -1]) latarnia(S, s * Q, y - 0.72, -s * 0.55, { i: 0.6, haczyk: 0.16 });
 }
 // wiadro na linie – kołysze je themeKanion
 function wiadro(root) { const keep = [K.D, K.R]; K.D = K.R = new Kit(); const S = new Side(1), g = new THREE.Group(); g.name = 'kanion-wiadro'; S.rod('D', V3(0, 0, 0), V3(0, -1.0, 0), 0.016, LINA, 5); S.cham('D', 0.09, 0.1, 0.09, ZELAZO, M4(0, -1.03, 0), 0.02); zTypem(DREWNO, () => S.add('D', beczkaD(0.27, 0.46, 14), DREW[2], M4(0, -1.72, 0))); for (const y of [0.07, 0.38]) S.add('D', new THREE.CylinderGeometry(0.262, 0.255, 0.045, 14, 1, true), ZELAZO, M4(0, -1.72 + y, 0)); for (const s of [-1, 1]) S.rod('D', V3(s * 0.24, -1.32, 0), V3(0, -1.05, 0), 0.012, ZELAZO, 4); ruda(S, 'D', 0, -1.36, 0, 0.42, 0.42, 0.16, rng(77), 4); const m = new THREE.Mesh(K.D.geometry('solid'), gladkie()); m.castShadow = true; m.receiveShadow = true; m.userData.deco = true; g.add(m); g.position.set(0, TOP + 2.25, 0); root.add(g);[K.D, K.R] = keep; }
@@ -259,6 +260,8 @@ function lukSkalny(S, rand) {
   for (const [x, z, w, hh] of [[x0 + 0.35, z0 + 0.18, 0.7, 0.5], [x0 + 0.4, z1 - 0.2, 0.75, 0.38], [x1 - 0.35, z0 + 0.2, 0.7, 0.42], [x1 - 0.4, z1 - 0.18, 0.75, 0.55]]) warstwy(zTypem(BETON, () => S.add('D', glaz(w, hh, 0.45, rand, { scina: 0.2, gora: 0.14, dol: 0.02, n: 3 }), pick(rand, CZERWONA), M4(x, 0, z, 0, rand() * 0.4))));
   for (const [x, z] of [[x0 + 1.2, z0 + 0.14], [x0 + 3.6, z1 - 0.14], [x1 - 1.5, z0 + 0.13]]) kepa(S, x, z, rand, 9, TOP);
   pnacze(S, sciana('z-', z0 + 0.06, (x0 + x1) / 2), 1.5, 2.6, TOP - 0.02, 1.0, rand, { bok: 1, n: 8 });
+  // kamienne progi na obu końcach łuku: zakrywają szczelinę między łukiem a płaskowyżem i tarasem
+  zTypem(BETON, () => { for (const [a, b, p] of [[x0 - 0.38, x0 + 0.12, [0, 0.27, 0.55, 0.76, 1]], [x1 - 0.12, x1 + 0.2, [0, 0.22, 0.48, 0.77, 1]]]) for (let i = 0; i < 4; i++) { const q = (t) => z0 + 0.05 + (z1 - z0 - 0.1) * t; S.span('H', a + (i % 2) * 0.03, TOP - 0.55, q(p[i]) + 0.006, b - (i % 3) * 0.02, TOP + 0.014 - (i % 2) * 0.004, q(p[i + 1]) - 0.006, ['#e2ab72', '#d99f68', '#e8b57f', '#dca56c'][i], 0.03); } });
 }
 
 // ---------------- miasteczko ----------------
@@ -283,7 +286,7 @@ function dom(S, rand) {
   drzwi(S, 'x-', x0, -18.95, 0, 0.98, 2.05); markiza(S, 'x-', x0, -18.0, -16.75, 2.62, 0.42, 0.8); okno(S, 'x-', x0, -17.37, 1.5, 0.75, 1.05, { okn: false }); okno(S, 'x-', x0, -15.3, 4.35, 0.78, 1.25, { skrz: true }); okno(S, 'z-', z0, 14.3, 1.55, 0.8, 1.1); okno(S, 'z-', z0, 14.3, 4.3, 0.8, 1.2, { skrz: true }); okno(S, 'z+', z1, 14.6, 3.05, 0.85, 1.25);
   // balkon nad drzwiami: deski, tralki, wyjście
   { const b0 = -19.95, b1 = -17.75, y = 3.32, w = 0.85; zTypem(DREWNO, () => { S.span('D', x0 - w, y - 0.09, b0, x0, y, b1, DREW[2], 0.02); for (const z of [b0 + 0.12, (b0 + b1) / 2, b1 - 0.12]) bal(S, 'D', V3(x0, y - 0.62, z), V3(x0 - w + 0.12, y - 0.1, z), 0.09, DREW[1]); }); bal(S, 'D', V3(x0 - w + 0.05, y + 0.88, b0), V3(x0 - w + 0.05, y + 0.88, b1), 0.085, DREW[0]); for (const z of [b0 + 0.03, b1 - 0.03]) { bal(S, 'D', V3(x0 - w + 0.05, y, z), V3(x0 - w + 0.05, y + 0.95, z), 0.09, DREW[1]); bal(S, 'D', V3(x0 - w + 0.05, y + 0.88, z), V3(x0, y + 0.88, z), 0.07, DREW[0]); } zTypem(DREWNO, () => { for (let z = b0 + 0.18; z < b1 - 0.1; z += 0.19) S.box('D', 0.05, 0.86, 0.05, DREW[2], M4(x0 - w + 0.05, y + 0.44, z)); }); drzwi(S, 'x-', x0, -18.85, y, 0.85, 1.75, { luk: false }); for (const z of [b0 + 0.3, b1 - 0.35]) { dzban(S, x0 - w + 0.24, y, z, 0.14, 0.26, P.akc); krzew(S, x0 - w + 0.24, y + 0.24, z, rand, { n: 2, r: 0.16, roz: 0.05, kwiat: P.kwiat }); } }
-  latarnia(S, x0 - 0.2, 2.35, -19.75, { i: 0.4, haczyk: 0.1 }); S.rod('D', V3(x0 - 0.07, 0.3, z0 + 0.45), V3(x0 - 0.07, h - 0.2, z0 + 0.45), 0.045, '#b98a5a', 8); S.rod('D', V3(x0 - 0.36, h + 0.0, z0 - 0.2), V3(x0 - 0.36, h + 0.0, z1 + 0.2), 0.06, '#b98a5a', 8);
+  latarnia(S, x0 - 0.2, 2.35, -19.75, { i: 0.4, haczyk: 0.1, kotwa: V3(x0 - 0.01, 2.78, -19.75) }); S.rod('D', V3(x0 - 0.07, 0.3, z0 + 0.45), V3(x0 - 0.07, h - 0.2, z0 + 0.45), 0.045, '#b98a5a', 8); S.rod('D', V3(x0 - 0.68, h - 0.42, z0 - 0.2), V3(x0 - 0.68, h - 0.42, z1 + 0.2), 0.065, '#b98a5a', 8); S.rod('D', V3(x0 - 0.68, h - 0.44, z0 + 0.45), V3(x0 - 0.07, h - 0.8, z0 + 0.45), 0.045, '#b98a5a', 8);   // rynna pod okapem i kolanko do rury spustowej
   dach(S, 'D', x0, x1 + 0.6, z0, z1, h, 1.55, P.dach, { tynk: shade(P.dom, 1.05) }); { zTypem(BETON, () => S.span('D', 14.9, h + 0.5, -16.4, 15.5, h + 2.1, -15.8, P.tynk2, 0.05)); S.cham('D', 0.75, 0.12, 0.75, '#c8a274', M4(15.2, h + 2.1, -16.1), 0.03); }
   // zużycie tynku
   const D = (n, w, hh, f, at, u, y) => S.nasc(n, w, hh, f, at, u, y); D('zac1', 3.0, 0.85, 'x-', x0, -15.8, 2.42); D('zac2', 3.0, 0.8, 'x-', x0 + 0.02, -15.8, 5.1); D('zac1', 3.2, 0.9, 'z-', z0, 14.3, 2.45); D('ubytek2', 0.9, 0.7, 'z-', z0, 15.45, 0.95); D('p_kawa', 0.5, 0.69, 'z-', z0, 13.2, 1.55); D('pek1', 0.9, 0.9, 'z+', z1 - 0.02, 13.4, 3.6); D('zac2', 3.2, 0.8, 'z+', z1 - 0.02, 14.4, 5.1);
@@ -308,7 +311,7 @@ function miasteczko(S, rand) {
   // tylna ściana podcieni i tarasu: fasady miasteczka (poza polem gry, lico na granicy)
   zTypem(BETON, () => S.span('H', T.x1, 0, T.z0 - 2.4, T.x1 + 0.4, TOP + 0.2, T.z1 + 0.1, B, 0.03)); drzwi(S, 'x-', T.x1, -7.6, 0, 0.95, 2.0); drzwi(S, 'x-', T.x1, -1.1, 0, 0.95, 2.0, { kol: shade(P.drzwi, 0.8) });
   zTypem(DREWNO, () => { for (const y of [0.95, 1.5]) S.cham('D', 0.2, 0.05, 2.0, DREW[2], M4(T.x1 - 0.1, y, -4.5), 0.012); }); for (let i = 0; i < 5; i++) dzban(S, T.x1 - 0.11, i < 3 ? 0.975 : 1.525, -5.2 + (i % 3) * 0.62 + (i > 2 ? 0.3 : 0), 0.085, 0.24 + (i % 2) * 0.06, [P.akc, KREM, '#c98a52'][i % 3]);
-  for (const z of [-6.2, -2.35]) latarnia(S, T.x1 - 0.17, 1.9, z, { i: 0.85, haczyk: 0.12 }); latarnia(S, T.x0 - 0.18, 1.95, -6.2, { i: 0.5, haczyk: 0.1 }); S.nasc('zac2', 5.6, 1.1, 'x-', T.x1, -3.5, 2.2); S.nasc('brud2', 5.6, 0.8, 'x-', T.x1, -3.5, 0.4); S.nasc('p_latarnia', 0.5, 0.69, 'x-', T.x1, -6.75, 1.5, 0.03); S.nasc('p_ryba', 0.5, 0.69, 'x-', T.x1, -2.95, 1.45, -0.04);
+  for (const z of [-6.2, -2.35]) latarnia(S, T.x1 - 0.17, 1.9, z, { i: 0.85, haczyk: 0.12, kotwa: V3(T.x1 - 0.02, 2.35, z) }); latarnia(S, T.x0 - 0.18, 1.95, -6.2, { i: 0.5, haczyk: 0.1, kotwa: V3(T.x0 - 0.01, 2.38, -6.2) }); S.nasc('zac2', 5.6, 1.1, 'x-', T.x1, -3.5, 2.2); S.nasc('brud2', 5.6, 0.8, 'x-', T.x1, -3.5, 0.4); S.nasc('p_latarnia', 0.5, 0.69, 'x-', T.x1, -6.75, 1.5, 0.03); S.nasc('p_ryba', 0.5, 0.69, 'x-', T.x1, -2.95, 1.45, -0.04);
   // zużycie i pnącza na ścianie arkad
   const D = (n, w, h, f, at, u, y, r = 0) => S.nasc(n, w, h, f, at, u, y, r); D('zac1', 4.4, 0.95, 'x-', T.x0, -7.3, 3.55); D('zac2', 3.9, 0.95, 'x-', T.x0, -3.3, 3.55); D('brud2', 2.1, 0.5, 'x-', PODEST.x0 - MG, -13.1, 0.3); D('zac1', 2.1, 0.75, 'x-', PODEST.x0 - MG, -13.1, 2.1); D('ubytek1', 0.9, 0.7, 'x-', PODEST.x0 - MG, -13.3, 1.05); D('brud5', 2.3, 0.5, 'x-', BIEG1.x0 - MG, -15.4, 0.3); D('pek2', 0.8, 0.8, 'x-', BIEG1.x0 - MG, -15.0, 1.1); D('zac2', 2.9, 0.8, 'z+', PODEST.z1, 11.4, 2.1); D('p_statek', 0.46, 0.64, 'z+', PODEST.z1, 10.75, 1.35, 0.04); D('strzep', 0.46, 0.48, 'z+', PODEST.z1, 11.35, 1.3); D('zac1', 3.6, 1.0, 'z+', T.z1, 14.1, 3.6); D('ubytek2', 0.8, 0.65, 'z+', T.z1, 13.05, 1.2); D('pek3', 0.9, 0.9, 'x-', T.x0, -8.95, 3.2);
   pnacze(S, sciana('x-', T.x0, -6.2), -1.5, -0.15, TOP + MUREK, 2.2, rand, { bok: 1, n: 12 }); pnacze(S, sciana('x-', PODEST.x0 - MG, -13.1), -1.05, -0.35, 0.02, 1.7, rand, { gora: true, bok: -1 }); pnacze(S, sciana('z+', T.z1, 14.1), 0.9, 1.85, TOP + MUREK, 1.9, rand, { bok: 1 }); pnacze(S, sciana('z-', T.z0, 12.7), -0.5, 0.45, TOP + MUREK, 2.4, rand, { bok: -1, n: 7 });
@@ -454,7 +457,7 @@ export function buildKanion() {
   for (const k of ['H', 'D', 'R', 'F']) { const m = add(K[k].geometry('glow'), GLOW, true, false); if (m) m.receiveShadow = false; }
   for (const g of sektory(wypal(mergeGeometries(DEC, false), false))) { const d = new THREE.Mesh(g, ATLAS); d.receiveShadow = true; d.castShadow = false; d.userData.deco = true; d.renderOrder = 1; root.add(d); }
   root.add(woda()); root.add(snop()); plomienie(root); root.add(aury());
-  for (const k of Object.keys(K)) K[k] = null; DEC = []; AURY = []; return root;
+  for (const k of Object.keys(K)) K[k] = null; DEC = []; AURY = []; PLYTY = []; return root;
 }
 // drobiazgi na płaskowyżu i sznury chorągiewek nad placem miasteczka
 function kanionDrobne(S, rand) {
@@ -463,6 +466,6 @@ function kanionDrobne(S, rand) {
   const mx = 5.6, mz = -6.62; bal(S, 'D', V3(mx, TOP + 0.85, mz), V3(mx + 0.02, TOP + 2.7, mz), 0.12, DREW[1]); const F = [S.P.akc, KREM, '#efb340', S.s > 0 ? '#35a0a0' : '#dd6a3e']; proporce(S, V3(mx, TOP + 2.6, mz), V3(DOM.x0, 5.35, DOM.z1 - 0.05), 0.55, F, 14); proporce(S, V3(mx, TOP + 2.6, mz), V3(TARAS.x1, 6.4, -9.3), 0.6, F, 14);
   girlanda(S, V3(mx, TOP + 2.6, mz), V3(DOM.x0, 5.35, DOM.z1 - 0.05), 0.55, 9); girlanda(S, V3(mx, TOP + 2.6, mz), V3(TARAS.x1, 6.4, -9.3), 0.6, 9);
   // stojące i wiszące latarnie w miejscach, które prowadzą gracza; ognisko pod ścianą pustyni
-  latarnia(S, mx - 0.24, TOP + 2.05, mz, { i: 0.55, haczyk: 0.1 }); latarnia(S, 9.15, 0.17, -10.5, { i: 0.5 }); latarnia(S, 11.75, 0.17, -1.62, { i: 0.5 }); latarnia(S, 6.45, 0.17, -1.62, { i: 0.5 }); latarnia(S, -3.3, 0.17, -20.0, { i: 0.45 }); latarnia(S, 10.2, 2.12, -18.3, { i: 0.7, haczyk: 0.16 }); latarnia(S, 15.55, TOP + 0.17, -9.0, { i: 0.5 }); latarnia(S, 15.5, TOP + 0.17, 0.6, { i: 0.5 });
+  latarnia(S, mx - 0.24, TOP + 2.05, mz, { i: 0.55, haczyk: 0.1, kotwa: V3(mx, TOP + 2.48, mz) }); latarnia(S, 9.15, 0.17, -10.5, { i: 0.5 }); latarnia(S, 11.75, 0.17, -1.62, { i: 0.5 }); latarnia(S, 6.45, 0.17, -1.62, { i: 0.5 }); latarnia(S, -3.3, 0.17, -20.0, { i: 0.45 }); latarnia(S, 10.2, 2.12, -18.3, { i: 0.7, haczyk: 0.16 }); latarnia(S, 15.55, TOP + 0.17, -9.0, { i: 0.5 }); latarnia(S, 15.5, TOP + 0.17, 0.6, { i: 0.5 });
   ognisko(S, -14.9, -12.9, rand);
 }

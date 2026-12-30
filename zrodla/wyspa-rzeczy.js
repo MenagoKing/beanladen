@@ -2,7 +2,7 @@
 // latarnie, girlandy, chorągwie, skrzynie, beczki, dzbany, worki, łodzie, chatki i ognisko. Styl jak w Porcie i Kanionie: gladkie.js i skaly.js.
 // Wszystko dodaje się przez Strona S, więc strona B to dokładnie strona A obrócona o 180° (inne są tylko barwy S.P).
 import * as THREE from 'three';
-import { KitG as Kit, zTypem, wygladz, DREWNO, BETON, TKANINA, FARBA, deska, worek, trawa, liscie } from './gladkie.js';
+import { KitG as Kit, zTypem, wygladz, DREWNO, BETON, TKANINA, FARBA, deska, worek, trawa, liscie, wolneOd } from './gladkie.js';
 import { kostka, glaz, kamyk, plyta, beczkaD, profilB, agawa, dachowka } from './skaly.js';
 import { M4, V3, between, rng } from './klimaty.js';
 
@@ -26,7 +26,7 @@ export const PAL = {                                                            
 
 // ---------------- strona mapy ----------------
 // H: trafiane przez kule, D: ozdoby z cieniem, R: ozdoby bez cienia, F: tło poza polem gry, L/LF: liście
-export const X = { K: null, DEC: [], LAMPY: [], AURY: [], OGNIE: [], SPADY: [], FAR: false, CELLS: {} };
+export const X = { K: null, DEC: [], LAMPY: [], AURY: [], OGNIE: [], SPADY: [], FAR: false, CELLS: {}, BRYLY: [] };     // BRYLY: kolizje, przez które nie przerasta trawa
 export const zeruj = () => { X.K = {}; for (const k of ['H', 'D', 'R', 'F']) X.K[k] = new Kit(); X.K.L = new Kit(true); X.K.LF = new Kit(true); X.DEC = []; X.LAMPY = []; X.AURY = []; X.OGNIE = []; X.SPADY = []; X.FAR = false; };
 const TURK = { '#3f8433': '#1b7a78', '#4a9436': '#22908a', '#5aa83c': '#2fa295', '#6dbb45': '#49b8a3', '#86cc52': '#74cdb2' };      // zieleń pnączy z ozdoby.js -> turkus wyspy
 export class Strona {
@@ -95,9 +95,11 @@ export function mur(S, k, face, at, a, b, y0, y1, pal, rand, { gl = 0.55, szer =
 }
 export function skala(S, k, x0, z0, x1, z1, y0, y1, c, rand, o = {}) { return warstwy(kam(() => S.add(k, glaz(x1 - x0, y1 - y0, z1 - z0, rand, { spod: y0 < 0.05, ...o }), c, M4((x0 + x1) / 2, y0, (z0 + z1) / 2))), o.nalot ?? 0.45); }
 // złoty mech: gruba, obła czapa zwisająca z krawędzi wzdłuż łamanej [[x, z], …]; ląd leży po prawej stronie kierunku marszu
-export function nawis(S, k, pts, y1, rand, { gr = 0.42, kol = MECH, wys = 0.03, gesto = 0.55 } = {}) {
+export function nawis(S, k, pts, y1, rand, { gr = 0.42, kol = MECH, wys = 0.03, gesto = 0.55, luk = 0 } = {}) {   // luk: promień obłej krawędzi (rura) – darń leży na niej zamiast sterczeć jak deska
   const G = []; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / gesto)); for (let j = 0; j < n; j++) { const t = (j + (j ? (rand() - 0.5) * 0.3 : 0)) / n; G.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } G.push(pts[pts.length - 1]);
-  const P = [], F = [], R = G.map((p, i) => { const a = G[Math.max(0, i - 1)], b = G[Math.min(G.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l, h = gr * (0.55 + (i % 2 ? 0.75 : 0.25) + rand() * 0.35), o = 0.05 + rand() * 0.06, q = (d, y) => [p[0] + nx * d, y, p[1] + nz * d]; return [q(-0.5, y1 + 0.004), q(-0.16, y1 + wys), q(o * 0.7, y1 - 0.05), q(o + 0.03, y1 - h * 0.55), q(o - 0.03, y1 - h * 0.92), q(-0.08, y1 - h)]; }), W = [0, 0.3, 0.5, -0.4, -1.4, -2.2];
+  const P = [], F = [], R = G.map((p, i) => { const a = G[Math.max(0, i - 1)], b = G[Math.min(G.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l, h = gr * (0.55 + (i % 2 ? 0.75 : 0.25) + rand() * 0.35), o = 0.05 + rand() * 0.06, q = (d, y) => [p[0] + nx * d, y, p[1] + nz * d], kon = i === 0 || i === G.length - 1; if (luk) { const e = kon ? 0.012 : 0.05, k = (a) => q(-luk + Math.cos(a) * (luk + e), y1 - luk + Math.sin(a) * (luk + e)); return [q(-luk - (kon ? 0.12 : 0.42), y1 + 0.004), q(-luk - (kon ? 0.05 : 0.12), y1 + (kon ? 0.008 : e)), k(1.15), k(0.62), k(0.1), q(-0.02, y1 - luk - h * 0.55)]; }
+    if (kon) return [q(-0.12, y1 + 0.002), q(-0.06, y1 + 0.004), q(0.005, y1 - 0.02), q(0.02, y1 - h * 0.22), q(0.01, y1 - h * 0.34), q(-0.06, y1 - h * 0.4)];     // koniec pasa schodzi do zera, bez prostego ucięcia
+    return [q(-0.5, y1 + 0.004), q(-0.16, y1 + wys), q(o * 0.7, y1 - 0.05), q(o + 0.03, y1 - h * 0.55), q(o - 0.03, y1 - h * 0.92), q(-0.08, y1 - h)]; }), W = [0, 0.3, 0.5, -0.4, -1.4, -2.2];
   for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < 5; j++) { const a = R[i], b = R[i + 1]; P.push(...a[j], ...b[j], ...b[j + 1], ...a[j], ...b[j + 1], ...a[j + 1]); F.push(W[j], W[j], W[j + 1], W[j], W[j + 1], W[j + 1]); } tkan(() => S.add(k, geo(P, 1.3, F), pick(rand, kol), M4(0, 0, 0)));
 }
 export const mech = (S, k, x0, z0, x1, z1, y, h, rand, c = pick(rand, MECH)) => tkan(() => S.add(k, kostka(x1 - x0, h * 2, z1 - z0, Math.min(h * 0.95, (x1 - x0) * 0.35, (z1 - z0) * 0.35)), c, M4((x0 + x1) / 2, y, (z0 + z1) / 2)));   // poduszka mchu na płaskim wierzchu
@@ -146,7 +148,7 @@ export function zebro(S, k, x, y, z, s, ry, rand) {
   for (let i = 0; i < n; i++) { const t = 0.1 + (0.86 * i) / n, c = L.c.getPointAt(t), T = L.c.getTangentAt(t), l = s * 0.36 * Math.sin(PI * (0.2 + 0.72 * (i / n))), N = V3(-T.y, T.x, 0), B = V3(0, 0, 1); for (const e of [-1, 1]) { const d = N.clone().multiplyScalar(0.55).addScaledVector(B, e).normalize(); Mx.makeBasis(d, V3().crossVectors(B, d).normalize(), V3().crossVectors(d, V3().crossVectors(B, d).normalize()).normalize()); q.setFromRotationMatrix(Mx); const m = M.clone().multiply(new THREE.Matrix4().compose(c.clone().addScaledVector(d, l * 0.5), q, V3(1, 1, 1))); farba(() => S.add(k, new THREE.CylinderGeometry(s * 0.018, s * 0.05, l, 4, 1, true).rotateZ(-H2), i % 2 ? '#d8452f' : '#5a5066', m)); } }
 }
 export const agawy = (S, k, x, z, l, rand, y = 0, c = pick(rand, ['#e2532f', '#d8432b', '#ee6a3a'])) => tkan(() => S.add(k, agawa(rand, 13, l), c, M4(x, y + 0.02, z, 0, rand() * 6)));
-export const kepa = (S, x, z, rand, n = 9, y = 0, c = pick(rand, ZLOTA)) => tkan(() => S.add('R', trawa(rand, n, 0.09 + n * 0.012), c, M4(x, y, z, 0, 0, 0, 1.1, 1.15, 1.1)));
+export const kepa = (S, x, z, rand, n = 9, y = 0, c = pick(rand, ZLOTA)) => tkan(() => S.add('R', trawa(rand, n, 0.09 + n * 0.012, wolneOd(X.BRYLY, x, y, z, [], 1.1)), c, M4(x, y, z, 0, 0, 0, 1.1, 1.15, 1.1)));
 export function krzew(S, x, y, z, rand, { n = 4, r = 0.24, roz = 0.25, kwiat = null, pal = TURKUS } = {}) { for (let i = 0; i < n; i++) { const q = r * (0.8 + rand() * 0.6), m = M4(x + (rand() - 0.5) * 2 * roz, y + q * 0.35, z + (rand() - 0.5) * 2 * roz, 0, rand() * 6, 0, 1, 0.85, 1); S.lisc(liscie(rand, q, 16, 0.13 + q * 0.25), pick(rand, pal), m); if (kwiat) for (let j = 0; j < 4; j++) { const a = rand() * 6.28; S.add('R', new THREE.OctahedronGeometry(0.05 + rand() * 0.025, 0), kwiat, m.clone().multiply(M4(Math.cos(a) * q * 0.8, q * (0.3 + rand() * 0.6), Math.sin(a) * q * 0.8))); } } }
 export function kamyki(S, x, z, n, rand, roz = 0.7, pal = KAMIEN, y = 0) { for (let i = 0; i < n; i++) { const a = rand() * 6.28, d = Math.sqrt(rand()) * roz, w = 0.12 + rand() * 0.24; warstwy(kam(() => S.add('R', kamyk(w, w * (0.4 + rand() * 0.28), w * (0.7 + rand() * 0.5), rand), pick(rand, pal), M4(x + Math.cos(a) * d, y - 0.01, z + Math.sin(a) * d, 0, rand() * 6))), 0.25); } }
 export function plytaP(S, x, z, r, rand, kol = pick(rand, RUINA), h = 0.05, y = 0) { const n = 6 + Math.floor(rand() * 3), a0 = rand() * 6, p = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n) * 6.283, q = r * (0.8 + rand() * 0.3); return [Math.cos(a) * q, Math.sin(a) * q * 0.85]; }); warstwy(kam(() => S.add('R', plyta(p, h, 0.04), mix(kol, '#f0c98a', 0.3), M4(x, y, z))), 0.12); }
@@ -180,7 +182,7 @@ export function slup(S, x, z, h, dir, rand, { y = 0, i = 1, k = 'D', zas = 1.15 
 }
 export function girlanda(S, a, b, zwis, n, { kol = null } = {}) {               // sznur żarówek (kol: na zmianę z barwnymi lampionami)
   const q = (t) => V3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - zwis * 4 * t * (1 - t), a.z + (b.z - a.z) * t); for (let i = 0; i < n; i++) S.rod('R', q(i / n), q((i + 1) / n), 0.012, '#4a3a3a', 3);
-  for (let i = 0; i < n; i++) { const p = q((i + 0.5) / n); if (kol && i % 2) { const c = kol[(i >> 1) % kol.length]; S.glow(new THREE.SphereGeometry(0.14, 8, 6), c, M4(p.x, p.y - 0.2, p.z, 0, 0, 0, 1, 0.82, 1)); S.add('R', new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8), ZELAZO, M4(p.x, p.y - 0.09, p.z)); S.lampa(p.x, p.y - 0.2, p.z, 0, { h: 1.1, m: 0.5, mig: 0.03, kol: '#ff9a4a' }); } else { S.glow(new THREE.OctahedronGeometry(0.062, 0), i % 4 ? '#ffe2a0' : '#ffcf78', M4(p.x, p.y - 0.07, p.z)); S.lampa(p.x, p.y - 0.07, p.z, 0, { h: 0.8, m: 0.6, mig: 0.03 }); } }
+  for (let i = 0; i < n; i++) { const p = q(i / n).lerp(q((i + 1) / n), 0.5); if (kol && i % 2) { const c = kol[(i >> 1) % kol.length]; S.glow(new THREE.SphereGeometry(0.14, 8, 6), c, M4(p.x, p.y - 0.2, p.z, 0, 0, 0, 1, 0.82, 1)); S.add('R', new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8), ZELAZO, M4(p.x, p.y - 0.09, p.z)); S.lampa(p.x, p.y - 0.2, p.z, 0, { h: 1.1, m: 0.5, mig: 0.03, kol: '#ff9a4a' }); } else { S.glow(new THREE.OctahedronGeometry(0.062, 0), i % 4 ? '#ffe2a0' : '#ffcf78', M4(p.x, p.y - 0.07, p.z)); S.lampa(p.x, p.y - 0.07, p.z, 0, { h: 0.8, m: 0.6, mig: 0.03 }); } }
 }
 // chorągiew zwisająca z poziomego drążka: fałdy, znak (kwadraty jak na kostkach) i wcięty dół; m: środek drążka, przód do +Z
 export function choragiew(S, k, m, w, h, col, znak, rand) {

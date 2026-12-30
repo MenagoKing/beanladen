@@ -166,6 +166,11 @@ export function pekniecie(x, w, h, seed) {
   };
   const a = r() * 6.28; idz(w / 2, h / 2, a, w * 0.6, 3); idz(w / 2, h / 2, a + 2.5 + r() * 1.2, w * 0.55, 2.8);
 }
+// rozlany olej na betonie: płaska kałuża o falistym brzegu i kilka kropel (miękka plama wyglądała jak cień lewitującego przedmiotu)
+export function olej(x, w, h, seed) {
+  const r = losuj(seed + 60), c = ['52,46,54', '72,62,60', '58,52,56'][(seed - 1) % 3], kleks = (cx, cy, R, al, n = 11) => { const q = Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283, d = R * (0.72 + r() * 0.4); return [cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8]; }), m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; x.fillStyle = `rgba(${c},${al})`; x.beginPath(); x.moveTo(...m(q[n - 1], q[0])); q.forEach((p, i) => x.quadraticCurveTo(...p, ...m(p, q[(i + 1) % n]))); x.closePath(); x.fill(); };
+  kleks(w * 0.47, h * 0.5, w * 0.27, 0.16); kleks(w * 0.45, h * 0.49, w * 0.2, 0.09); for (let i = 0; i < 7; i++) { const a = r() * 6.28, d = w * (0.31 + r() * 0.12); kleks(w * 0.5 + Math.cos(a) * d, h * 0.5 + Math.sin(a) * d * 0.85, w * (0.012 + r() * 0.026), 0.17, 7); }
+}
 export function plama(x, w, h, seed) {
   const r = losuj(seed + 20), c = ['46,40,46', '70,60,58', '58,52,54'][(seed - 1) % 3]; for (let i = 0; i < 26; i++) {
     const a = r() * 6.28, q = r() ** 1.4 * w * 0.27, R = w * (0.06 + r() * 0.15), px = w / 2 + Math.cos(a) * q, py = h / 2 + Math.sin(a) * q, g = x.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(${c},.1)`); g.addColorStop(0.7, `rgba(${c},.06)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(px - R, py - R, R * 2, R * 2);

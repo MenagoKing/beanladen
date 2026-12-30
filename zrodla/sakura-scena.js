@@ -74,6 +74,11 @@ function cull(buf, hulls, floor) {
   }
   buf.p = P; buf.n = N; buf.c = C;
 }
+// punkt w środku skały (otoczki w Buf są zmniejszone o 2–12 cm); stronę B liczymy obrotem
+const wSkale = (hulls, x, y, z) => hulls.some((h) => x > h.b[0] && x < h.b[2] && z > h.b[1] && z < h.b[3] && y < h.b[4] && h.pl.every(([a, b, c, d]) => a * x + b * y + c * z < d));
+// od punktu o wewnątrz otoczki h, w kierunku d: punkt na powierzchni skały
+const naSkale = (h, o, d) => { let t = 9; for (const [a, b, c, e] of h.pl) { const k = a * d.x + b * d.y + c * d.z; if (k > 1e-4) t = Math.min(t, (e + 0.12 - (a * o.x + b * o.y + c * o.z)) / k); } return o.clone().addScaledVector(d, Math.max(0, t)); };
+const PUSTY = { out() {} };                                     // zużywa losowania starego kształtu, żeby reszta mapy się nie przesunęła
 const tint = (rand, c, k = 0.07) => { const f = 1 + (rand() - 0.5) * 2 * k; return [c[0] * f, c[1] * f, c[2] * f]; };
 
 // Łamie długie krawędzie otoczki i lekko przesuwa ich środki: do 4 cm na zewnątrz, do 8 cm w głąb bryły.
@@ -136,6 +141,8 @@ function rock(K, [x0, y0, z0, x1, y1, z1], rand, { out = 0.05, flat = false, bur
     else rock(plates, [cx + s * w / 2 - (s > 0 ? 0.45 : g), y0, cz + a - l / 2, cx + s * w / 2 + (s > 0 ? g : 0.45), t, cz + a + l / 2], rand, { bury: 0.05 });
   }
 }
+// jak rock, ale zużywa losowania bryły o wymiarach stare: poprawka kształtu nie przesuwa reszty mapy
+function rockJak(K, stare, nowe, rand, o) { const a = rand.get(); rock(new Buf(), stare, rand, o); const b = rand.get(); rand.set(a); rock(K, nowe, rand, o); rand.set(b); }
 // głaz = zrośnięta grupa 2–4 brył wypełniających tę samą bryłę kolizji: nieregularna grań zamiast jednego „klocka”.
 // Niższe szczyty są zawsze powyżej głowy stojącego gracza (wysokie skały) albo najwyżej 8 cm pod wierzchem (niskie osłony).
 function crag(K, [x0, y0, z0, x1, y1, z1], y, rand, o = {}) {
@@ -239,11 +246,13 @@ class Grass {                                                 // źdźbło = jed
   }
 }
 function smallTree(T, K, x, y, z, s, rand, seed) {
+  const skala = K.hulls[K.hulls.length - 1], O = V(x, y + 0.12, z), r2 = rng(seed + 5);
   const r = rng(seed), lean = V(r() - 0.5, 0, r() - 0.5).multiplyScalar(0.35), H = 3.1 * s, pts = [V(x, y + 0.3, z), V(x + lean.x * 0.4, y + 1.3 * s, z + lean.z * 0.4), V(x + lean.x * 0.2, y + 2.3 * s, z + lean.z), V(x + lean.x, y + H, z + lean.z * 0.6)];
   tube(K, pts, [0.4, 0.33, 0.27, 0.2], 6, rand, BARK);
   for (let i = 0; i < 5; i++) {                                                       // korzenie na głazie
     const a = (i / 5) * 6.28 + r(), c = Math.cos(a), q = Math.sin(a);
-    tube(T.wood, [V(x + c * 0.2, y + 1.15, z + q * 0.2), V(x + c * 0.62 * s, y + 0.92, z + q * 0.58 * s), V(x + c * 1.08 * s, y + 0.35, z + q * 0.98 * s)], [0.15, 0.11, 0.05], 5, rand, BARK);
+    tube(PUSTY, [V(x + c * 0.2, y + 1.15, z + q * 0.2), V(x + c * 0.62 * s, y + 0.92, z + q * 0.58 * s), V(x + c * 1.08 * s, y + 0.35, z + q * 0.98 * s)], [0.15, 0.11, 0.05], 5, rand, BARK);
+    const na = (e) => naSkale(skala, O, V(c * Math.cos(e), Math.sin(e), q * Math.cos(e))), k = na(0); tube(T.wood, [V(x + c * 0.2, y + 1.15, z + q * 0.2), na(0.95), na(0.55), na(0.22), k, V(k.x + c * 0.05, y - 0.12, k.z + q * 0.05)], [0.15, 0.13, 0.115, 0.095, 0.07, 0.045], 5, r2, BARK);
   }
   const o = { leaf: 0.86, flowers: 0.3, top: y + 5.3 * s, bottom: y + 3.0 * s };
   for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.28 + r() * 0.8; branch(T, pts[3], V(Math.cos(a) * 0.8, 0.62, Math.sin(a) * 0.8).normalize(), 1.35 * s, 0.13, 2, r, o); }
@@ -344,13 +353,13 @@ function object(o, H, D, T, G, rand, lights) {
   const { x, z } = o, y = baseY(o), st = () => tint(rand, pick(rand, STONE));
   if (o.t === 'tree') { rock(H, [x - 1.05 * o.s, y, z - 0.95 * o.s, x + 1.05 * o.s, y + 0.85, z + 0.95 * o.s], rand); smallTree(T, H, x, y, z, o.s, rand, Math.round(9000 + x * 71 + z * 37)); lights.push({ p: V(x, y + 4.2 * o.s, z), c: [1.0, 0.52, 0.26], i: 1.55, r: 2.9, max: 10 }); }
   if (o.t === 'log') {
-    const pts = [V(x - 1.9, y + 0.42, z + 0.03), V(x - 0.7, y + 0.45, z - 0.03), V(x + 0.6, y + 0.43, z + 0.03), V(x + 1.9, y + 0.4, z)];
+    const pts = [V(x - 1.9, y + 0.4, z + 0.03), V(x - 0.7, y + 0.4, z - 0.03), V(x + 0.6, y + 0.39, z + 0.03), V(x + 1.9, y + 0.36, z)];
     tube(H, pts, [0.46, 0.44, 0.43, 0.4], 8, rand, BARK, WOOD_CUT);
     tube(T.wood, [V(x - 0.9, y + 0.75, z), V(x - 1.05, y + 1.05, z - 0.12), V(x - 1.0, y + 1.3, z - 0.2)], [0.12, 0.08, 0.05], 5, rand, BARK);
     const o2 = { leaf: 0.7, flowers: 0.9, top: y + 1.6, bottom: y + 0.9 }; branch(T, V(x + 0.8, y + 0.8, z), V(0.35, 0.8, 0.2).normalize(), 0.5, 0.05, 1, rand, o2);
     lights.push({ p: V(x + 0.95, y + 1.35, z + 0.1), c: [1.0, 0.6, 0.36], i: 0.7, r: 0.7, max: 3 });
     mushrooms(D, G, [[x - 1.35, y, z - 0.56, 0.1], [x - 1.15, y, z - 0.66, 0.07], [x - 1.52, y, z - 0.68, 0.06]], rand, lights);
-    for (const [u, r] of [[-1.93, 0.3], [-1.935, 0.16]]) { const q = new THREE.RingGeometry(r, r + 0.03, 8); q.rotateY(-PI / 2); q.translate(x + u, y + 0.42, z + 0.03); D.geo(q, lin('#a06a58')); }
+    for (const [u, r] of [[-1.93, 0.3], [-1.935, 0.16]]) { const q = new THREE.RingGeometry(r, r + 0.03, 8); q.rotateY(-PI / 2); q.translate(x + u, y + 0.4, z + 0.03); D.geo(q, lin('#a06a58')); }
   }
   if (o.t === 'stump') {
     H.geo(cyl(0.7, 0.58, 0.95, 8, x, y - 0.02, z, 0.3), (h, n) => tint(rand, n.y > 0.6 ? pick(rand, WOOD_CUT) : pick(rand, BARK)));
@@ -655,19 +664,19 @@ export async function buildSakura(pause) {
   rand.set(1412545963);                                        // stały punkt: dalsza część mapy wygląda tak samo niezależnie od schodów
   for (const [x, z, s] of STONES) rock(A, [x - s, 0, z - s, x + s, LAND, z + s], rand, { flat: true, out: 0.02 });
   // brzegi dolnego źródła i progi misy: niskie kamienie, które łamią proste krawędzie
-  const shoreStones = (x0, z0, x1, z1, y, h, skip, bury = 0.1) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let a = 0.1; a < L; a += 0.38 + rand() * 0.42) { const x = x0 + ((x1 - x0) * a) / L + (rand() - 0.5) * 0.16, z = z0 + ((z1 - z0) * a) / L + (rand() - 0.5) * 0.16, r = 0.17 + rand() * 0.24; if (skip && skip(x, z)) continue; rock(A, [x - r, y, z - r * 0.8, x + r, y + h * (0.6 + rand() * 0.8), z + r * 0.8], rand, { bury }); } };
+  const shoreStones = (x0, z0, x1, z1, y, h, skip, bury = 0.1, rowno = false) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let a = 0.1; a < L; a += 0.38 + rand() * 0.42) { const x = x0 + ((x1 - x0) * a) / L + (rand() - 0.5) * 0.16, z = z0 + ((z1 - z0) * a) / L + (rand() - 0.5) * 0.16, r = 0.17 + rand() * 0.24; if (skip && skip(x, z)) continue; const q = rand(), b = (t) => [x - r, y, z - r * 0.8, x + r, y + h * t, z + r * 0.8]; rockJak(A, b(0.6 + q * 0.8), b(rowno ? 1.15 + q * 0.35 : 0.6 + q * 0.8), rand, { bury }); } };
   const P = POOL; for (const e of [[P.x0, P.z0, P.x1, P.z0], [P.x0, P.z0, P.x0, P.z1], [P.x1, P.z0, P.x1, P.z1]]) shoreStones(...e, 0.18, 0.42);
   shoreStones(BASIN.x0, BASIN.z0 - 0.12, 1.4, BASIN.z0 - 0.12, 0.1, 0.4, (x) => x > FALL.x0 - 0.1 && x < FALL.x1 + 0.1);
-  for (const e of [[2.0, -3.78, 4.65, -3.78], [-5.08, -1.4, -5.08, 2.2]]) shoreStones(...e, BASIN.top - 0.12, 0.17);
+  for (const e of [[2.0, -3.78, 4.65, -3.78], [-5.08, -1.4, -5.08, 2.2]]) shoreStones(...e, BASIN.top - 0.12, 0.17, null, 0.1, true);
 
   // kolumny i odłupane płyty wzdłuż ścian skarp: ściana przestaje być gładkim pudłem (wystaje najwyżej 21 cm)
-  const slabs = (ax, pos, out, a0, a1) => { for (let a = a0 + 0.05; a < a1 - 0.3;) { const w = 0.55 + rand() * 0.95, e = Math.min(a1, a + w), g = 0.1 + rand() * 0.1, full = rand() < 0.58, t = full ? RIDGE.top + 0.03 + rand() * 0.07 : LAND + (RIDGE.top - LAND) * (0.3 + rand() * 0.5), lo = out > 0 ? pos - 0.5 : pos - g, hi = out > 0 ? pos + g : pos + 0.5; if (rand() < 0.9) rock(A, ax === 'x' ? [lo, LAND, a, hi, t, e] : [a, LAND, lo, e, t, hi], rand, { bury: 0.1, corner: 0.16, tight: true }); a = e - 0.08 + (rand() < 0.3 ? rand() * 0.5 : 0); } };
+  const slabs = (ax, pos, out, a0, a1) => { for (let a = a0 + 0.05; a < a1 - 0.3;) { const w = 0.55 + rand() * 0.95, e = Math.min(a1, a + w), g = 0.1 + rand() * 0.1, full = rand() < 0.58, t = full ? RIDGE.top + 0.03 + rand() * 0.07 : LAND + (RIDGE.top - LAND) * (0.3 + rand() * 0.5), lo = out > 0 ? pos - 0.5 : pos - g, hi = out > 0 ? pos + g : pos + 0.5; if (rand() < 0.9) { const b = (t) => (ax === 'x' ? [lo, LAND, a, hi, t, e] : [a, LAND, lo, e, t, hi]); rockJak(A, b(t), b(Math.min(t, RIDGE.top - 0.03)), rand, { bury: 0.1, corner: 0.16, tight: true }); } a = e - 0.08 + (rand() < 0.3 ? rand() * 0.5 : 0); } };
   slabs('x', RIDGE.x1, 1, RIDGE.z0 - 0.06, RIDGE.z1 + 0.06); slabs('z', RIDGE.z0, -1, -13.15, RIDGE.x1 + 0.06); slabs('z', RIDGE.z1, 1, -14.05, RIDGE.x1 + 0.06); slabs('z', RIDGE.z0, -1, -OX + 0.3, -15.5); slabs('z', RIDGE.z1, 1, -OX + 0.3, -16.4);
 
   // ---- wielkie drzewo: kopiec i pień wspólne, konary i korzenie strony A (B = obrót) ----
   rock(K, [-TREE.root[0], BASIN.top, -TREE.root[1], TREE.root[0], TREE.rootTop, TREE.root[1]], rand, { out: 0.12 });
   tube(K, [V(0, 1.9, 0), V(0, 2.9, 0), V(0, 4.1, 0), V(0, 5.3, 0), V(0, 6.1, 0)], [1.02, 0.86, 0.76, 0.7, 0.52], 8, rand, BARK);
-  for (const [a, l] of [[0.35, 2.1], [1.25, 1.75], [2.1, 1.9], [2.85, 2.3]]) { const c = Math.cos(a), s = Math.sin(a); tube(T.wood, [V(c * 0.5, 3.1, s * 0.5), V(c * 0.98, 2.6, s * 0.95), V(c * l * 0.75, 2.34, s * l * 0.62), V(c * l, 1.5, s * l * 0.8)], [0.32, 0.27, 0.18, 0.07], 6, rand, BARK); }
+  const kopiec = K.hulls[K.hulls.length - 1], rk = rng(6161); for (const a of [0.35, 1.25, 2.1, 2.85]) { const c = Math.cos(a), s = Math.sin(a); tube(PUSTY, [V(), V(1), V(2), V(3)], [1, 1, 1, 1], 6, rand, BARK); const na = (e) => naSkale(kopiec, V(0, BASIN.top, 0), V(c * Math.cos(e), Math.sin(e), s * Math.cos(e))), k = na(0); tube(T.wood, [V(c * 0.5, 3.1, s * 0.5), V(c * 0.86, 2.56, s * 0.8), na(0.42), na(0.12), V(k.x + c * 0.03, BASIN.top - 0.1, k.z + s * 0.03)], [0.32, 0.26, 0.2, 0.15, 0.1], 6, rk, BARK); }
   const big = { leaf: 1.12, flowers: 0.4, top: 11.4, bottom: 6.0 };
   for (const [a, y, up, len] of [[0.2, 5.1, 0.34, 3.3], [1.25, 5.6, 0.62, 2.9], [2.3, 4.8, 0.3, 3.5], [1.9, 6.0, 1.6, 2.6]]) branch(T, V(Math.cos(a) * 0.25, y, Math.sin(a) * 0.25), V(Math.cos(a), up, Math.sin(a)).normalize(), len, 0.4, 3, rng(Math.round(a * 1000 + 77)), big);
   for (const [x, y, z] of [[3.6, 7.6, 1.4], [0.4, 8.6, 2.6], [-3.2, 7.4, 2.8], [2.2, 9.2, -0.4]]) lights.push({ p: V(x, y, z), c: [1.0, 0.5, 0.27], i: 0.72, r: 5.0, max: 17 });
@@ -688,15 +697,19 @@ export async function buildSakura(pause) {
   // ---- brzeg dioramy za granicą pola: niskie skały, świerczki, kępki ----
   const outside = (x, z) => ZY[zone(x, z)] - 0.06 + rim(x, z) * 0.6;
   const coneIn = (D) => (x, y, z, h, r) => {                             // świerk: pień i 4–6 pięter z gwiaździstym, opadającym brzegiem
-    const n = h > 1.1 ? 4 : h > 0.5 ? 3 : 2, m = h > 0.7 ? 6 : 5, lean = V((rand() - 0.5) * 0.08 * h, 0, (rand() - 0.5) * 0.08 * h), F = []; if (h > 0.6) D.geo(cyl(r * 0.16, r * 0.1, h * 0.3, 5, x, y - 0.05, z), () => tint(rand, BARK[1]));
+    if (h <= 0.6) y -= h * 0.14; const n = h > 1.1 ? 4 : h > 0.5 ? 3 : 2, m = h > 0.7 ? 6 : 5, lean = V((rand() - 0.5) * 0.08 * h, 0, (rand() - 0.5) * 0.08 * h), F = []; if (h > 0.6) D.geo(cyl(r * 0.16, r * 0.1, h * 0.3, 5, x, y - 0.05, z), () => tint(rand, BARK[1]));
     for (let k = 0; k < n; k++) { const t = k / n, R = r * (1 - t * 0.82) * (0.9 + rand() * 0.2), y0 = y + h * (0.14 + t * 0.72), y1 = y0 + h * (0.46 - t * 0.14), a0 = rand() * 6.28, top = V(x + lean.x * (t + 0.3), Math.min(y + h, y1), z + lean.z * (t + 0.3)), c0 = pick(rand, PINE), rim = [];
       for (let i = 0; i < m; i++) { const a = a0 + (i / m) * 6.283, q = R * (0.94 + rand() * 0.14); rim.push(V(x + lean.x * t + Math.cos(a) * q, y0, z + lean.z * t + Math.sin(a) * q)); }
       const mid = V(x + lean.x * t, y0 + h * 0.03, z + lean.z * t); for (let i = 0; i < m; i++) { const e = (i + 1) % m, c = tint(rand, mix(c0, PINE_TIP, 0.08 + t * 0.34), 0.16); F.push([rim[i], rim[e], top, c, mid]); D.triOut(rim[i], rim[e], mid, mix(c, [0, 0, 0], 0.5), top); } }
     D.out(F); };
-  const D0 = D; { const D = BR; const cone = coneIn(D);
+  const D0 = D; { const D = BR, swierki = [], cone = (x, y, z, h, r) => { const K = new Buf(); coneIn(K)(x, y, z, h, r); swierki.push({ K, x, y, z, r }); };
   for (let z = -OZ + 0.8; z < 0; z += 1.0 + rand() * 0.9) for (const s of [-1, 1]) { const x = s * (HX + 0.55 + rand() * 0.9), r = 0.4 + rand() * 0.45, h = 0.35 + rand() * 0.55, y = outside(x, z); if (rand() < 0.7 && zone(x, z - 0.95) === zone(x, z + 0.95)) rock(D, [x - r, y, z - r * 0.9, x + r, y + h, z + r * 0.9], rand, { cols: EDGE_ROCK, bury: 0.3 }); for (let k = 0; k < 2; k++) if (rand() < 0.85) cone(s * (HX + 0.9 + k * 0.8 + rand() * 0.7), outside(s * 18.4, z + 0.5), z + rand() * 0.9, 0.8 + rand() * 1.5, 0.27 + rand() * 0.2); }
   for (let x = -HX; x < HX; x += 1.0 + rand() * 0.9) { const z = -HZ - 0.55 - rand() * 0.9, r = 0.4 + rand() * 0.45, h = 0.35 + rand() * 0.6, y = outside(x, z); if (rand() < 0.7) rock(D, [x - r, y, z - r * 0.9, x + r, y + h, z + r * 0.9], rand, { cols: EDGE_ROCK }); for (let k = 0; k < 2; k++) if (rand() < 0.85) cone(x + rand() * 0.9, outside(x, -27.5), -HZ - 0.9 - k * 0.8 - rand() * 0.6, 0.9 + rand() * 1.7, 0.28 + rand() * 0.22); }
   for (const [x, z, s] of [[-18.4, -24.6, 1.1], [18.5, -23.2, 1.0], [18.4, -9.6, 0.85], [-7.6, -27.7, 0.95]]) { const y = outside(x, z); rock(D, [x - 1.0, y, z - 0.8, x + 1.0, y + 0.8, z + 0.8], rand); smallTree(T, D, x, y, z, s, rand, Math.round(400 + x * 13 - z * 7)); lights.push({ p: V(x, y + 4.2 * s, z), c: [1.0, 0.52, 0.26], i: 1.55, r: 2.9, max: 10 }); }
+  // świerk, który trafił w głaz, staje obok niego; gdy obok nie ma miejsca, znika
+  const wolne = (x, z, r) => !BR.hulls.some((h) => x > h.b[0] - r && x < h.b[2] + r && z > h.b[1] - r && z < h.b[3] + r);
+  const stoi = []; for (const { K, x, y, z, r } of swierki) { let dx = 0, dz = 0, ok = wolne(x, z, r * 0.62); for (let i = 0; i < 48 && !ok; i++) { const a = i * 2.4, d = 0.12 + i * 0.026; dx = Math.cos(a) * d; dz = Math.sin(a) * d; const u = x + dx, v = z + dz; ok = (Math.abs(u) > HX + r + 0.1 || v < -HZ - r - 0.1) && Math.abs(u) < OX - 0.25 && v > -OZ + 0.25 && v < 0.6 && zone(u, v) === zone(x, z) && wolne(u, v, r * 0.62) && !stoi.some((q) => Math.hypot(q[0] - u, q[1] - v) < (q[2] + r) * 0.6); }
+    if (!ok) continue; stoi.push([x + dx, z + dz, r]); const dy = dx || dz ? outside(x + dx, z + dz) - outside(x, z) : 0; for (let i = 0; i < K.p.length; i += 3) BR.p.push(K.p[i] + dx, K.p[i + 1] + dy, K.p[i + 2] + dz); for (const v of K.n) BR.n.push(v); for (const v of K.c) BR.c.push(v); }
   } const cone = coneIn(D);
   const free = (x, z, m) => !SOLIDS.some((b) => b[4] > LAND + 0.05 && b[4] < 8.5 && x > b[0] - m && x < b[3] + m && z > b[2] - m && z < b[5] + m) && zone(x, z) === 'land';
   // płyty wzdłuż ścieżek: płaskie, lekko nad gruntem, prowadzą od spawnu do misy i na skarpy
@@ -718,7 +731,7 @@ export async function buildSakura(pause) {
     if (rand() < 0.6) cone(x, LAND - 0.03, z, 0.26 + rand() * 0.3, 0.11 + rand() * 0.07); } }
   await tick();
   // kępy trawy i ziół: przy każdej bryle, na brzegu wody i za granicą pola; zasłaniają styk skał z gruntem
-  const GR = new Grass(), tuft = (x, z, y, k, wet) => { const n = 3 + Math.floor(rand() * 2.5), pal = wet ? GRASS_WET : rand() < 0.2 ? GRASS_WARM : GRASS; for (let i = 0; i < n; i++) { const a = rand() * 6.28, r = rand() * 0.12 * k; GR.blade(x + Math.cos(a) * r, y, z + Math.sin(a) * r, a + (rand() - 0.5), (0.15 + rand() * 0.17) * k, (0.03 + rand() * 0.02) * k, tint(rand, mix(pick(rand, GRASS_LOW), pick(rand, pal), 0.35 + rand() * 0.6), 0.08)); } };
+  const GR = new Grass(), OTO = [A, D, T.wood, K, BR].flatMap((q) => q.hulls || []), KLODY = OBJECTS.filter((o) => o.t === 'log'), tuft = (x, z, y, k, wet) => { const n = 3 + Math.floor(rand() * 2.5), pal = wet ? GRASS_WET : rand() < 0.2 ? GRASS_WARM : GRASS; for (let i = 0; i < n; i++) { const a = rand() * 6.28, r = rand() * 0.12 * k; const q = [x + Math.cos(a) * r, y, z + Math.sin(a) * r, a + (rand() - 0.5), (0.15 + rand() * 0.17) * k, (0.03 + rand() * 0.02) * k, tint(rand, mix(pick(rand, GRASS_LOW), pick(rand, pal), 0.35 + rand() * 0.6), 0.08)], u = q[0], v = q[2]; if (wSkale(OTO, u, y + 0.07, v) || wSkale(OTO, -u, y + 0.07, -v) || KLODY.some((o) => y < LAND + 0.5 && Math.abs(u - o.x) < 1.95 && Math.abs(v - o.z) < 0.42)) continue; GR.blade(...q); } };
   const hug = (b, y, step, chance, k) => { const per = 2 * (b[3] - b[0] + b[5] - b[2]); for (let t = rand() * step; t < per; t += step * (0.6 + rand() * 0.8)) { if (rand() > chance) continue; const w = b[3] - b[0], d = b[5] - b[2], o = 0.02 + rand() * rand() * 0.42; let x, z; if (t < w) { x = b[0] + t; z = b[2] - o; } else if (t < w + d) { x = b[3] + o; z = b[2] + t - w; } else if (t < 2 * w + d) { x = b[3] - (t - w - d); z = b[5] + o; } else { x = b[0] - o; z = b[5] - (t - 2 * w - d); }
     const zo = zone(x, z); if ((y === LAND ? zo !== 'land' : zo !== 'ridge') || Math.abs(x) > HX + 0.4 || z > 0.2 || (y === LAND && (pathD(x, z) < 0.42 || SOLIDS.some((q) => q[4] > y + 0.12 && q[4] < 8.5 && x > q[0] + 0.05 && x < q[3] - 0.05 && z > q[2] + 0.05 && z < q[5] - 0.05)))) continue; tuft(x, z, y - 0.05, k, false); } };
   for (const b of SOLIDS) { if (b[4] > 8.5 || b[2] > 0 || b[4] - Math.max(b[1], LAND) < 0.3) continue; const w = b[3] - b[0], d = b[5] - b[2]; if (b[1] >= RIDGE.top - 0.1) hug(b, RIDGE.top, 0.62, 0.75, 1); else if (b[1] <= LAND + 0.05) hug(b, LAND, 0.46, 0.8, 1.1); }

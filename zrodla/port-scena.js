@@ -6,9 +6,9 @@
 // Niebo, morze, światło, statki, mewy, ruch na ulicy i kołyszący się ładunek suwnicy: themePort w zrodla/klimaty.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { szablon, gwiazdka, zacieki, brud, rdza, odprysk, plakat, strzep, pekniecie, plama, PLAKATY } from './nadruki.js';
+import { szablon, gwiazdka, zacieki, brud, rdza, odprysk, plakat, strzep, pekniecie, olej, PLAKATY } from './nadruki.js';
 import { sciana, pnacze, lina, zwoj, opona, kolo, siec, plandeka, pas, proporce } from './ozdoby.js';
-import { KitG as Kit, lisciaste, gladkie, ziemia, farbaNaZiemi, wygladz, zTypem, DREWNO, BETON, TKANINA, deska, beczka, worek, zapora, kolo2, trawa, liscie, korona } from './gladkie.js';
+import { KitG as Kit, lisciaste, gladkie, ziemia, farbaNaZiemi, wygladz, zTypem, DREWNO, BETON, TKANINA, deska, beczka, worek, zapora, kolo2, trawa, liscie, korona, wolneOd } from './gladkie.js';
 import { M4, V3, between, rng, mats } from './klimaty.js';
 import { HX, HZ, CW, CH, CL, WALL, CONT, BAR, BRIDGE, STAIRS, TRUCK, COURT, PROPS, AC, TABLE, STOOLS, LADDERS, MAP } from './port-data.js';
 
@@ -69,7 +69,7 @@ function atlas() {
   cell('warn', 128, 128, (x, w) => { x.lineJoin = 'round'; x.strokeStyle = '#23262e'; x.fillStyle = '#f4b62b'; x.lineWidth = 12; x.beginPath(); x.moveTo(w / 2, 14); x.lineTo(w - 12, w - 18); x.lineTo(12, w - 18); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#23262e'; x.fillRect(w / 2 - 6, 44, 12, 36); x.beginPath(); x.arc(w / 2, 94, 7, 0, PI * 2); x.fill(); });
   cell('two', 128, 128, (x, w) => { x.fillStyle = '#f6f3ea'; x.strokeStyle = '#2c313c'; x.lineWidth = 9; x.beginPath(); x.arc(w / 2, w / 2, 54, 0, PI * 2); x.fill(); x.stroke(); szablon(x, '2', w / 2, w / 2, 62, 80, '#2c313c'); });
   cell('code', 260, 48, (x, w, h) => szablon(x, 'CRGU 240771', w / 2, h / 2, 34, w - 8, '#f6efe2'));
-  for (const k of [1, 2, 3]) { cell('pek' + k, 256, 256, (x, w, h) => pekniecie(x, w, h, k)); cell('plama' + k, 160, 160, (x, w, h) => plama(x, w, h, k)); }
+  for (const k of [1, 2, 3]) { cell('pek' + k, 256, 256, (x, w, h) => pekniecie(x, w, h, k)); cell('plama' + k, 160, 160, (x, w, h) => olej(x, w, h, k)); }
   cell('strzalki', 160, 100, (x) => { x.fillStyle = '#6b3d1c'; x.globalAlpha = 0.85; for (const k of [44, 116]) { x.beginPath(); x.moveTo(k, 8); x.lineTo(k + 32, 44); x.lineTo(k + 11, 44); x.lineTo(k + 11, 84); x.lineTo(k - 11, 84); x.lineTo(k - 11, 44); x.lineTo(k - 32, 44); x.fill(); } });
   for (const s of ['A', 'B', '07']) cell('st' + s, 170, 170, (x, w) => { x.globalAlpha = 0.9; szablon(x, s, w / 2, w / 2, 150, w - 14, '#f4c03a', 1); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -202,7 +202,7 @@ function streaks(S, x0, x1, y1, face, at, rand, n = 6) {
 }
 
 // ---------------- rośliny: pnącza na kontenerach i kępy przy ziemi ----------------
-function ivy(S, x, y, z, rand, { n = 7, sx = 0.5, sz = 0.3, hang = 0, dx = 0, dz = 0, size = 0.2 } = {}) {
+function ivy(S, x, y, z, rand, { n = 7, sx = 0.5, sz = 0.3, hang = 0, dx = 0, dz = 0, size = 0.2, brzeg = 0 } = {}) {   // brzeg: odległość kępy od krawędzi, za którą zwisają pędy
   zTypem(TKANINA, () => {
     for (let i = 0; i < n; i++) {                                             // kępa: ciemny środek i liście dookoła
       const r = size * (0.85 + rand() * 0.75), m = M4(x + (rand() - 0.5) * 2 * sx, y + r * 0.3, z + (rand() - 0.5) * 2 * sz, 0, rand() * 6, 0, 1, 0.8, 1);
@@ -210,7 +210,7 @@ function ivy(S, x, y, z, rand, { n = 7, sx = 0.5, sz = 0.3, hang = 0, dx = 0, dz
     }
     for (let i = 0; i < hang; i++) {                                          // zwisające pędy z listkami
       const hx = dx ? x : x + (rand() - 0.5) * 2 * sx, hz = dx ? z + (rand() - 0.5) * 2 * sz : z, l = 0.5 + rand() * 1.1;
-      for (let t = 0; t < l; t += 0.16) S.lisc(liscie(rand, 0.07, 3, 0.13), pick(rand, LEAF), M4(hx + dx * 0.07 + (dx ? 0 : (rand() - 0.5) * 0.1), y - t, hz + dz * 0.07 + (dx ? (rand() - 0.5) * 0.1 : 0), 0, rand() * 6));
+      for (let t = 0; t < l; t += 0.16) { const q = [liscie(rand, 0.07, 3, 0.13), pick(rand, LEAF), M4(hx + dx * (0.07 + brzeg) + (dx ? 0 : (rand() - 0.5) * 0.1), y - t, hz + dz * (0.07 + brzeg) + (dx ? (rand() - 0.5) * 0.1 : 0), 0, rand() * 6)]; if (y - t > 0.06) S.lisc(...q); }
     }
   });
 }
@@ -218,7 +218,7 @@ const naBoisku = (x, z, m = 0.3) => x > COURT.x0 - m && x < COURT.x1 + m && z > 
 function weeds(S, x, z, rand, n = 5) {
   const boisko = naBoisku(x, z);                                               // na boisku nic nie rośnie
   const T = CONT.find((c) => c.open), podloga = (c) => x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35;   // ani przez podłogę tunelu i barów
-  if (!boisko) zTypem(TKANINA, () => { for (const q of [0.6, 0.4]) { const g = trawa(rand, Math.round(n * 2.6 * q), 0.12 + n * 0.035), c = pick(rand, LEAF); if (!podloga(T) && !podloga(BAR) && !podloga({ x0: -BAR.x1, x1: -BAR.x0, z0: BAR.z0, z1: BAR.z1 })) S.add('R', g, c, M4(x, 0, z)); } });
+  if (!boisko) zTypem(TKANINA, () => { for (const q of [0.6, 0.4]) { const g = trawa(rand, Math.round(n * 2.6 * q), 0.12 + n * 0.035, wolneOd(SOLIDS, x, 0, z)), c = pick(rand, LEAF); if (!podloga(T) && !podloga(BAR) && !podloga({ x0: -BAR.x1, x1: -BAR.x0, z0: BAR.z0, z1: BAR.z1 })) S.add('R', g, c, M4(x, 0, z)); } });
 }
 
 // ---------------- rekwizyty ----------------
@@ -410,7 +410,7 @@ function table(S, rand) {                                                    // 
 // cień kontaktowy przy bryłach (wypalony w kolorach wierzchołków) – przedmioty „siedzą” na ziemi
 const SOLIDS = MAP.colliders.filter((c) => c[1] < 0.05 && c[4] > 0.5 && c[3] - c[0] < 20 && c[5] - c[2] < 20);
 function contact(x, z) {
-  let f = 1; for (const c of SOLIDS) { const dx = Math.max(c[0] - x, 0, x - c[3]), dz = Math.max(c[2] - z, 0, z - c[5]); if (dx > 1.2 || dz > 1.2) continue; const d = Math.hypot(dx, dz), r = Math.min(1.1, 0.45 + c[4] * 0.25); f = Math.min(f, 0.6 + 0.4 * smooth(0, r, d)); }
+  let f = 1; for (const c of SOLIDS) { const dx = Math.max(c[0] - x, 0, x - c[3]), dz = Math.max(c[2] - z, 0, z - c[5]); if (dx > 1.2 || dz > 1.2) continue; const d = Math.hypot(dx, dz), r = Math.min(1.2, 0.62 + c[4] * 0.23); f = Math.min(f, 0.54 + 0.46 * smooth(0, r, d)); }
   return f;
 }
 // płaska geometria na ziemi z teksturą betonu (współrzędne świata)
@@ -461,7 +461,7 @@ function paint(rand) {
   // pęknięcia, plamy oleju i zacieki malowane w atlasie, poza boiskami; druga połowa mapy dostaje ten sam układ obrócony o 180°
   const A = new Side(1), B = new Side(-1);
   for (let i = 0; i < 34; i++) {
-    const x = (rand() * 2 - 1) * (HX - 0.8), z = -rand() * (HZ - 0.8), rys = i < 15, w = rys ? 1.5 + rand() * 1.8 : 0.9 + rand() * 1.5, a = rand() * 6.28, n = (rys ? 'pek' : 'plama') + (1 + (i % 3)); if (naBoisku(x, z, w * 0.5) || contact(x, z) < 0.8) continue;
+    const x = (rand() * 2 - 1) * (HX - 0.8), z = -rand() * (HZ - 0.8), rys = i < 15, w = rys ? 1.5 + rand() * 1.8 : 0.9 + rand() * 1.5, a = rand() * 6.28, n = (rys ? 'pek' : 'plama') + (1 + (i % 3)); if (naBoisku(x, z, w * 0.5) || contact(x, z) < (rys ? 0.8 : 0.995)) continue;
     for (const S of [A, B]) S.decal(n, w, w, M4(x, 0.017 + i * 0.0001, z, -H2, 0, a));
   }
   return P.mesh();
@@ -505,7 +505,7 @@ function side(s, rand) {
   // osłony
   for (const p of PROPS) {
     const [dx, dz, w, d, h] = p.top || [];
-    if (p.t === 'crates') { const two = p.w > 2 && p.d > 1.5; if (two) for (const q of [-1, 1]) woodCrate(S, 'H', p.x + q * p.w / 4, 0, p.z, p.w / 2, p.h, p.d, rand, q > 0); else woodCrate(S, 'H', p.x, 0, p.z, p.w, p.h, p.d, rand); if (p.top) woodCrate(S, 'H', p.x + dx, p.h, p.z + dz, w, h, d, rand); ivy(S, p.x - p.w / 2 + 0.2, p.h + (p.top && w > 2 ? h : 0), p.z + p.d / 2 - 0.2, rand, { n: 5, sx: 0.3, sz: 0.15, hang: 3, dz: 1, size: 0.15 }); }
+    if (p.t === 'crates') { const two = p.w > 2 && p.d > 1.5; if (two) for (const q of [-1, 1]) woodCrate(S, 'H', p.x + q * p.w / 4, 0, p.z, p.w / 2, p.h, p.d, rand, q > 0); else woodCrate(S, 'H', p.x, 0, p.z, p.w, p.h, p.d, rand); if (p.top) woodCrate(S, 'H', p.x + dx, p.h, p.z + dz, w, h, d, rand); ivy(S, p.x - p.w / 2 + 0.2, p.h + (p.top && w > 2 ? h : 0), p.z + p.d / 2 - 0.2, rand, { n: 5, sx: 0.3, sz: 0.15, hang: 3, dz: 1, size: 0.15, brzeg: 0.2 }); }
     else if (p.t === 'crate') woodCrate(S, 'H', p.x, 0, p.z, p.w, p.h, p.d, rand);
     else if (p.t === 'metal') { metalCrate(S, p.x, 0, p.z, p.w, p.h, p.d); if (p.top) woodCrate(S, 'H', p.x + dx, p.h, p.z + dz, w, h, d, rand); }
     else if (p.t === 'sacks') sacks(S, p.x, p.z, p.w, p.d, p.h, rand);
@@ -514,7 +514,7 @@ function side(s, rand) {
     for (let i = 0; i < 2; i++) weeds(S, p.x + (rand() < 0.5 ? -1 : 1) * (p.w / 2 + 0.05), p.z + (rand() - 0.5) * p.d, rand, 3);
   }
   // drobiazgi: kable na betonie, worek, przewrócony taboret, piłka, puszki, zielsko w szczelinach
-  cable(S, [[3.9, -8.6], [2.2, -9.3], [0.8, -8.2], [-1.4, -8.4], [-3.0, -6.6], [-3.6, -4.2], [-4.3, -3.1]]); cable(S, [[-9.7, -17.7], [-7.9, -16.9], [-5.2, -15.7], [-2.2, -16.4], [1.2, -15.4], [5.0, -15.6], [8.5, -13.4]], 0.028); cable(S, [[11.3, -9.2], [11.9, -10.2], [12.0, -12.2], [12.8, -13.4]], 0.026);
+  cable(S, [[2.7, -7.2], [3.5, -8.1], [3.1, -9.1], [2.0, -9.2], [0.8, -8.2], [-1.4, -8.4], [-3.0, -6.6], [-3.6, -4.2], [-4.2, -3.3], [-4.07, -2.7]]); cable(S, [[-10.3, -18.2], [-9.5, -17.6], [-7.9, -16.9], [-5.2, -15.7], [-2.2, -16.4], [1.2, -15.4], [5.0, -15.6], [8.3, -13.6], [9.1, -12.9]], 0.028); cable(S, [[10.7, -8.8], [11.5, -9.3], [11.95, -10.4], [12.0, -12.2], [12.6, -13.3], [12.97, -13.7]], 0.026);
   zTypem(TKANINA, () => S.add('D', worek(0.9, 0.3, 0.55, rand), '#d3d6d6', M4(-10.9, 0.12, -11.6, 0.06, 0.7))); stool(S, 0, 0, '#5aa6c4', 'D', M4(3.35, 0.2, 2.75, 0, 0.5, H2)); S.add('D', new THREE.SphereGeometry(0.13, 20, 14), '#d9692c', M4(-12.3, 0.13, -13.6)); for (const [a, b] of [[0.3, 0.2], [H2 + 0.3, 0.2], [0.3, H2 + 0.2]]) S.add('R', new THREE.TorusGeometry(0.1295, 0.0032, 4, 28), '#3a2620', M4(-12.3, 0.13, -13.6, a, b));
   for (let i = 0; i < 12; i++) { const x = (rand() * 2 - 1) * 15.6, z = -rand() * 26.6, c = pick(rand, [RED, TEAL, YELLOW]), a = rand() * 6; if (contact(x, z) < 0.98 || naBoisku(x, z)) continue; S.add('R', new THREE.CylinderGeometry(0.033, 0.033, 0.12, 12), c, M4(x, 0.034, z, 0, a, H2)); S.add('R', new THREE.CylinderGeometry(0.029, 0.029, 0.124, 12), '#c9ccd2', M4(x, 0.034, z, 0, a, H2)); }   // puszki
   for (let i = 0; i < 34; i++) { const gx = rand() < 0.5, x = gx ? Math.round(((rand() * 2 - 1) * 15) / 3.4) * 3.4 : (rand() * 2 - 1) * 15.7, z = gx ? -rand() * 26.5 : -Math.round((rand() * 26) / 3) * 3; if (Math.abs(x) < 15.8 && !SOLIDS.some((c) => x * s > c[0] && x * s < c[3] && z * s > c[2] && z * s < c[5])) weeds(S, x, z, rand, 3 + Math.floor(rand() * 4)); }
